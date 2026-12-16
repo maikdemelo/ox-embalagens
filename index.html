@@ -344,7 +344,7 @@ select.auto{background:#f1f5f9!important;color:#64748b}
     <h2>Acessar o sistema</h2>
     <p class="login-sub">Entre com o usuário e a senha do seu perfil.</p>
     <label class="campo"><span>Usuário</span>
-     <input type="text" id="lgLogin" required autocomplete="username" autocapitalize="characters" placeholder="ADMINISTRADOR ou EMBALAGENS">
+     <select id="lgLogin" required></select>
     </label>
     <label class="campo"><span>Senha</span>
      <span class="senha">
@@ -616,6 +616,10 @@ select.auto{background:#f1f5f9!important;color:#64748b}
        <div class="fld s2"><label class="fl" for="pRetirada">Data de retirada <span class="tagmini man">Manual</span></label><input type="date" id="pRetirada" class="inp-yellow"></div>
        <div class="fld s2"><label class="fl" for="pQtdEntr">Qtd. entregue <span class="tagmini man">Manual</span></label><input type="number" id="pQtdEntr" class="inp-yellow" min="0" step="1" value="0"></div>
        <div class="fld s3"><label class="fl" for="pObs">Observações</label><input type="text" id="pObs" placeholder="opcional"></div>
+       <div class="fld s2"><label class="fl" for="pEtapa">Etapa (Omie) <span class="tagmini man">Manual</span></label><select id="pEtapa" class="inp-yellow"><option>RECEBIDO</option><option>FATURADO</option><option>EM ROTA</option><option>ENTREGUE</option></select></div>
+       <div class="fld s3"><label class="fl" for="pVendedor">Vendedor <span class="tagmini man">Manual</span></label><input type="text" id="pVendedor" class="inp-yellow" list="listaVendedores" placeholder="quem vendeu"><datalist id="listaVendedores"></datalist></div>
+       <div class="fld s2"><label class="fl" for="pFinanceiro">Financeiro <span class="tagmini man">Manual</span></label><select id="pFinanceiro" class="inp-yellow"><option value="">—</option><option>EM ABERTO</option><option>PAGO</option><option>VENCIDO</option></select></div>
+       <div class="fld s2"><label class="fl" for="pVenc">Vencimento</label><input type="date" id="pVenc" class="inp-yellow"></div>
        <div class="fld s3"><button class="btn" type="submit" style="width:100%">Incluir pedido</button></div>
       </div>
      </form>
@@ -623,11 +627,46 @@ select.auto{background:#f1f5f9!important;color:#64748b}
     <div class="card"><h2>Pedidos lançados — vendido × entregue</h2><p class="sub">O que foi vendido (Omie) contra o que já foi entregue/retirado. Use “Registrar entrega” para baixar a quantidade entregue.</p>
      <div class="kpis" id="pedKpis"></div>
      <div class="toolbar"><div class="grow"><label class="fl" for="qPedidos">Buscar nº pedido, cliente ou produto</label><input class="search" id="qPedidos" type="text"></div></div>
-     <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="num">Qtd. vend.</th><th class="num">Qtd. entr.</th><th class="num">Valor total</th><th>Tipo pag.</th><th>Recebido por</th><th>Retirada</th><th>Status</th><th></th></tr></thead><tbody id="tbPedidos"></tbody></table><div class="empty" id="emptyPedidos" hidden>Nenhum pedido lançado ainda — use o formulário acima.</div></div>
+     <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="num">Qtd. vend.</th><th class="num">Qtd. entr.</th><th class="num">Valor total</th><th>Tipo pag.</th><th>Etapa</th><th>Vendedor</th><th>Recebido por</th><th>Retirada</th><th>Status</th><th></th></tr></thead><tbody id="tbPedidos"></tbody></table><div class="empty" id="emptyPedidos" hidden>Nenhum pedido lançado ainda — use o formulário acima.</div></div>
     </div>
     <div class="card"><h2>Resumo de vendas (histórico importado)</h2><p class="sub">Foto da base de VENDAS até <b id="ultVendaLabel"></b>. Não edita — serve de referência de último preço/cliente.</p>
      <div class="toolbar"><div class="grow"><label class="fl" for="qResumo">Buscar produto/cliente</label><input class="search" id="qResumo" type="text"></div></div>
      <div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Vendas</th><th class="num">Qtd.</th><th class="num">Receita</th><th class="num">Preço médio</th><th>Última venda</th><th class="num">Último preço</th><th>Último cliente</th></tr></thead><tbody id="tbResumo"></tbody></table></div>
+    </div>
+   </section>
+
+   <section class="view" id="view-vendas">
+    <div class="card"><h2>Vendas — recebido, faturado, em rota e entregue</h2>
+     <p class="sub">Liga o pedido do Omie (etapa e financeiro lançados em <b>Resumo de vendas</b>) com a baixa de entrega feita pelo perfil Embalagens: o que a vendedora lançou e ainda não faturou aparece em <b>Recebido</b>; o que já saiu aparece em <b>Em Rota/Entregue</b> com o status da entrega. Histórico importado não tem etapa por pedido — as listas de clientes usam essa base.</p>
+     <div class="toolbar">
+      <div><label class="fl" for="vMes">Mês</label><select id="vMes"><option value="">Todos</option></select></div>
+      <div><label class="fl" for="vAno">Ano</label><select id="vAno"><option value="">Todos</option></select></div>
+      <div><label class="fl" for="vVend">Vendedor</label><select id="vVend"><option value="">Todos</option></select></div>
+      <div class="grow"><label class="fl" for="qVendas">Buscar pedido, cliente ou produto</label><input class="search" id="qVendas" type="text"></div>
+      <a class="btn ghost" id="vMailto" href="#" onclick="return enviarResumoMailto(event)">Enviar resumo por e-mail</a>
+     </div>
+     <div class="kpis" id="vKpis"></div>
+     <div class="tblwrap" style="margin-bottom:6px"><table><thead><tr><th>Etapa</th><th class="num">Pedidos</th><th class="num">Valor vendido</th><th class="num">Valor entregue</th></tr></thead><tbody id="tbVendasEtapas"></tbody></table></div>
+     <p class="sub" id="vEtapasNota" style="margin-top:6px"></p>
+    </div>
+    <div class="card"><h2>Pedidos no período</h2><p class="sub">Status da entrega é o que o perfil Embalagens baixou em Resumo de vendas (Registrar entrega).</p>
+     <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="num">Valor</th><th>Vendedor</th><th>Etapa</th><th>Entrega</th><th>Recebido por</th><th>Financeiro</th></tr></thead><tbody id="tbVendas"></tbody></table><div class="empty" id="emptyVendas" hidden>Nenhum pedido neste filtro.</div></div>
+    </div>
+    <div class="grid2">
+     <div class="card"><h2>Quem mais vendeu</h2><p class="sub">Ranking por vendedor no período (campo Vendedor do lançamento).</p>
+      <div class="tblwrap"><table><thead><tr><th>Vendedor</th><th class="num">Pedidos</th><th class="num">Vendido</th><th class="num">Entregue</th></tr></thead><tbody id="tbVendasRank"></tbody></table><div class="empty" id="emptyVendasRank" hidden>Sem vendas com vendedor informado neste filtro.</div></div>
+     </div>
+     <div class="card"><h2>Oportunidades — recebeu, ainda não faturou</h2><p class="sub">Pedidos em <b>RECEBIDO</b> no período: ligar para o cliente e empurrar o faturamento.</p>
+      <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Cliente</th><th>Vendedor</th><th class="num">Valor</th></tr></thead><tbody id="tbVendasOport"></tbody></table><div class="empty" id="emptyVendasOport" hidden>Nada aguardando faturamento neste filtro.</div></div>
+     </div>
+    </div>
+    <div class="grid2">
+     <div class="card"><h2>Clientes sem compra no período</h2><p class="sub">Da base importada (Cliente × produto): última compra antes do período e nenhum pedido lançado nele. Lista de retomada/oportunidade.</p>
+      <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th>CNPJ</th><th>Última compra</th><th class="num">Qtd. histórica</th></tr></thead><tbody id="tbVendasSemCompra"></tbody></table><div class="empty" id="emptyVendasSemCompra" hidden>Todos os clientes da base compraram no período (ou lance pedidos para apurar).</div></div>
+     </div>
+     <div class="card"><h2>Em aberto / inadimplentes</h2><p class="sub">Financeiro <b>EM ABERTO</b> ou <b>VENCIDO</b> nos pedidos lançados (todos os períodos). É o “quem está devendo e quanto” com o que está lançado aqui — o contas a receber completo continua no Omie.</p>
+      <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Em aberto</th><th>Situação</th></tr></thead><tbody id="tbVendasDev"></tbody></table><div class="empty" id="emptyVendasDev" hidden>Nenhum valor em aberto lançado.</div></div>
+     </div>
     </div>
    </section>
 
@@ -706,6 +745,35 @@ select.auto{background:#f1f5f9!important;color:#64748b}
    </section>
 
    <section class="view" id="view-config">
+    <div class="card"><h2>Usuários e e-mail</h2>
+     <p class="sub">Somente o <b>ADMINISTRADOR</b> mexe aqui. O e-mail de cada usuário é onde o sistema vai enviar relatórios e avisos quando o SMTP estiver ligado (configuração abaixo). A senha nunca fica em texto: é guardada como hash PBKDF2. Usuário desativado some da lista suspensa do login.</p>
+     <div class="tblwrap" style="margin-bottom:12px"><table><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>E-mail</th><th>Ativo</th><th>Nova senha</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
+     <h3 style="font-size:14px;margin:14px 0 8px">Incluir novo usuário</h3>
+     <div class="formgrid" style="margin-bottom:0">
+      <div class="fld s3"><label class="fl" for="nuNome">Nome</label><input type="text" id="nuNome" placeholder="Ex.: Maria Silva"></div>
+      <div class="fld s2"><label class="fl" for="nuLogin">Login</label><input type="text" id="nuLogin" placeholder="Ex.: maria"></div>
+      <div class="fld s2"><label class="fl" for="nuPerfil">Perfil</label><select id="nuPerfil"><option>VENDEDORA</option><option>EMBALAGENS</option><option>ADMINISTRADOR</option></select></div>
+      <div class="fld s2"><label class="fl" for="nuPerfilNovo">Ou perfil novo</label><input type="text" id="nuPerfilNovo" placeholder="só se for perfil novo"></div>
+      <div class="fld s3"><label class="fl" for="nuEmail">E-mail</label><input type="email" id="nuEmail" placeholder="usuario@empresa.com.br"></div>
+      <div class="fld s2"><label class="fl" for="nuSenha">Senha inicial</label><input type="password" id="nuSenha" autocomplete="new-password"></div>
+      <div class="fld s2"><button class="btn" type="button" onclick="addUsuario()" style="width:100%">Incluir usuário</button></div>
+     </div>
+    </div>
+    <div class="card"><h2>Liberação de módulos por perfil</h2>
+     <p class="sub">Marque o que cada perfil pode abrir. <b>ADMINISTRADOR</b> tem tudo (fixo) e <b>Configurações</b> é só dele; <b>Dashboard</b> é sempre liberado. O que desmarcar some do menu e a tela volta para o Dashboard se for acessada direto pelo endereço.</p>
+     <div class="tblwrap"><table><thead id="cfgPermHead"><tr><th>Módulo</th></tr></thead><tbody id="tbPermissoes"></tbody></table></div>
+    </div>
+    <div class="card"><h2>Envio de e-mail (SMTP)</h2>
+     <p class="sub">Dados do servidor de e-mail para enviar relatórios e avisos do sistema aos e-mails dos usuários. Fica salvo só neste navegador — o envio real exige um servidor ligado depois (o botão “Enviar resumo por e-mail” de Vendas já abre no programa de e-mail com o resumo pronto).</p>
+     <div class="formgrid" style="margin-bottom:0">
+      <div class="fld s4"><label class="fl" for="smtpHost">Servidor SMTP</label><input type="text" id="smtpHost" placeholder="smtp.empresa.com.br" onchange="cfgSmtpSet('host',this.value)"></div>
+      <div class="fld s2"><label class="fl" for="smtpPorta">Porta</label><input type="text" id="smtpPorta" placeholder="587" onchange="cfgSmtpSet('porta',this.value)"></div>
+      <div class="fld s3"><label class="fl" for="smtpUsuario">Usuário do SMTP</label><input type="text" id="smtpUsuario" onchange="cfgSmtpSet('usuario',this.value)"></div>
+      <div class="fld s3"><label class="fl" for="smtpSenha">Senha do SMTP</label><input type="password" id="smtpSenha" autocomplete="new-password" onchange="cfgSmtpSet('senha',this.value)"></div>
+      <div class="fld s3"><label class="fl" for="smtpRemetente">E-mail remetente (de)</label><input type="email" id="smtpRemetente" placeholder="sistema@empresa.com.br" onchange="cfgSmtpSet('remetente',this.value)"></div>
+      <div class="fld s2"><label class="fl" for="smtpTls">Criptografia (TLS/SSL)</label><select id="smtpTls" onchange="cfgSmtpSet('tls',this.value)"><option value="true">SIM</option><option value="false">NÃO</option></select></div>
+     </div>
+    </div>
     <div class="card"><h2>Configurações — Integração Omie por empresa</h2>
      <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, o Lançar pedido libera os campos para preencher na mão.</p>
      <div class="toolbar"><div><label class="fl" for="cfgAtivaSel">Empresa padrão na busca do pedido</label><select id="cfgAtivaSel" onchange="cfgSetAtiva(this.value)"></select></div>
@@ -732,6 +800,11 @@ const pct = v => (v===null||v===undefined||v===""||isNaN(v)) ? "—" : (Number(v
 const dbr = iso => { if(!iso) return "—"; const p=iso.split("-"); return p.length===3 ? p[2]+"/"+p[1]+"/"+p[0] : iso; };
 const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+const USUARIOS_PADRAO = [
+  {login:"administrador", nome:"Administrador", perfil:"ADMINISTRADOR", email:"", salt:"965ed671da47a30ee2b897ea01af3333", iter:100000, hash:"eb5b7c43a211255676f423b06577b374495645fa201700e3d77e07e411d7e85b", ativo:true},
+  {login:"embalagens", nome:"Embalagens", perfil:"EMBALAGENS", email:"", salt:"ee28471f259a42f6577d2e02f83d6782", iter:100000, hash:"70e8d57a0652af8e0b6104c32d28056159dfcdad9d4583c40b02555df387e676", ativo:true},
+  {login:"vendedora", nome:"Vendedora", perfil:"VENDEDORA", email:"", salt:"ff590a93f1cb08904bb378b312c9462b", iter:100000, hash:"de3cf462be8a48f2c02d18cb15bc52ac75c56109d39281bb5f1e7d5580b03f1c", ativo:true},
+];
 function defaultState(){
   const mpPrecoBase = {}; SEED.mp.forEach(m => mpPrecoBase[m.chave] = m.precoBase);
   const prodPreco = {}; SEED.produtos.forEach((p,i) => prodPreco[i] = p.preco);
@@ -741,6 +814,8 @@ function defaultState(){
            mpNovas: [], produtosNovas: [],
            cadastros: JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]})),
            estoque: {}, logoData: null, pedidos: [],
+           usuarios: USUARIOS_PADRAO.map(u=>({...u})),
+           permissoes: {}, smtp: {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""},
            configOmie: {ativa:0, empresas:[
              {nome:"OX COMÉRCIO", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
              {nome:"OX CASTANHAL", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
@@ -781,6 +856,10 @@ if(!S.configOmie || !Array.isArray(S.configOmie.empresas) || !S.configOmie.empre
     {nome:"OX COMÉRCIO", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
     {nome:"OX CASTANHAL", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
     {nome:"OX MARABÁ", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true}]};
+if(!Array.isArray(S.usuarios) || !S.usuarios.length) S.usuarios = USUARIOS_PADRAO.map(u=>({...u}));
+else USUARIOS_PADRAO.forEach(p=>{ if(!S.usuarios.some(u=>u.login===p.login)) S.usuarios.push({...p}); });
+if(!S.permissoes || typeof S.permissoes!=="object") S.permissoes = {};
+if(!S.smtp || typeof S.smtp!=="object") S.smtp = {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""};
 
 function save(){
   try { localStorage.setItem(LSKEY, JSON.stringify(S)); }
@@ -847,7 +926,7 @@ function pill(status, cls){ return `<span class="pill ${cls}">${esc(status)}</sp
 const NAV = [
   ["Visão geral", [["dashboard","Dashboard"]]],
   ["Produção", [["lancar","Lançamentos"],["producao","Relatório de produção"],["avarias","Avarias"],["estoque","Estoque"],["inventario","Inventário"]]],
-  ["Comercial", [["produtos","Produtos"],["precificacao","Precificação"],["resumo","Resumo de vendas"],["clientes","Cliente × produto"]]],
+  ["Comercial", [["produtos","Produtos"],["precificacao","Precificação"],["resumo","Resumo de vendas"],["vendas","Vendas"],["clientes","Cliente × produto"]]],
   ["Suprimentos e custos", [["materia","Matéria-prima"],["compras","Compras"],["sugestao","Sugestão de pedidos"],["custos","Custos fixos"]]],
   ["Cadastros", [["cadastros","Funcionários e máquinas"]]],
   ["Sistema", [["config","Configurações"]]],
@@ -855,7 +934,7 @@ const NAV = [
 ];
 const TITLES = {dashboard:"Dashboard", produtos:"Produtos", precificacao:"Precificação", materia:"Matéria-prima",
   compras:"Compras de preforma", custos:"Custos fixos", sugestao:"Sugestão de pedidos", lancar:"Lançamentos", producao:"Relatório de produção", estoque:"Estoque", resumo:"Resumo de vendas",
-  clientes:"Cliente × produto", avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", fechamento:"Fechamento mensal"};
+  clientes:"Cliente × produto", avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", vendas:"Vendas", fechamento:"Fechamento mensal"};
 const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens num só painel.",
   produtos:"Custo, margem e preço sugerido por garrafa — o preço de venda edita direto na tabela.",
   precificacao:"Preço sugerido por regime tributário a partir do custo calculado.",
@@ -867,6 +946,7 @@ const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens nu
   producao:"Produção detalhada por período, máquina, turno, operador e produto.",
   estoque:"Saldos de preformas, tampas e garrafas.",
   resumo:"Pedidos lançados pelo número do pedido, conferindo vendido × entregue.",
+  vendas:"Recebido, faturado, em rota e entregue — quanto vendeu, quem vendeu mais e quem está em aberto.",
   clientes:"Receita e volume por cliente e produto.",
   avarias:"Garrafas perdidas e queimadas registradas na produção.",
   inventario:"Contagens físicas de preformas e garrafas.",
@@ -880,12 +960,12 @@ function iniciaisQuem(nome){
 }
 function renderQuem(){
   const s = sessao();
-  const nome = s ? s.perfil : "";
+  const nome = s ? (s.nome || s.perfil) : "";
   const ini = iniciaisQuem(nome);
   const av = $("quemAvatar"), nm = $("quemNome"), pf = $("quemPerfil");
   if(av) av.textContent = ini;
   if(nm) nm.textContent = nome || "Não conectado";
-  if(pf) pf.textContent = s ? ("OX Embalagens") : "Faça login";
+  if(pf) pf.textContent = s ? (s.perfil || "OX Embalagens") : "Faça login";
   const ba = $("barAvatar"), bn = $("barNome");
   if(ba) ba.textContent = ini;
   if(bn) bn.textContent = nome || "";
@@ -901,6 +981,7 @@ const ICONS = {
   produtos:'<path d="M20.6 13.4 11 3H4v7l9.6 10.4a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1"/>',
   precificacao:'<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M8.5 15.5 15.5 8.5"/>',
   resumo:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l4-4 3 3 5-6"/>',
+  vendas:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l4-4 3 3 5-6"/>',
   clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.7 2.2 3 4.7"/>',
   materia:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   compras:'<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.5a2 2 0 0 0 2 1.5h7.9a2 2 0 0 0 2-1.6L21 7H6"/>',
@@ -910,6 +991,40 @@ const ICONS = {
   fechamento:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/>',
   config:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
 };
+const TODOS_MODULOS = NAV.flatMap(([g,it])=>it.map(([k,label])=>({k,label,g})));
+function garantirAcesso(){
+  if(!Array.isArray(S.usuarios) || !S.usuarios.length) S.usuarios = USUARIOS_PADRAO.map(u=>({...u}));
+  if(!S.permissoes || typeof S.permissoes!=="object") S.permissoes = {};
+  const base = {};
+  TODOS_MODULOS.forEach(m=>{ base[m.k] = true; });
+  if(!S.permissoes.EMBALAGENS) S.permissoes.EMBALAGENS = {...base, config:false};
+  if(!S.permissoes.VENDEDORA){
+    const v = {dashboard:true};
+    ["produtos","precificacao","resumo","vendas","clientes"].forEach(k=>{ v[k]=true; });
+    S.permissoes.VENDEDORA = v;
+  }
+  (S.usuarios||[]).forEach(u=>{
+    const p = u.perfil;
+    if(p && p!=="ADMINISTRADOR" && !S.permissoes[p]) S.permissoes[p] = {dashboard:true};
+  });
+}
+function perfisUsuarios(){
+  const ps = ["ADMINISTRADOR","EMBALAGENS","VENDEDORA"];
+  (S.usuarios||[]).forEach(u=>{ if(u.perfil && !ps.includes(u.perfil)) ps.push(u.perfil); });
+  Object.keys(S.permissoes||{}).forEach(p=>{ if(!ps.includes(p)) ps.push(p); });
+  return ps;
+}
+function podeModulo(v, perfil){
+  const p = perfil || perfilAtual();
+  if(!p) return false;
+  if(p==="ADMINISTRADOR") return true;
+  if(v==="dashboard") return true;
+  if(v==="config") return false;
+  const m = (S.permissoes||{})[p];
+  if(!m) return p!=="VENDEDORA";
+  return m[v]===true;
+}
+garantirAcesso();
 function renderNav(){
   const prods = todosProdutos();
   const semEstPre = (SEED.estoquePreformas||[]).filter(x=>x.total===0).length;
@@ -922,9 +1037,10 @@ function renderNav(){
   };
   let h = "";
   NAV.forEach(([g, itens])=>{
+    const vis = itens.filter(([k])=>podeModulo(k));
+    if(!vis.length) return;
     h += `<h4>${esc(g)}</h4>`;
-    itens.forEach(([k,label])=>{
-      if(k==="config" && perfilAtual()!=="ADMINISTRADOR") return;
+    vis.forEach(([k,label])=>{
       const n = badges[k] || 0;
       const badge = n ? `<span class="badge">${n}</span>` : "";
       h += `<a href="#${k}" data-v="${k}" class="${view===k?"on":""}" ${view===k?'aria-current="page"':""}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||""}</svg><span class="rot">${esc(label)}</span>${badge}</a>`;
@@ -937,10 +1053,11 @@ function router(){
   const v = (location.hash||"#dashboard").slice(1);
   view = TITLES[v] ? v : "dashboard";
   if(anterior==="produtos" && view!=="produtos") simPreforma = {}; /* saiu de Produtos: volta à preforma padrão */
-  if(view==="config" && perfilAtual()!=="ADMINISTRADOR"){
+  if(!podeModulo(view) && perfilAtual()){
+    const negada = view;
     view = "dashboard";
     history.replaceState(null, "", "#dashboard");
-    setTimeout(()=>msg("Configurações (chaves do Omie) é restrita ao perfil ADMINISTRADOR.", false), 50);
+    setTimeout(()=>msg("O módulo “" + (TITLES[negada]||negada) + "” não está liberado para o perfil " + perfilAtual() + ". Peça ao ADMINISTRADOR em Configurações.", false), 50);
   }
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="view-"+view));
   $("pageTitle").textContent = TITLES[view];
@@ -957,9 +1074,10 @@ function renderSubNav(){
   if(crumb) crumb.innerHTML = '<span class="pai">OX Embalagens</span>' + (grupo && grupo !== TITLES[view] ? '<span class="sep">/</span>' + esc(grupo) : '') + '<span class="sep">/</span><b>' + esc(TITLES[view]) + '</b>';
   const qn = $("quickNavProd"); if(qn) qn.style.display = (view==="producao") ? "flex" : "none";
   const qc = $("quickNavCad"); if(qc) qc.style.display = (view==="cadastros") ? "flex" : "none";
-  if(itens.length>1){
+  const visItens = itens.filter(([k])=>podeModulo(k));
+  if(visItens.length>1){
     sn.classList.add("on");
-    sn.innerHTML = itens.map(([k,label])=>`<a href="#${k}" class="${k===view?"on":""}" ${k===view?'aria-current="page"':""}>${esc(label)}</a>`).join("");
+    sn.innerHTML = visItens.map(([k,label])=>`<a href="#${k}" class="${k===view?"on":""}" ${k===view?'aria-current="page"':""}>${esc(label)}</a>`).join("");
   } else { sn.classList.remove("on"); sn.innerHTML=""; }
 }
 window.addEventListener("hashchange", router);
@@ -1014,6 +1132,7 @@ function renderDashboard(){
       ["Comercial","produtos","Produtos","Custo × venda, preço editável, simulador de preforma", `${c("PREJUÍZO")} em prejuízo · ${c("OK")} OK`],
       ["Comercial","precificacao","Precificação","Tabela por regime (sem nota/Simples/Lucro Real)", `${c("ABAIXO DA META")+c("PREJUÍZO")} fora da meta de ${pct(+S.premissas.margem||0)}`],
       ["Comercial","resumo","Resumo de vendas","Histórico por produto", money(receita)],
+      ["Comercial","vendas","Vendas","Recebido → faturado → em rota → entregue, ranking e em aberto", `${S.pedidos.length} pedidos lançados`],
       ["Comercial","clientes","Cliente × produto","Última compra por cliente", `${SEED.clienteProduto.length} pares`],
       ["Suprimentos e custos","materia","Matéria-prima","Preço-base e adotado (média de compras)", `${mpTodas().length} preformas`],
       ["Suprimentos e custos","compras","Compras","Compras de preforma lançadas", `${S.compras.length} lançamentos`],
@@ -1025,7 +1144,7 @@ function renderDashboard(){
     ];
     let mgH = "", grupoAtual = "";
     mods.forEach(([g,v,t,d,m])=>{
-      if(v==="config" && perfilAtual()!=="ADMINISTRADOR") return;
+      if(!podeModulo(v)) return;
       if(g!==grupoAtual){ mgH += `<div class="modgroup">${esc(g)}</div>`; grupoAtual = g; }
       mgH += `<a class="modcard" href="#${v}"><b>${t}</b><small>${d}</small><span>${esc(m)}</span></a>`;
     });
@@ -1658,6 +1777,105 @@ window.delEmpresa = function(i){
   if(S.configOmie.ativa >= S.configOmie.empresas.length) S.configOmie.ativa = 0;
   save(); renderConfig();
 };
+function renderLoginUsers(){
+  const sel = $("lgLogin"); if(!sel) return;
+  const cur = sel.value;
+  const list = (S.usuarios||[]).filter(u=>u.ativo!==false);
+  sel.innerHTML = list.map(u=>`<option value="${esc(u.login)}">${esc(u.perfil)}${u.nome && u.nome!==u.perfil ? " — " + esc(u.nome) : ""}</option>`).join("");
+  if(cur && list.some(u=>u.login===cur)) sel.value = cur;
+}
+function renderUsuarios(){
+  const tb = $("tbUsuarios"); if(!tb) return;
+  const sNow = sessao();
+  tb.innerHTML = (S.usuarios||[]).map((u,i)=>`<tr>
+    <td><input type="text" value="${esc(u.nome||"")}" onchange="userSet(${i},'nome',this.value)" aria-label="Nome"></td>
+    <td><b>${esc(u.login)}</b></td>
+    <td>${pill(u.perfil, u.perfil==="ADMINISTRADOR"?"ok":u.perfil==="VENDEDORA"?"warn":"grey")}</td>
+    <td><input type="email" value="${esc(u.email||"")}" placeholder="usuario@empresa.com.br" onchange="userSet(${i},'email',this.value)" aria-label="E-mail"></td>
+    <td><select onchange="userSet(${i},'ativo',this.value)" aria-label="Ativo"><option value="true" ${u.ativo!==false?"selected":""}>SIM</option><option value="false" ${u.ativo===false?"selected":""}>NÃO</option></select></td>
+    <td><input type="password" id="ns${i}" placeholder="nova senha" autocomplete="new-password" style="width:130px" aria-label="Nova senha"></td>
+    <td style="white-space:nowrap"><button type="button" class="btn ghost" onclick="trocarSenhaUsuario(${i})">Definir senha</button>
+    <button type="button" class="btn danger" onclick="delUsuario(${i})" ${sNow && sNow.login===u.login ? "disabled title='Usuário logado'":""}>Remover</button></td>
+   </tr>`).join("");
+}
+window.userSet = function(i, campo, val){
+  const u = S.usuarios[i]; if(!u) return;
+  u[campo] = (campo==="ativo") ? (val===true || val==="true") : val;
+  save(); renderUsuarios(); renderLoginUsers();
+};
+function saltNovo(){
+  const a = new Uint8Array(16); crypto.getRandomValues(a);
+  return [...a].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+window.trocarSenhaUsuario = async function(i){
+  const u = S.usuarios[i]; const inp = $("ns"+i);
+  const v = inp ? inp.value : "";
+  if(!v || v.length<4){ msg("Digite a nova senha (mínimo 4 caracteres) no campo ao lado.", false); return; }
+  u.salt = saltNovo(); u.iter = 100000;
+  u.hash = await hashPw(v, u.salt, u.iter);
+  save(); if(inp) inp.value="";
+  msg("Senha de " + (u.nome||u.perfil) + " atualizada.", true);
+};
+window.addUsuario = async function(){
+  const nome = $("nuNome").value.trim();
+  let login = $("nuLogin").value.trim().toLowerCase().replace(/\s+/g,"");
+  const perfilNovo = $("nuPerfilNovo").value.trim().toUpperCase();
+  const perfil = perfilNovo || $("nuPerfil").value;
+  const email = $("nuEmail").value.trim();
+  const senha = $("nuSenha").value;
+  if(!nome || !login){ msg("Preencha nome e login do novo usuário.", false); return; }
+  if(!senha || senha.length<4){ msg("Defina a senha inicial (mínimo 4 caracteres).", false); return; }
+  if((S.usuarios||[]).some(u=>u.login===login)){ msg("Já existe usuário com esse login.", false); return; }
+  const salt = saltNovo();
+  const hash = await hashPw(senha, salt, 100000);
+  S.usuarios.push({login, nome, perfil, email, salt, iter:100000, hash, ativo:true});
+  if(!S.permissoes[perfil]) S.permissoes[perfil] = {dashboard:true};
+  save(); renderConfig(); renderLoginUsers();
+  $("nuNome").value=""; $("nuLogin").value=""; $("nuEmail").value=""; $("nuSenha").value=""; $("nuPerfilNovo").value="";
+  msg("Usuário " + nome + " incluído no perfil " + perfil + " — libere os módulos dele na matriz abaixo.", true);
+};
+window.delUsuario = function(i){
+  const u = S.usuarios[i]; if(!u) return;
+  const sNow = sessao();
+  if(sNow && sNow.login===u.login){ msg("Você não pode remover o usuário logado.", false); return; }
+  if(u.perfil==="ADMINISTRADOR" && (S.usuarios||[]).filter(x=>x.perfil==="ADMINISTRADOR" && x.ativo!==false).length<=1){ msg("Mantenha ao menos um ADMINISTRADOR ativo.", false); return; }
+  if(!confirm("Remover o usuário " + (u.nome||u.login) + "? Ele sai da lista do login.")) return;
+  S.usuarios.splice(i,1); save(); renderConfig(); renderLoginUsers();
+};
+function renderPermissoes(){
+  const head = $("cfgPermHead"), tb = $("tbPermissoes");
+  if(!head || !tb) return;
+  const perfis = perfisUsuarios();
+  head.innerHTML = "<tr><th>Módulo</th>" + perfis.map(p=>`<th>${esc(p)}</th>`).join("") + "</tr>";
+  let grupoAtual = "";
+  tb.innerHTML = TODOS_MODULOS.map(m=>{
+    const gh = m.g!==grupoAtual ? `<tr><td colspan="${perfis.length+1}"><small class="mut"><b>${esc(m.g).toUpperCase()}</b></small></td></tr>` : "";
+    grupoAtual = m.g;
+    const cells = perfis.map(p=>{
+      const travado = (p==="ADMINISTRADOR") || (m.k==="config" && p!=="ADMINISTRADOR");
+      return `<td style="text-align:center"><input type="checkbox" ${podeModulo(m.k,p)?"checked":""} ${travado?"disabled":""} onchange="setPermissao('${esc(p)}','${m.k}',this.checked)" aria-label="${esc(p)} em ${esc(m.label)}"></td>`;
+    }).join("");
+    return gh + `<tr><td>${esc(m.label)} <small class="mut">(${esc(m.k)})</small></td>${cells}</tr>`;
+  }).join("");
+}
+window.setPermissao = function(perfil, mod, val){
+  if(perfil==="ADMINISTRADOR") return;
+  if(!S.permissoes[perfil]) S.permissoes[perfil] = {dashboard:true};
+  S.permissoes[perfil][mod] = !!val;
+  save(); router();
+};
+function preencherSmtp(){
+  const sm = S.smtp||{};
+  const set = (id,v)=>{ const e=$(id); if(e && document.activeElement!==e) e.value = v??""; };
+  set("smtpHost", sm.host); set("smtpPorta", sm.porta); set("smtpUsuario", sm.usuario);
+  set("smtpSenha", sm.senha); set("smtpRemetente", sm.remetente);
+  const tls = $("smtpTls"); if(tls) tls.value = sm.tls===false ? "false" : "true";
+}
+window.cfgSmtpSet = function(campo, val){
+  if(!S.smtp) S.smtp = {host:"",porta:"587",usuario:"",senha:"",tls:true,remetente:""};
+  S.smtp[campo] = (campo==="tls") ? (val===true || val==="true") : val;
+  save();
+};
 function renderConfig(){
   const cfg = S.configOmie;
   const sel = $("cfgAtivaSel");
@@ -1684,6 +1902,7 @@ function renderConfig(){
      <div class="fld s2"><button class="btn danger" type="button" onclick="delEmpresa(${i})" style="width:100%;height:36px">Remover empresa</button></div>
     </div>
    </div>`).join("");
+  renderUsuarios(); renderPermissoes(); preencherSmtp();
 }
 
 function renderEstoque(){
@@ -1777,6 +1996,12 @@ window.buscarOmie = async function(){
     const _vd = prod.valor_desconto;
     $("pDescPct").value = (_vd===undefined||_vd===null) ? 0 : (prod.tipo_desconto==="%" ? +_vd : ((+prod.quantidade&&+prod.valor_unitario) ? (+_vd)/((+prod.quantidade)*(+prod.valor_unitario))*100 : 0));
     $("pFormaOmie").value = cab.forma_pagamento || cab.forma_pagto || j.forma_pagamento || cab.codigo_parcela || "";
+    const _etTxt = String(j.etapa || cab.etapa || cab.status || j.status || "").toUpperCase();
+    const _etSel = $("pEtapa");
+    if(_etSel && _etTxt){
+      const _match = _etTxt.includes("ENTREG") ? "ENTREGUE" : _etTxt.includes("ROTA") ? "EM ROTA" : _etTxt.includes("FATUR") ? "FATURADO" : _etTxt.includes("RECEB") ? "RECEBIDO" : "";
+      if(_match) _etSel.value = _match;
+    }
     let prodNaoCadastrado = false;
     if(prod.descricao){
       const sel = $("pProduto");
@@ -1811,8 +2036,12 @@ function renderPedidos(){
   }
   const lf = $("listaFunc");
   if(lf) lf.innerHTML = (S.cadastros.funcionarios||[]).map(f=>`<option value="${esc(f.nome)}">`).join("");
+  const lv = $("listaVendedores");
+  if(lv) lv.innerHTML = [...new Set([...(S.usuarios||[]).filter(u=>u.ativo!==false).map(u=>u.nome||u.perfil), ...(S.cadastros.funcionarios||[]).map(f=>f.nome), ...(S.pedidos||[]).map(p=>p.vendedor).filter(Boolean)])].map(v=>`<option value="${esc(v)}">`).join("");
+  const sPv = $("pVendedor");
+  if(sPv && !sPv.value){ const sNow = sessao(); if(sNow && sNow.perfil==="VENDEDORA") sPv.value = sNow.nome || "Vendedora"; }
   const q = ($("qPedidos") ? $("qPedidos").value : "").toLowerCase();
-  const lista = S.pedidos.filter(p=>!q || (p.numPedido+" "+p.razao+" "+p.produto).toLowerCase().includes(q));
+  const lista = S.pedidos.filter(p=>!q || (p.numPedido+" "+p.razao+" "+p.produto+" "+(p.vendedor||"")+" "+(p.etapa||"")).toLowerCase().includes(q));
   const totVend = S.pedidos.reduce((a,p)=>a+pedidoTotal(p),0);
   const totEntr = S.pedidos.reduce((a,p)=>a+pedidoTotal(p)*(+p.qtdVend? (+p.qtdEntr||0)/(+p.qtdVend) : 0),0);
   const qVend = S.pedidos.reduce((a,p)=>a+(+p.qtdVend||0),0), qEntr = S.pedidos.reduce((a,p)=>a+(+p.qtdEntr||0),0);
@@ -1827,7 +2056,8 @@ function renderPedidos(){
       <td>${esc(p.razao||"—")}<br><small class="mut">${esc(p.cnpj||"")}</small></td><td>${esc(p.produto)}</td>
       <td class="num">${num(p.qtdVend,0)}</td><td class="num">${num(p.qtdEntr,0)}</td><td class="num">${money(pedidoTotal(p))}</td>
       <td>${esc(p.tipoPag||"—")}${p.formaPagOmie?`<br><small class="mut">Omie: ${esc(p.formaPagOmie)}</small>`:""}</td>
-      <td>${esc(p.recebidoPor||"—")}</td><td>${dbr(p.dataRetirada)}</td><td>${pill(st,cls)}</td>
+      <td>${etapaPill(etapaDe(p))}</td><td>${esc(p.vendedor||"—")}</td>
+      <td>${esc(p.recebidoPor||"—")}</td><td>${dbr(p.dataRetirada)}</td><td>${pill(st,cls)}${p.financeiro?`<br><small class="mut">${esc(financeiroDe(p))}</small>`:""}</td>
       <td style="white-space:nowrap"><button type="button" class="btn danger" onclick="registrarEntrega(${i})">Entrega</button> <button type="button" class="btn danger" onclick="delPedido(${i})">Apagar</button></td></tr>`;
   }).join("");
   $("emptyPedidos").hidden = lista.length>0;
@@ -1856,6 +2086,8 @@ $("formPedido").addEventListener("submit", e=>{
     descontoPct: parseFloat($("pDescPct").value)||0, formaPagOmie: $("pFormaOmie").value.trim(),
     tipoPag: $("pTipoPag").value, recebidoPor: $("pRecebido").value.trim(),
     dataRetirada: $("pRetirada").value, qtdEntr: parseFloat($("pQtdEntr").value)||0,
+    etapa: $("pEtapa") ? $("pEtapa").value : "RECEBIDO", vendedor: $("pVendedor") ? $("pVendedor").value.trim() : "",
+    financeiro: $("pFinanceiro") ? $("pFinanceiro").value : "", vencimento: $("pVenc") ? $("pVenc").value : "",
     obs: $("pObs").value.trim()
   };
   if(!p.numPedido || !p.produto || !(p.qtdVend>0) || !(p.valorUnit>=0)){ msg("Preencha nº do pedido, produto, quantidade e valor unitário.", false); return; }
@@ -1893,6 +2125,128 @@ function renderClientes(){
   $("emptyClientes").hidden = list.length>0;
 }
 
+/* ---------- Vendas (etapas Omie + entrega do Embalagens) ---------- */
+const ETAPAS_VENDA = ["RECEBIDO","FATURADO","EM ROTA","ENTREGUE"];
+function etapaDe(p){
+  const e = String(p.etapa||"").toUpperCase();
+  if(ETAPAS_VENDA.includes(e)) return e;
+  const [st] = pedidoStatus(p);
+  return st==="ENTREGUE" ? "ENTREGUE" : "RECEBIDO";
+}
+function etapaPill(e){
+  const cls = e==="ENTREGUE" ? "ok" : e==="EM ROTA" ? "warn" : e==="FATURADO" ? "grey" : "warn";
+  return pill(e, cls);
+}
+function financeiroDe(p){
+  let f = String(p.financeiro||"").toUpperCase();
+  if(f==="PAGO") return "PAGO";
+  const hoje = new Date().toISOString().slice(0,10);
+  if(f==="VENCIDO" || (p.vencimento && p.vencimento < hoje && f!=="PAGO")) return "VENCIDO";
+  return "EM ABERTO";
+}
+function valorEntregue(p){
+  const v = +p.qtdVend||0;
+  return v ? pedidoTotal(p) * ((+p.qtdEntr||0)/v) : 0;
+}
+function popularFiltrosVendas(){
+  const selM = $("vMes"), selA = $("vAno"), selV = $("vVend");
+  if(!selM || selM.options.length>1) return;
+  ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"]
+    .forEach((n,i)=>{ const o=document.createElement("option"); o.value=String(i+1); o.textContent=n; selM.appendChild(o); });
+  const anos = new Set([new Date().getFullYear()]);
+  (S.pedidos||[]).forEach(p=>{ if(p.data) anos.add(+String(p.data).slice(0,4)); });
+  (SEED.clienteProduto||[]).forEach(m=>{ if(m.ultimaData) anos.add(+String(m.ultimaData).slice(0,4)); });
+  [...anos].sort((a,b)=>b-a).forEach(a=>{ const o=document.createElement("option"); o.value=String(a); o.textContent=String(a); selA.appendChild(o); });
+  const hj = new Date(); selM.value = String(hj.getMonth()+1); selA.value = String(hj.getFullYear());
+  const vends = [...new Set([...(S.usuarios||[]).filter(u=>u.ativo!==false).map(u=>u.nome||u.perfil), ...(S.pedidos||[]).map(p=>p.vendedor).filter(Boolean)])];
+  vends.sort().forEach(v=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; selV.appendChild(o); });
+}
+function renderVendas(){
+  popularFiltrosVendas();
+  const mes = $("vMes").value, ano = $("vAno").value, vend = $("vVend").value;
+  const q = ($("qVendas").value||"").toLowerCase();
+  const noPeriodo = p => (!mes || (p.data && +String(p.data).slice(5,7)===+mes)) && (!ano || (p.data && +String(p.data).slice(0,4)===+ano));
+  const lista = (S.pedidos||[]).filter(p=>noPeriodo(p) && (!vend || (p.vendedor||"")===vend) &&
+    (!q || (p.numPedido+" "+p.razao+" "+p.produto+" "+(p.vendedor||"")).toLowerCase().includes(q)));
+  const totVend = lista.reduce((a,p)=>a+pedidoTotal(p),0);
+  const totEntr = lista.reduce((a,p)=>a+valorEntregue(p),0);
+  const emAberto = lista.filter(p=>financeiroDe(p)!=="PAGO" && p.financeiro).reduce((a,p)=>a+pedidoTotal(p),0);
+  const naoFat = lista.filter(p=>etapaDe(p)==="RECEBIDO").length;
+  const vk = (l,v,cls="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b></div>`;
+  $("vKpis").innerHTML = vk("Vendido no período", money(totVend)) + vk("Pedidos no período", lista.length) +
+    vk("Entregue (R$ aprox.)", money(totEntr), "good") + vk("Ainda não faturados", naoFat, naoFat?"alert":"good") +
+    vk("Em aberto (lançado)", money(emAberto), emAberto?"alert":"good");
+  $("tbVendasEtapas").innerHTML = ETAPAS_VENDA.map(et=>{
+    const ps = lista.filter(p=>etapaDe(p)===et);
+    return `<tr><td>${etapaPill(et)}</td><td class="num">${ps.length}</td><td class="num">${money(ps.reduce((a,p)=>a+pedidoTotal(p),0))}</td><td class="num">${money(ps.reduce((a,p)=>a+valorEntregue(p),0))}</td></tr>`;
+  }).join("");
+  const semEtapa = (S.pedidos||[]).filter(p=>!p.etapa).length;
+  $("vEtapasNota").textContent = semEtapa ? `${semEtapa} pedido(s) antigo(s) sem etapa lançada são tratados como RECEBIDO (ou ENTREGUE se a entrega já foi baixada). Preencha a etapa no lançamento em Resumo de vendas.` :
+    "A etapa vem do lançamento em Resumo de vendas (busca no Omie preenche; na mão, escolha Recebido/Faturado/Em Rota/Entregue).";
+  $("tbVendas").innerHTML = lista.map(p=>{
+    const [st, cls] = pedidoStatus(p);
+    const fin = p.financeiro ? financeiroDe(p) : "—";
+    const finCls = fin==="PAGO" ? "ok" : fin==="VENCIDO" ? "bad" : fin==="EM ABERTO" ? "warn" : "grey";
+    return `<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">NF ${esc(p.nf||"—")}</small></td><td>${dbr(p.data)}</td>
+      <td>${esc(p.razao||"—")}</td><td>${esc(p.produto)}</td><td class="num">${money(pedidoTotal(p))}</td>
+      <td>${esc(p.vendedor||"—")}</td><td>${etapaPill(etapaDe(p))}</td><td>${pill(st,cls)}</td>
+      <td>${esc(p.recebidoPor||"—")}${p.dataRetirada?`<br><small class="mut">${dbr(p.dataRetirada)}</small>`:""}</td>
+      <td>${fin==="—"?"—":pill(fin,finCls)}</td></tr>`;
+  }).join("");
+  $("emptyVendas").hidden = lista.length>0;
+  const rank = {};
+  lista.forEach(p=>{ const v=p.vendedor||"Não informado"; rank[v]=rank[v]||{n:0,vend:0,entr:0}; rank[v].n++; rank[v].vend+=pedidoTotal(p); rank[v].entr+=valorEntregue(p); });
+  const rankL = Object.entries(rank).sort((a,b)=>b[1].vend-a[1].vend);
+  $("tbVendasRank").innerHTML = rankL.map(([v,r])=>`<tr><td>${esc(v)}</td><td class="num">${r.n}</td><td class="num">${money(r.vend)}</td><td class="num">${money(r.entr)}</td></tr>`).join("");
+  $("emptyVendasRank").hidden = rankL.length>0;
+  const oport = lista.filter(p=>etapaDe(p)==="RECEBIDO");
+  $("tbVendasOport").innerHTML = oport.map(p=>`<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">${dbr(p.data)}</small></td><td>${esc(p.razao||"—")}</td><td>${esc(p.vendedor||"—")}</td><td class="num">${money(pedidoTotal(p))}</td></tr>`).join("");
+  $("emptyVendasOport").hidden = oport.length>0;
+  /* clientes sem compra no período (base importada × pedidos) */
+  const iniPer = ano ? `${ano}-${mes?String(mes).padStart(2,"0"):"01"}-01` : "";
+  const clientesPed = new Set((S.pedidos||[]).filter(noPeriodo).map(p=>String(p.razao||"").trim().toUpperCase()).filter(Boolean));
+  const cliBase = {};
+  (SEED.clienteProduto||[]).forEach(m=>{
+    const k = String(m.cliente||"").trim().toUpperCase();
+    if(!k) return;
+    if(!cliBase[k] || String(m.ultimaData||"")>String(cliBase[k].ultimaData||"")) cliBase[k] = {cliente:m.cliente, cnpj:m.cnpj||"", ultimaData:m.ultimaData||"", qtd:0};
+    cliBase[k].qtd += (+m.qtd||0);
+  });
+  const semCompra = Object.entries(cliBase)
+    .filter(([k,v])=>!clientesPed.has(k) && (!iniPer || !v.ultimaData || v.ultimaData < iniPer))
+    .sort((a,b)=>String(b[1].ultimaData).localeCompare(String(a[1].ultimaData))).slice(0,80);
+  $("tbVendasSemCompra").innerHTML = semCompra.map(([k,v])=>`<tr><td>${esc(v.cliente)}</td><td><small>${esc(v.cnpj)}</small></td><td>${dbr(v.ultimaData)}</td><td class="num">${num(v.qtd,0)}</td></tr>`).join("");
+  $("emptyVendasSemCompra").hidden = semCompra.length>0;
+  /* em aberto / inadimplentes (todos os períodos) */
+  const dev = {};
+  (S.pedidos||[]).forEach(p=>{
+    if(!p.financeiro || financeiroDe(p)==="PAGO") return;
+    const k = p.razao||"Sem cliente";
+    dev[k]=dev[k]||{n:0,total:0,venc:false};
+    dev[k].n++; dev[k].total+=pedidoTotal(p);
+    if(financeiroDe(p)==="VENCIDO") dev[k].venc=true;
+  });
+  const devL = Object.entries(dev).sort((a,b)=>b[1].total-a[1].total);
+  $("tbVendasDev").innerHTML = devL.map(([k,r])=>`<tr><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${money(r.total)}</td><td>${r.venc?pill("VENCIDO","bad"):pill("EM ABERTO","warn")}</td></tr>`).join("");
+  $("emptyVendasDev").hidden = devL.length>0;
+  window._vendasResumoTxt = `OX EMBALAGENS — RESUMO DE VENDAS (${mes?mes+"/":""}${ano||"todos os anos"})`
+    + `\nVendido: ${money(totVend)} em ${lista.length} pedido(s) | Entregue: ${money(totEntr)} | Não faturados: ${naoFat} | Em aberto lançado: ${money(emAberto)}`
+    + `\nQuem mais vendeu: ${rankL.slice(0,3).map(([v,r])=>v+" "+money(r.vend)).join("; ")||"—"}`
+    + `\nEm aberto/inadimplentes: ${devL.slice(0,5).map(([k,r])=>k+" "+money(r.total)).join("; ")||"nenhum"}`;
+}
+window.enviarResumoMailto = function(ev){
+  ev.preventDefault();
+  const s = sessao();
+  const eu = (S.usuarios||[]).find(u=>s && u.login===s.login);
+  const para = (eu && eu.email) || (S.smtp && S.smtp.remetente) || "";
+  const assunto = "OX Embalagens — Resumo de vendas";
+  const corpo = window._vendasResumoTxt || "Resumo de vendas gerado no sistema OX Embalagens.";
+  location.href = "mailto:" + encodeURIComponent(para) + "?subject=" + encodeURIComponent(assunto) + "&body=" + encodeURIComponent(corpo);
+  return false;
+};
+["vMes","vAno","vVend"].forEach(id=>{ if($(id)) $(id).addEventListener("change", renderVendas); });
+if($("qVendas")) $("qVendas").addEventListener("input", renderVendas);
+
 const PASSOS = [
   "Lançar as compras de preforma do mês (aba Compras) e conferir o preço ADOTADO na Matéria-prima.",
   "Lançar os custos fixos e a produção do mês (aba Custos fixos).",
@@ -1912,9 +2266,10 @@ function renderFechamento(){
 window.setPasso = function(i, v){ S.fechamento[i]=v; save(); renderFechamento(); };
 
 function render(){
+  const alvo = podeModulo(view) ? view : "dashboard";
   ({dashboard:renderDashboard, produtos:renderProdutos, precificacao:renderPrecificacao, materia:renderMp,
-    compras:renderCompras, custos:renderCustos, producao:renderProducao, estoque:renderEstoque, resumo:renderResumo,
-    clientes:renderClientes, avarias:renderAvarias, inventario:renderInventario, cadastros:renderCadastros, lancar:renderLancar, sugestao:renderSugestao, config:renderConfig, fechamento:renderFechamento}[view] || renderDashboard)();
+    compras:renderCompras, custos:renderCustos, producao:renderProducao, estoque:renderEstoque, resumo:renderResumo, vendas:renderVendas,
+    clientes:renderClientes, avarias:renderAvarias, inventario:renderInventario, cadastros:renderCadastros, lancar:renderLancar, sugestao:renderSugestao, config:renderConfig, fechamento:renderFechamento}[alvo] || renderDashboard)();
   if(view==="dashboard") renderNav();
 }
 
@@ -1939,11 +2294,7 @@ $("btnPrint").addEventListener("click", ()=>{
   setTimeout(()=>document.querySelectorAll(".view").forEach(s=>s.classList.remove("printme")), 500);
 });
 
-/* login (hash PBKDF2; senha nunca fica em texto no codigo) */
-const USERS = [
-  {login:"administrador", perfil:"ADMINISTRADOR", salt:"965ed671da47a30ee2b897ea01af3333", iter:100000, hash:"eb5b7c43a211255676f423b06577b374495645fa201700e3d77e07e411d7e85b"},
-  {login:"embalagens", perfil:"EMBALAGENS", salt:"ee28471f259a42f6577d2e02f83d6782", iter:100000, hash:"70e8d57a0652af8e0b6104c32d28056159dfcdad9d4583c40b02555df387e676"},
-];
+/* login — usuarios em S.usuarios (Configuracoes; padrao em USUARIOS_PADRAO, hash PBKDF2) */
 function sessao(){ try{ return JSON.parse(sessionStorage.getItem("ox_sessao")||"null"); }catch(e){ return null; } }
 function perfilAtual(){ const s = sessao(); return s ? s.perfil : null; }
 async function hashPw(pw, saltHex, iter){
@@ -1956,15 +2307,15 @@ async function hashPw(pw, saltHex, iter){
 }
 $("formLogin").addEventListener("submit", async e=>{
   e.preventDefault();
-  const loginTxt = $("lgLogin").value.trim().toLowerCase();
+  const loginTxt = $("lgLogin").value;
   const senha = $("lgSenha").value;
-  const user = USERS.find(u=>u.login===loginTxt);
+  const user = (S.usuarios||[]).find(u=>u.login===loginTxt && u.ativo!==false);
   const erro = $("lgErro");
   erro.style.display = "none"; erro.textContent = "";
-  if(!user){ erro.textContent = "Login ou senha inválidos."; erro.style.display = "block"; return; }
-  const h = await hashPw(senha, user.salt, user.iter);
+  if(!user){ erro.textContent = "Selecione o usuário e confira a senha."; erro.style.display = "block"; return; }
+  const h = await hashPw(senha, user.salt, user.iter||100000);
   if(h !== user.hash){ erro.textContent = "Login ou senha inválidos."; erro.style.display = "block"; return; }
-  sessionStorage.setItem("ox_sessao", JSON.stringify({login:user.login, perfil:user.perfil, ts:Date.now()}));
+  sessionStorage.setItem("ox_sessao", JSON.stringify({login:user.login, nome:user.nome||user.perfil, perfil:user.perfil, ts:Date.now()}));
   $("loginGate").classList.add("off");
   router();
   msg("Bem-vindo, " + user.perfil + ".", true);
@@ -2052,6 +2403,7 @@ $("btnReset").addEventListener("click", ()=>{
 $("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Os dados ficam só neste navegador (localStorage) — use Exportar backup regularmente.";
 if(!$("cData").value) $("cData").value = new Date().toISOString().slice(0,10);
 if($("dData") && !$("dData").value) $("dData").value = new Date().toISOString().slice(0,10);
+renderLoginUsers();
 if(sessao()) $("loginGate").classList.add("off");
 applyLogo();
 router();
