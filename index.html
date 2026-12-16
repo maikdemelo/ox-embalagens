@@ -342,6 +342,12 @@ td{padding:8px 10px}
 .waic{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#1eb85c;color:#fff;vertical-align:-5px;margin-left:5px;text-decoration:none}
 .waic:hover{background:#17a34a}
 .waic svg{width:12px;height:12px}
+.mailic{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#1d4ed8;color:#fff;vertical-align:-5px;margin-left:5px;text-decoration:none}
+.mailic:hover{background:#1e40af}
+.mailic svg{width:12px;height:12px}
+.cobbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.cobfalta{display:inline-block;width:21px;height:21px;line-height:21px;text-align:center;border-radius:50%;background:#f1f5f9;color:#94a3b8;font-size:9px;font-weight:800;vertical-align:-5px;margin-left:5px}
+.cobmodelo{width:100%;min-height:76px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:12.5px;padding:8px 10px;resize:vertical}
 .aviso{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:11px 13px;font-size:12.5px;border:1px solid var(--bd);background:#fff}
 .aviso.alerta{background:#fffbeb;border-color:#fde68a;color:#92400e}
 .aviso.bloco{display:block}
@@ -890,6 +896,19 @@ td,th{overflow-wrap:break-word}
      </div>
      <p class="sub" id="cfgSyncInfo2" style="margin:0"></p>
     </div>
+    <div class="card" id="cfgCobranca">
+     <h2>Cobrança por WhatsApp e e-mail</h2>
+     <p class="sub">Modelos usados nos ícones de cobrança da <b>Consulta de clientes</b> (títulos em aberto). O WhatsApp abre o WhatsApp Web/app com a mensagem pronta para o celular cadastrado do cliente; o e-mail abre o programa de e-mail com destinatário, assunto e texto prontos. Placeholders: <b>{cliente}</b>, <b>{qtd}</b>, <b>{total}</b>, <b>{documentos}</b>, <b>{hoje}</b>, <b>{remetente}</b>.</p>
+     <div class="formgrid">
+      <div class="fld s3"><label class="fl" for="cobEmailDe">E-mail de cobrança (assinatura)</label><input type="email" id="cobEmailDe" placeholder="cobranca@empresa.com.br" onchange="cobSet('emailDe',this.value)"></div>
+      <div class="fld s6"><label class="fl" for="cobAssunto">Assunto do e-mail</label><input type="text" id="cobAssunto" onchange="cobSet('assunto',this.value)"></div>
+     </div>
+     <div class="formgrid" style="margin-bottom:0">
+      <div class="fld s6"><label class="fl" for="cobWhats">Modelo WhatsApp</label><textarea class="cobmodelo" id="cobWhats" onchange="cobSet('whatsapp',this.value)"></textarea></div>
+      <div class="fld s6"><label class="fl" for="cobEmailModelo">Modelo e-mail</label><textarea class="cobmodelo" id="cobEmailModelo" onchange="cobSet('email',this.value)"></textarea></div>
+     </div>
+     <button class="btn ghost" type="button" onclick="cobReset()" style="margin-top:10px">Restaurar modelos padrão</button>
+    </div>
     <div class="card"><h2>Proxy Omie (Cloudflare Worker) — corrige o “Failed to fetch”</h2><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:13px">Ver código do proxy (só para reinstalar/atualizar o Worker)</summary>
      <p class="sub">Medido na Omie: a resposta traz <b>Access-Control-Allow-Origin: null</b> para origem https — ou seja, o navegador **bloqueia** a chamada direta do site (é o “Failed to fetch” do Testar conexão). A saída é um proxy minúsculo na **sua** Cloudflare que repassa a chamada e devolve o cabeçalho CORS certo. Ele não guarda nada: só repassa o corpo (com App Key/Secret) entre este navegador e a Omie. O código abaixo já foi testado ponta a ponta (preflight, repasse e erro de chave inválida em JSON).</p>
      <ol style="margin:0 0 12px;padding-left:20px;font-size:13px;line-height:1.7">
@@ -1020,6 +1039,12 @@ const USUARIOS_PADRAO = [
   {login:"embalagens", nome:"Embalagens", perfil:"EMBALAGENS", email:"", salt:"ee28471f259a42f6577d2e02f83d6782", iter:100000, hash:"70e8d57a0652af8e0b6104c32d28056159dfcdad9d4583c40b02555df387e676", ativo:true},
   {login:"vendedora", nome:"Vendedora", perfil:"VENDEDORA", email:"", salt:"ff590a93f1cb08904bb378b312c9462b", iter:100000, hash:"de3cf462be8a48f2c02d18cb15bc52ac75c56109d39281bb5f1e7d5580b03f1c", ativo:true},
 ];
+const COBRANCA_PADRAO = {
+  emailDe:"",
+  assunto:"Cobrança OX Embalagens — {qtd} título(s) em aberto ({total})",
+  whatsapp:"Olá, {cliente}! Aqui é o financeiro da OX Embalagens. Consta em aberto {qtd} título(s), total de {total}: {documentos}. Podemos combinar a regularização? Se já pagou, envie o comprovante por aqui.",
+  email:"Prezado(a) {cliente},\n\nIdentificamos {qtd} título(s) em aberto no valor total de {total}:\n{documentos}\n\nSolicitamos a regularização. Caso o pagamento já tenha sido realizado, por favor desconsidere esta mensagem e envie o comprovante.\n\nAtenciosamente,\nFinanceiro OX Embalagens"
+};
 function defaultState(){
   const mpPrecoBase = {}; SEED.mp.forEach(m => mpPrecoBase[m.chave] = m.precoBase);
   const prodPreco = {}; SEED.produtos.forEach((p,i) => prodPreco[i] = p.preco);
@@ -1030,6 +1055,7 @@ function defaultState(){
            cadastros: JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]})),
            estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {}, saneantesKw: "", ajustesEstoque: [],
            usuarios: USUARIOS_PADRAO.map(u=>({...u})),
+           cobranca: JSON.parse(JSON.stringify(COBRANCA_PADRAO)),
            permissoes: {}, smtp: {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""},
            configOmie: {ativa:0, empresas:[
              {nome:"OX COMÉRCIO", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
@@ -1135,6 +1161,8 @@ function completarEstado(st){
   if(!st.omieAuto || typeof st.omieAuto!=="object") st.omieAuto = {modo:"manual"};
   if(!st.vendedoresOmie || typeof st.vendedoresOmie!=="object") st.vendedoresOmie = {};
   if(!st.omieSyncErros || typeof st.omieSyncErros!=="object") st.omieSyncErros = {};
+  if(!st.cobranca || typeof st.cobranca!=="object") st.cobranca = JSON.parse(JSON.stringify(COBRANCA_PADRAO));
+  else st.cobranca = Object.assign(JSON.parse(JSON.stringify(COBRANCA_PADRAO)), st.cobranca);
   if(typeof st.saneantesKw!=="string") st.saneantesKw = "";
   if(!Array.isArray(st.ajustesEstoque)) st.ajustesEstoque = [];
   return st;
@@ -2488,7 +2516,7 @@ function renderConfig(){
      <div class="fld s2"><button class="btn danger" type="button" onclick="delEmpresa(${i})" style="width:100%;height:36px">Remover empresa</button></div>
     </div>
    </div>`).join("");
-  renderUsuarios(); renderPermissoes(); preencherSmtp(); preencherCfgApi(); renderSyncConfig(); preencherPremissas();
+  renderUsuarios(); renderPermissoes(); preencherSmtp(); preencherCfgApi(); preencherCobranca(); renderSyncConfig(); preencherPremissas();
   const gp0=$("gpPreforma");
   if(gp0 && gp0.options.length!==mpTodas().length){
     const curG=gp0.value;
@@ -3398,6 +3426,64 @@ function telWhats360(cli){
     return cel ? esc(n) + ico.replace("wa.me/55", "wa.me/55" + d) : esc(n);
   }).join(" · ");
 }
+/* ---------- cobrança (WhatsApp / e-mail) ---------- */
+const ICO_WA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+const ICO_MAIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`;
+function cobrancaCfg(){ if(!S.cobranca || typeof S.cobranca!=="object") S.cobranca = JSON.parse(JSON.stringify(COBRANCA_PADRAO)); return S.cobranca; }
+function docListaCob(tits){
+  const arr = tits.map(t=>`${t.tituloNum||t.codigo}${t.parcela?("/"+String(t.parcela).split("/")[0]):""} (vence ${dbr(t.vencimento)})`);
+  return arr.slice(0,25).join(" · ") + (arr.length>25 ? " · e mais " + (arr.length-25) : "");
+}
+function cobrancaTexto(tpl, cli, tits){
+  const total = tits.reduce((a,t)=>a+(+t.valor||0),0);
+  const rep = {
+    cliente: (cli && (cli.fantasia || cli.razao)) || (tits[0] && tits[0].razao) || "cliente",
+    qtd: String(tits.length), total: money(total), documentos: docListaCob(tits),
+    hoje: dbr(new Date().toISOString().slice(0,10)),
+    remetente: cobrancaCfg().emailDe || "OX Embalagens"
+  };
+  return String(tpl||"").replace(/\{(\w+)\}/g, (m,k)=> rep[k]!==undefined ? rep[k] : m);
+}
+function celularDoCli(cli){
+  if(!cli) return "";
+  const nums = [cli.tel1, cli.tel2].map(soDigC).filter(d => d.length===10 || d.length===11);
+  const cel = nums.find(d => d.length===11 && d[2]==="9");
+  return cel || nums[0] || "";
+}
+function waLinkCob(cli, tits){
+  if(!tits || !tits.length) return "";
+  const tel = celularDoCli(cli);
+  if(!tel) return "";
+  return "https://wa.me/55" + tel + "?text=" + encodeURIComponent(cobrancaTexto(cobrancaCfg().whatsapp, cli, tits));
+}
+function mailLinkCob(cli, tits){
+  if(!cli || !cli.email || !tits || !tits.length) return "";
+  const cfg = cobrancaCfg();
+  let corpo = cobrancaTexto(cfg.email, cli, tits);
+  if(cfg.emailDe && !corpo.includes(cfg.emailDe)) corpo += "\n" + cfg.emailDe;
+  return "mailto:" + encodeURIComponent(cli.email) + "?subject=" + encodeURIComponent(cobrancaTexto(cfg.assunto, cli, tits)) + "&body=" + encodeURIComponent(corpo);
+}
+function contatoTitulo(tt, cli){
+  const row = tt ? clienteDoCodigo(tt.empresa, tt.clienteCod) : null;
+  return { razao: (row&&row.razao) || (cli&&cli.razao) || (tt&&tt.razao) || "",
+    fantasia: (row&&row.fantasia) || (cli&&cli.fantasia) || "",
+    email: (row&&row.email) || (cli&&cli.email) || "",
+    tel1: (row&&row.tel1) || (cli&&cli.tel1) || "", tel2: (row&&row.tel2) || (cli&&cli.tel2) || "" };
+}
+function preencherCobranca(){
+  const c = cobrancaCfg();
+  const set=(id,v)=>{ const e=$(id); if(e && document.activeElement!==e) e.value=v??""; };
+  set("cobEmailDe", c.emailDe); set("cobAssunto", c.assunto);
+  set("cobWhats", c.whatsapp); set("cobEmailModelo", c.email);
+}
+window.cobSet = function(campo, val){
+  cobrancaCfg()[campo] = val; save();
+  msg("Modelo de cobrança salvo.", true);
+};
+window.cobReset = function(){
+  S.cobranca = JSON.parse(JSON.stringify(COBRANCA_PADRAO)); save(); preencherCobranca();
+  msg("Modelos de cobrança restaurados.", true);
+};
 function renderConsulta360(res){
   const box=$("consultaResultado"); if(!box) return;
   const {termo, cli, candidatos, pedidos, titulos, historico}=res;
@@ -3477,9 +3563,28 @@ function renderConsulta360(res){
    }).join("") +
    `</tbody></table><div class="empty" id="empty360Ped" ${pedOrd.length?"hidden":""}>Nenhum pedido deste cliente no período filtrado — amplie as datas acima e sincronize em Configurações → Sincronização do Omie.</div></div></div>`;
   const titOrd=[...titulos].sort((a,b)=>String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
-  h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança.</p>
-   <div class="tblwrap"><table><thead><tr><th>Documento</th><th>NF</th><th>Pedido</th><th>Emissão</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>` +
-   titOrd.map(tt=>{ const sit=tituloSituacao(tt); return `<tr><td><b>${esc(tt.tituloNum||"—")}</b>${tt.parcela?`<br><small class="mut">parcela ${esc(tt.parcela)}</small>`:""}</td><td>${esc(tt.nf||"—")}</td><td>${esc(tt.pedido||"—")}</td><td>${dbr(tt.emissao)}</td><td>${dbr(tt.vencimento)}</td><td class="num">${money(tt.valor)}</td><td>${pill(sit.rot,sit.cls)}</td></tr>`; }).join("") +
+  const contTodos = titAbertos.length ? contatoTitulo(titAbertos[0], cli) : null;
+  const waTodos = contTodos ? waLinkCob(contTodos, titAbertos) : "";
+  const mlTodos = contTodos ? mailLinkCob(contTodos, titAbertos) : "";
+  const cobBar = titAbertos.length ? `<div class="cobbar"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) · ${money(emAberto)}):</span>
+    ${waTodos?`<a class="btn sm" href="${esc(waTodos)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_WA} WhatsApp</a>`:`<span class="mut">sem celular cadastrado</span>`}
+    ${mlTodos?`<a class="btn sm ghost" href="${esc(mlTodos)}" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_MAIL} E-mail</a>`:`<span class="mut">sem e-mail cadastrado</span>`}
+   </div>` : "";
+  h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança — os ícones abrem o WhatsApp/e-mail do cliente com a mensagem pronta (modelos em Configurações → Cobrança).</p>
+   ${cobBar}
+   <div class="tblwrap"><table><thead><tr><th>Documento</th><th>NF</th><th>Pedido</th><th>Emissão</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Cobrar</th></tr></thead><tbody>` +
+   titOrd.map(tt=>{
+     const sit=tituloSituacao(tt);
+     const aberto = sit.cls!=="ok";
+     const cont = aberto ? contatoTitulo(tt, cli) : null;
+     const wa = aberto ? waLinkCob(cont, [tt]) : "";
+     const ml = aberto ? mailLinkCob(cont, [tt]) : "";
+     const cob = aberto
+       ? (wa?`<a class="waic" href="${esc(wa)}" target="_blank" rel="noopener" title="Cobrar por WhatsApp" aria-label="Cobrar por WhatsApp">${ICO_WA}</a>`:`<span class="cobfalta" title="Sem celular cadastrado">WA</span>`) +
+         (ml?`<a class="mailic" href="${esc(ml)}" title="Cobrar por e-mail" aria-label="Cobrar por e-mail">${ICO_MAIL}</a>`:`<span class="cobfalta" title="Sem e-mail cadastrado">@</span>`)
+       : "—";
+     return `<tr><td><b>${esc(tt.tituloNum||"—")}</b>${tt.parcela?`<br><small class="mut">parcela ${esc(tt.parcela)}</small>`:""}</td><td>${esc(tt.nf||"—")}</td><td>${esc(tt.pedido||"—")}</td><td>${dbr(tt.emissao)}</td><td>${dbr(tt.vencimento)}</td><td class="num">${money(tt.valor)}</td><td>${pill(sit.rot,sit.cls)}</td><td style="white-space:nowrap">${cob}</td></tr>`;
+   }).join("") +
    `</tbody></table><div class="empty" id="empty360Tit" ${titOrd.length?"hidden":""}>Nenhum título em aberto sincronizado para este cliente.</div></div></div>`;
   box.innerHTML=h;
 }
