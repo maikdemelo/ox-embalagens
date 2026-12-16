@@ -466,10 +466,17 @@ p{text-wrap:pretty}
    <div class="msg" id="msg" role="status"></div>
 
    <section class="view" id="view-dashboard">
-    <div class="kpis" id="kpis"></div>
-    <div class="card"><h2>Módulos do sistema</h2><p class="sub">Atalho para cada área — o número em azul é o estado atual dela.</p><div class="modgrid" id="modGrid"></div></div>
-    <div class="card"><h2>Margens-alvo (%)</h2><p class="sub">Amarelo = editar. Mudou aqui, recalcula produto, precificação e status na hora.</p>
-     <div class="prem-grid" id="premGrid"></div>
+    <div class="card"><h2>Indicadores do período</h2><p class="sub">Sempre abre no **mês atual**; troque mês/ano acima para analisar outro período. Produção = histórico importado + lançamentos do dia; vendas = pedidos sincronizados/lançados de **embalagens e saneantes**.</p>
+     <div class="toolbar" style="margin-bottom:4px">
+      <div><label class="fl" for="dashMes">Mês</label><select id="dashMes" onchange="renderDashboard()"></select></div>
+      <div><label class="fl" for="dashAno">Ano</label><select id="dashAno" onchange="renderDashboard()"></select></div>
+      <span class="mut" id="dashPeriodoInfo"></span>
+     </div>
+     <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="grid2">
+     <div class="card"><h2>O que mais produziu no período</h2><p class="sub">Top embalagens por unidades produzidas.</p><div id="dashTopProd"></div></div>
+     <div class="card"><h2>Produção por máquina e operador</h2><p class="sub">Onde e quem produziu neste período — apoio para escala e turno.</p><div id="dashProdDim"></div></div>
     </div>
     <div class="grid2">
      <div class="card"><h2>Produtos por status</h2><p class="sub">Quantos produtos estão em cada situação hoje.</p><div id="statusBars"></div></div>
@@ -479,16 +486,7 @@ p{text-wrap:pretty}
    </section>
 
    <section class="view" id="view-produtos">
-    <div class="card"><h2>Produtos — custo × venda</h2><p class="sub">Preço de venda (amarelo) edita e salva. A coluna <b>Preforma</b> é para <b>simular</b>: troque a gramatura e custo/margem/sugerido recalculam na hora com o preço daquela preforma — a simulação <b>não é salva</b> e volta à preforma padrão quando você sai desta aba. Custo de produção/un atual: <b id="cpuLabel"></b></p>
-     <form class="inline" id="formGarrafa" style="margin-bottom:14px">
-      <div><label class="fl" for="gpNome">Nova garrafa/produto</label><input type="text" id="gpNome" required style="width:300px" placeholder="Ex.: GARRAFA PET CRISTAL 2L TESTE - UND"></div>
-      <div><label class="fl" for="gpPreforma">Preforma padrão</label><select id="gpPreforma" required></select></div>
-      <div><label class="fl" for="gpQtd">Qtd./fardo</label><input type="number" id="gpQtd" min="0" step="1" required style="width:100px"></div>
-      <div><label class="fl" for="gpTipo">Tipo</label><select id="gpTipo"><option>UNIDADE</option><option>FARDO</option></select></div>
-      <div><label class="fl" for="gpGram">Gramatura (g)</label><input type="number" id="gpGram" min="0" step="0.01" style="width:100px" placeholder="opcional"></div>
-      <div><label class="fl" for="gpPreco">Preço venda atual (R$)</label><input type="number" id="gpPreco" min="0" step="0.0001" required style="width:150px"></div>
-      <button class="btn" type="submit">Incluir garrafa</button>
-     </form>
+    <div class="card"><h2>Produtos — simulador de custo × venda</h2><p class="sub">Esta aba é o **simulador**: preço de venda (amarelo) edita e salva; a coluna <b>Preforma</b> simula outra gramatura — custo/margem/sugerido recalculam na hora, a simulação <b>não é salva</b> e volta ao padrão ao sair. Cadastrar produto novo fica em **Configurações**. Custo de produção/un atual: <b id="cpuLabel"></b></p>
      <div class="toolbar"><div class="grow"><label class="fl" for="qProdutos">Buscar produto/preforma</label><input class="search" id="qProdutos" type="text" placeholder="Ex.: 130GR, cabokinha…"></div>
      <div><label class="fl" for="fStatus">Status</label><select id="fStatus"><option value="">Todos</option><option>OK</option><option>ABAIXO DA META</option><option>PREJUÍZO</option><option>SEM CUSTO/PREÇO</option></select></div>
      <div><label class="fl" for="fTipo">Tipo</label><select id="fTipo"><option value="">Todos</option><option>UNIDADE</option><option>FARDO</option></select></div>
@@ -636,15 +634,15 @@ p{text-wrap:pretty}
    </section>
 
    <section class="view" id="view-estoque">
-    <div class="card"><h2>Estoque por produto vendido</h2><p class="sub">Preencha o estoque inicial (amarelo) uma vez; entradas são a produção do período lançada à mão. Saídas vêm da base histórica desde o marco <b id="marcoLabel"></b> — ao fechar o mês, zere as entradas, copie o atual para o inicial e avance o marco na planilha.</p>
+    <div class="card"><h2>Estoque por produto vendido</h2><p class="sub">Preencha o **inicial** uma vez e **trave** o estoque do produto. Depois disso: entradas vêm **automaticamente da produção lançada** (Lançamentos) e saídas das **entregas baixadas em Resumo de vendas** (mais a base histórica desde o marco <b id="marcoLabel"></b>). Divergência? Só por **Inventário → Registrar ajuste/inventário** (fica registrado quem fez). Destravar é só do ADMINISTRADOR.</p>
      <div class="toolbar"><div class="grow"><label class="fl" for="qEstoque">Buscar</label><input class="search" id="qEstoque" type="text"></div>
-     <div><label class="fl" for="fEstStatus">Status</label><select id="fEstStatus"><option value="">Todos</option><option>OK</option><option>PREENCHER INICIAL</option><option>NEGATIVO</option></select></div></div>
-     <div class="tblwrap"><table><thead><tr><th>Produto</th><th>Tipo</th><th class="num">Inicial</th><th class="num">Entradas</th><th class="num">Saídas (base)</th><th class="num">ATUAL</th><th>Alerta</th></tr></thead><tbody id="tbEstoque"></tbody></table></div>
+     <div><label class="fl" for="fEstStatus">Status</label><select id="fEstStatus"><option value="">Todos</option><option>OK</option><option>PREENCHER INICIAL</option><option>NEGATIVO</option><option value="TRAVADO">Travado</option></select></div></div>
+     <div class="tblwrap"><table><thead><tr><th>Produto</th><th>Tipo</th><th class="num">Inicial</th><th class="num">Entr. produção</th><th class="num">Entr. manual</th><th class="num">Ajustes</th><th class="num">Saídas (base)</th><th class="num">Saídas entregas</th><th class="num">ATUAL</th><th>Alerta / travar</th></tr></thead><tbody id="tbEstoque"></tbody></table></div>
     </div>
    </section>
 
    <section class="view" id="view-resumo">
-    <div class="card"><h2>Lançar pedido</h2><p class="sub">Operador/administrativo lança o pedido pelo número — os campos <b>Omie</b> (cinza) serão preenchidos automaticamente pela integração; os <b>manuais</b> (amarelos) são de quem lança e de quem entrega. Enquanto o Omie não está ligado, o botão libera os campos cinza para preencher na mão.</p>
+    <div class="card"><h2>Lançar pedido</h2><p class="sub">Operador/administrativo lança o pedido pelo número — os campos <b>Omie</b> (cinza) serão preenchidos automaticamente pela integração; os <b>manuais</b> (amarelos) são de quem lança e de quem entrega. Enquanto o Omie não está ligado, o botão libera os campos cinza para preencher na mão.</p><p class="sub">É aqui que o perfil <b>Embalagens</b> registra quando o pedido saiu/entregou (quantidade entregue + data de retirada, ou “Registrar entrega”) — esse registro baixa o estoque do produto e aparece na Consulta de clientes.</p>
      <form id="formPedido" style="margin-top:12px">
       <div class="formgrid">
        <div class="fld s2"><label class="fl" for="pEmpresa">Empresa (Omie)</label><select id="pEmpresa"></select></div>
@@ -752,9 +750,23 @@ p{text-wrap:pretty}
    </section>
 
    <section class="view" id="view-inventario">
+    <div class="card"><h2>Registrar inventário / ajuste</h2><p class="sub">Contou ou detectou divergência? Registre aqui: o sistema compara com o saldo atual, grava **quem fez**, quando e a diferença — e o saldo passa a valer a contagem. Serve para inventário físico (contagem completa do item) e para ajuste manual pontual.</p>
+     <form class="inline" id="formAjuste">
+      <div><label class="fl" for="ajTipoItem">Item é</label><select id="ajTipoItem" onchange="popularAjusteItens()"><option value="GARRAFA">Garrafa/produto</option><option value="PREFORMA">Preforma</option></select></div>
+      <div><label class="fl" for="ajItem">Item</label><select id="ajItem" onchange="atualizarAjSistema()" style="width:320px"></select></div>
+      <div><label class="fl">Saldo no sistema</label><div id="ajSistema" style="min-height:36px;display:flex;align-items:center;font-weight:700">—</div></div>
+      <div><label class="fl" for="ajContada">Qtd. contada (un)</label><input type="number" id="ajContada" min="0" step="1" required style="width:140px"></div>
+      <div><label class="fl" for="ajTipo">Tipo</label><select id="ajTipo"><option>INVENTÁRIO</option><option>AJUSTE MANUAL</option></select></div>
+      <div><label class="fl" for="ajObs">Observação</label><input type="text" id="ajObs" style="width:220px" placeholder="opcional"></div>
+      <button class="btn prim" type="submit">Registrar ajuste</button>
+     </form>
+    </div>
+    <div class="card"><h2>Ajustes e inventários registrados</h2><p class="sub">Livro de ajustes: quem fez, quando, contagem × sistema e a diferença aplicada ao saldo.</p>
+     <div class="tblwrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="num">Sistema</th><th class="num">Contada</th><th class="num">Diferença</th><th>Feito por</th><th>Obs.</th></tr></thead><tbody id="tbAjustes"></tbody></table><div class="empty" id="emptyAjustes" hidden>Nenhum ajuste registrado ainda.</div></div>
+    </div>
     <div class="card"><h2>Inventário importado (Controle Geral — dez/2026)</h2><p class="sub">Foto dos estoques e recebimentos do arquivo operacional. É referência de contagem — a contagem oficial continua sendo a física; lance os movimentos novos pela planilha ou pelo backup.</p>
      <div class="toolbar" style="margin-bottom:0"><div class="grow"><label class="fl" for="qInv">Buscar no inventário (preformas, tampas, garrafas e recebimentos)</label><input class="search" id="qInv" type="text"></div></div></div>
-    <div class="card"><h2>Estoque de preformas</h2><p class="sub" id="invPreSub"></p><div class="tblwrap"><table><thead><tr><th>Item</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">TOTAL (un)</th><th>Status</th></tr></thead><tbody id="tbEstPre"></tbody></table></div></div>
+    <div class="card"><h2>Estoque de preformas</h2><p class="sub" id="invPreSub"></p><div class="tblwrap"><table><thead><tr><th>Item</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">Importado</th><th class="num">+ Compras</th><th class="num">− Consumo produção</th><th class="num">Ajustes</th><th class="num">TOTAL ATUAL</th><th>Status</th></tr></thead><tbody id="tbEstPre"></tbody></table></div></div>
     <div class="card"><h2>Estoque de tampas / alças</h2><p class="sub" id="invTamSub"></p><div class="tblwrap"><table><thead><tr><th>Produto</th><th>PCO</th><th>Cor</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">TOTAL</th></tr></thead><tbody id="tbEstTam"></tbody></table></div></div>
     <div class="card"><h2>Estoque de garrafas</h2><p class="sub" id="invGarSub"></p><div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Fardos</th><th class="num">Unid./fardo</th><th class="num">Avulsas</th><th class="num">TOTAL (un)</th></tr></thead><tbody id="tbEstGar"></tbody></table></div></div>
     <div class="card"><h2>Recebimentos inspecionados (dez/2026)</h2><p class="sub" id="invRecSub"></p><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Cor</th><th>Modelo</th><th>Lote</th><th class="num">Total un</th><th class="num">Avaria</th><th>Responsável</th></tr></thead><tbody id="tbReceb"></tbody></table></div></div>
@@ -825,6 +837,22 @@ p{text-wrap:pretty}
       <div class="fld s2"><label class="fl" for="smtpTls">Criptografia (TLS/SSL)</label><select id="smtpTls" onchange="cfgSmtpSet('tls',this.value)"><option value="true">SIM</option><option value="false">NÃO</option></select></div>
      </div>
     </div>
+    <div class="card"><h2>Margens-alvo (%) — parâmetro do ADMINISTRADOR</h2>
+     <p class="sub">Só o ADMINISTRADOR altera (esta aba é só dele). Amarelo = editar. Mudou aqui, recalcula Produtos, Tabela de preço e status na hora.</p>
+     <div class="prem-grid" id="premGrid"></div>
+    </div>
+    <div class="card"><h2>Cadastrar novo produto/garrafa</h2>
+     <p class="sub">Cadastro novo de item (fica em Configurações porque é cadastro, não simulação). O produto entra no catálogo e já aparece em Produtos (simulador), Tabela de preço, Estoque e Lançamentos, com a preforma padrão escolhida aqui.</p>
+     <form class="inline" id="formGarrafa">
+      <div><label class="fl" for="gpNome">Nova garrafa/produto</label><input type="text" id="gpNome" required style="width:300px" placeholder="Ex.: GARRAFA PET CRISTAL 2L TESTE - UND"></div>
+      <div><label class="fl" for="gpPreforma">Preforma padrão</label><select id="gpPreforma" required></select></div>
+      <div><label class="fl" for="gpQtd">Qtd./fardo</label><input type="number" id="gpQtd" min="0" step="1" required style="width:100px"></div>
+      <div><label class="fl" for="gpTipo">Tipo</label><select id="gpTipo"><option>UNIDADE</option><option>FARDO</option></select></div>
+      <div><label class="fl" for="gpGram">Gramatura (g)</label><input type="number" id="gpGram" min="0" step="0.01" style="width:100px" placeholder="opcional"></div>
+      <div><label class="fl" for="gpPreco">Preço venda atual (R$)</label><input type="number" id="gpPreco" min="0" step="0.0001" required style="width:150px"></div>
+      <button class="btn prim" type="submit">Incluir garrafa</button>
+     </form>
+    </div>
     <div class="card"><h2>Backup e restauração</h2>
      <p class="sub">Exportar/importar o backup completo deste navegador (dados, usuários, permissões, pedidos sincronizados e chaves do Omie) — por isso só o ADMINISTRADOR vê esta opção. Exporte antes de trocar de máquina ou de redefinir.</p>
      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -836,7 +864,7 @@ p{text-wrap:pretty}
      <p class="sub" style="margin-top:10px">Redefinir apaga todas as edições, lançamentos e sincronizações **deste navegador** e volta à base importada da planilha.</p>
     </div>
     <div class="card"><h2>Sincronização do Omie</h2>
-     <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a **Consulta de clientes (Cliente 360)** e o módulo Vendas. Pode ser manual por aqui ou **automática** na empresa padrão (a marcada em “Empresa padrão na busca do pedido”, mais abaixo no card da Omie): ao abrir o sistema ou de hora em hora, conforme o intervalo. Automático só roda com o sistema aberto neste navegador — aba fechada, nada sincroniza em segundo plano.</p>
+     <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a **Consulta de clientes (Cliente 360)** e o módulo Vendas. Pode ser manual por aqui ou **automática** em todas as empresas configuradas: ao abrir o sistema ou de hora em hora, conforme o intervalo. Automático só roda com o sistema aberto neste navegador — aba fechada, nada sincroniza em segundo plano.</p>
      <div class="toolbar" style="margin-bottom:4px">
       <div><label class="fl" for="cfgSyncEmpresa">Empresa</label><select id="cfgSyncEmpresa"></select></div>
       <div><label class="fl" for="cfgSyncDe">Pedidos de</label><input type="date" id="cfgSyncDe"></div>
@@ -947,7 +975,7 @@ function defaultState(){
            avarias: (SEED.avariasLog||[]).map(x => ({...x})),
            mpNovas: [], produtosNovas: [],
            cadastros: JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]})),
-           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {}, saneantesKw: "",
+           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {}, saneantesKw: "", ajustesEstoque: [],
            usuarios: USUARIOS_PADRAO.map(u=>({...u})),
            permissoes: {}, smtp: {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""},
            configOmie: {ativa:0, empresas:[
@@ -1001,6 +1029,7 @@ if(!S.omieSyncPorEmpresa || typeof S.omieSyncPorEmpresa!=="object") S.omieSyncPo
 if(!S.omieAuto || typeof S.omieAuto!=="object") S.omieAuto = {modo:"manual"};
 if(!S.vendedoresOmie || typeof S.vendedoresOmie!=="object") S.vendedoresOmie = {};
 if(typeof S.saneantesKw!=="string") S.saneantesKw = "";
+if(!Array.isArray(S.ajustesEstoque)) S.ajustesEstoque = [];
 
 function save(){
   try { localStorage.setItem(LSKEY, JSON.stringify(S)); }
@@ -1067,18 +1096,18 @@ function pill(status, cls){ return `<span class="pill ${cls}">${esc(status)}</sp
 const NAV = [
   ["Visão geral", [["dashboard","Dashboard"]]],
   ["Produção", [["lancar","Lançamentos"],["producao","Relatório de produção"],["avarias","Avarias"],["estoque","Estoque"],["inventario","Inventário"]]],
-  ["Comercial", [["produtos","Produtos"],["precificacao","Precificação"],["resumo","Resumo de vendas"],["vendas","Vendas"],["consultar","Consulta de clientes"]]],
+  ["Comercial", [["produtos","Produtos"],["precificacao","Tabela de preço"],["resumo","Resumo de vendas"],["vendas","Vendas"],["consultar","Consulta de clientes"]]],
   ["Suprimentos e custos", [["materia","Matéria-prima"],["compras","Compras"],["sugestao","Sugestão de pedidos"],["custos","Custos fixos"]]],
   ["Cadastros", [["cadastros","Funcionários e máquinas"]]],
   ["Sistema", [["config","Configurações"]]],
   ["Rotina", [["fechamento","Fechamento mensal"]]],
 ];
-const TITLES = {dashboard:"Dashboard", produtos:"Produtos", precificacao:"Precificação", materia:"Matéria-prima",
+const TITLES = {dashboard:"Dashboard", produtos:"Produtos", precificacao:"Tabela de preço", materia:"Matéria-prima",
   compras:"Compras de preforma", custos:"Custos fixos", sugestao:"Sugestão de pedidos", lancar:"Lançamentos", producao:"Relatório de produção", estoque:"Estoque", resumo:"Resumo de vendas",
   avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", vendas:"Vendas", consultar:"Consulta de clientes", fechamento:"Fechamento mensal"};
 const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens num só painel.",
   produtos:"Custo, margem e preço sugerido por garrafa — o preço de venda edita direto na tabela.",
-  precificacao:"Preço sugerido por regime tributário a partir do custo calculado.",
+  precificacao:"Tabela de preço por regime tributário a partir do custo calculado.",
   materia:"Preformas e insumos: preço adotado, fornecedor e gramatura.",
   compras:"Compras de preforma que alimentam o custo adotado.",
   custos:"Custos fixos mensais diluídos pela produção média.",
@@ -1086,7 +1115,7 @@ const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens nu
   lancar:"Lançamento de produção por dia, máquina, turno e operador.",
   producao:"Produção detalhada por período, máquina, turno, operador e produto.",
   estoque:"Saldos de preformas, tampas e garrafas.",
-  resumo:"Pedidos lançados pelo número do pedido, conferindo vendido × entregue.",
+  resumo:"Uso da Embalagens: informar quando o pedido foi entregue/retirado (quantidade e data) — o registro aparece na Consulta de clientes.",
   vendas:"Recebido, faturado, em rota e entregue — quanto vendeu, quem vendeu mais e quem está em aberto.",
   consultar:"Cliente 360: cadastro, pedidos e títulos (vencidos e a vencer) do Omie, por CNPJ, razão, pedido ou NF.",
   avarias:"Garrafas perdidas e queimadas registradas na produção.",
@@ -1262,75 +1291,91 @@ function renderSubNav(){
 window.addEventListener("hashchange", router);
 
 /* ---------- telas ---------- */
+function popularDashPeriodo(){
+  const selM=$("dashMes"), selA=$("dashAno");
+  if(!selM) return;
+  const hj=new Date();
+  if(selM.options.length===0){
+    ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"]
+      .forEach((n,i)=>{ const o=document.createElement("option"); o.value=String(i+1); o.textContent=n; selM.appendChild(o); });
+    selM.value=String(hj.getMonth()+1);
+  }
+  if(selA && selA.options.length===0){
+    const anos=new Set([hj.getFullYear()]);
+    relTodos().forEach(x=>{ if(x.d) anos.add(+String(x.d).slice(0,4)); });
+    (S.pedidos||[]).forEach(p=>{ const ds=[p.data,p.dataAlt].filter(Boolean); ds.forEach(dt=>anos.add(+String(dt).slice(0,4))); });
+    [...anos].sort((a,b)=>b-a).forEach(a=>{ const o=document.createElement("option"); o.value=String(a); o.textContent=String(a); selA.appendChild(o); });
+    selA.value=String(hj.getFullYear());
+  }
+}
 function renderDashboard(){
+  popularDashPeriodo();
+  const mes=+($("dashMes")?$("dashMes").value:(new Date().getMonth()+1));
+  const ano=+($("dashAno")?$("dashAno").value:new Date().getFullYear());
+  const ini=`${ano}-${String(mes).padStart(2,"0")}-01`;
+  const fim=new Date(Date.UTC(ano,mes,1)).toISOString().slice(0,10);
+  const infoEl=$("dashPeriodoInfo");
+  if(infoEl) infoEl.textContent=`Exibindo ${String(mes).padStart(2,"0")}/${ano} — produção (histórico + lançamentos) e vendas sincronizadas de embalagens e saneantes.`;
   const prods = todosProdutos();
   const c = s => prods.filter(p=>p.status===s).length;
-  const margens = prods.map(p=>p.margem).filter(v=>v!==null&&v!==undefined);
-  const media = margens.length ? margens.reduce((a,b)=>a+b,0)/margens.length : null;
   const receita = SEED.resumo.reduce((a,m)=>a+(+m.receita||0),0);
-  const ult = SEED.resumo.map(m=>m.ultimaData).filter(Boolean).sort().pop();
+  const prodPer = relTodos().filter(x=>x.d>=ini&&x.d<fim);
+  const pProd = prodPer.reduce((a,x)=>a+x.prod,0), pPerd = prodPer.reduce((a,x)=>a+x.perd,0), pQueim = prodPer.reduce((a,x)=>a+x.queim,0);
+  const pedidosPer = (S.pedidos||[]).filter(p=>escopoOk(p,"embsan") && [p.data,p.dataAlt].filter(Boolean).some(dt=>dt>=ini&&dt<fim));
+  const totFat = pedidosPer.filter(p=>["FATURADO","EM ROTA","ENTREGUE"].includes(etapaDe(p))).reduce((a,p)=>a+pedidoTotal(p),0);
+  const naoFat = pedidosPer.filter(p=>etapaDe(p)==="RECEBIDO").length;
   const k = (label, val, cls="", sub="") => `<div class="kpi stat ${cls}"><small>${label}</small><b>${val}</b>${sub?`<span class="ksub">${sub}</span>`:""}</div>`;
   $("kpis").innerHTML =
-    k("Produtos", prods.length, "", "no catálogo") +
-    k("Em prejuízo", c("PREJUÍZO"), c("PREJUÍZO") ? "alert" : "good", "preço abaixo do custo") +
-    k("Abaixo da meta", c("ABAIXO DA META"), "", "margem menor que a alvo") +
-    k("OK", c("OK"), "good", "acima da margem-alvo") +
-    k("Sem custo/preço", c("SEM CUSTO/PREÇO"), c("SEM CUSTO/PREÇO") ? "alert" : "", "conferir cadastro") +
-    k("Margem média", pct(media), "", "dos produtos com custo") +
+    k("Produzido no mês", num(pProd,0), "", prodPer.length+" lançamento(s) no período") +
+    k("Perda no mês", num(pPerd+pQueim,0), (pPerd+pQueim)>0?"alert":"", pct(pProd?(pPerd+pQueim)/pProd:null)+" do produzido") +
+    k("Faturado no mês", money(totFat), "", "embalagens + saneantes") +
+    k("Pedidos no mês", pedidosPer.length, "", naoFat+" ainda não faturados") +
     k("Custo produção/un", "R$ " + num(custoProdUn()), "", "capacidade normal") +
-    k("Receita histórica", money(receita), "", "base importada") +
-    k("Última venda na base", dbr(ult), "", "foto da base") +
-    k("Sem venda na base", SEED.resumo.filter(m=>!m.vendas).length, "", "oportunidade") +
-    k("Perda histórica (prod.)", pct(SEED.hist ? SEED.hist.pctPerda : null), "", "produção histórica") +
-    k("Avarias no log (un)", num((S.avarias||[]).reduce((a,x)=>a+(+x.qtd||0),0),0), "", "perdidas + queimadas");
-  const prem = [["margem","Margem-alvo geral"],["semNota","Sem nota"],["simples","Simples"],["lucroReal","Lucro Real"]];
-  $("premGrid").innerHTML = prem.map(([key,label]) =>
-    `<div><label class="fl" for="prem_${key}">${label} (%)</label>
-     <input id="prem_${key}" type="number" min="0" max="95" step="0.5" value="${Math.round((+S.premissas[key]||0)*1000)/10}"
-       onchange="setPremissa('${key}', this.value)"></div>`).join("");
+    k("Em prejuízo (catálogo)", c("PREJUÍZO"), c("PREJUÍZO") ? "alert" : "good", c("ABAIXO DA META")+" abaixo da meta · "+c("OK")+" OK");
+  const porEmb = {};
+  prodPer.forEach(x=>{ porEmb[x.emb]=(porEmb[x.emb]||0)+x.prod; });
+  const topEmb = Object.entries(porEmb).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxEmb = Math.max(1, ...topEmb.map(x=>x[1]));
+  const elTop = $("dashTopProd");
+  if(elTop) elTop.innerHTML = topEmb.length
+    ? topEmb.map(([n,v])=>`<div class="bar-row" style="grid-template-columns:230px 1fr 90px"><span title="${esc(n)}">${esc(n.length>32?n.slice(0,32)+"…":n)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/maxEmb*100)}%"></div></div><b>${num(v,0)}</b></div>`).join("")
+    : `<p class="sub">Sem produção lançada neste período.</p>`;
+  const dimBars = (fn, titulo) => {
+    const m = {};
+    prodPer.forEach(x=>{ const kk=fn(x); if(kk) m[kk]=(m[kk]||0)+x.prod; });
+    const arr = Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const mx = Math.max(1, ...arr.map(x=>x[1]));
+    return `<p class="sub" style="margin:10px 0 4px"><b>${titulo}</b></p>` + (arr.length
+      ? arr.map(([n,v])=>`<div class="bar-row" style="grid-template-columns:150px 1fr 90px"><span>${esc(n)}</span><div class="bar-track"><div class="bar-fill green" style="width:${Math.round(v/mx*100)}%"></div></div><b>${num(v,0)}</b></div>`).join("")
+      : `<p class="sub">Sem dados.</p>`);
+  };
+  const elDim = $("dashProdDim");
+  if(elDim) elDim.innerHTML = dimBars(x=>"Máq. "+(x.maq||"—"), "Por máquina") + dimBars(x=>x.op||"—", "Por operador");
   const rows = [["OK", c("OK"), "green"],["ABAIXO DA META", c("ABAIXO DA META"), "amber"],["PREJUÍZO", c("PREJUÍZO"), "red"],["SEM CUSTO/PREÇO", c("SEM CUSTO/PREÇO"), "red"]];
   const max = Math.max(1, ...rows.map(r=>r[1]));
-  $("statusBars").innerHTML = rows.map(([l,n,cl]) =>
+  const elSt = $("statusBars");
+  if(elSt) elSt.innerHTML = rows.map(([l,n,cl]) =>
     `<div class="bar-row"><span>${l}</span><div class="bar-track"><div class="bar-fill ${cl}" style="width:${Math.round(n/max*100)}%"></div></div><b>${n}</b></div>`).join("");
   const alertas = prods.filter(p=>p.status==="PREJUÍZO"||p.status==="ABAIXO DA META"||p.status==="SEM CUSTO/PREÇO")
     .sort((a,b)=>(a.margem??99)-(b.margem??99)).slice(0,12);
-  $("alertList").innerHTML = alertas.length ? alertas.map(p =>
+  const elAl = $("alertList");
+  if(elAl) elAl.innerHTML = alertas.length ? alertas.map(p =>
     `<li><a href="#produtos">${esc(p.nome)}</a> — ${pill(p.status,p.cls)} <small class="mut">margem ${pct(p.margem)}</small></li>`).join("")
     : "<li>Nada em alerta. Todos os produtos estão acima da margem-alvo.</li>";
   const top = SEED.resumo.slice().sort((a,b)=>(+b.receita||0)-(+a.receita||0)).slice(0,5);
   const tmax = Math.max(1, ...top.map(m=>+m.receita||0));
-  const mg = $("modGrid");
-  if(mg){
-    const semInicialM = produtosTodas().filter((p,i)=>{ const e=(S.estoque||{})[i]; return !e || e.inicial==="" || e.inicial===undefined || e.inicial===null; }).length;
-    const mods = [
-      ["Produção","lancar","Lançamentos","Incluir a produção do dia (máquina, turno, operador)", `${S.producaoDia.length} lançados por você`],
-      ["Produção","producao","Relatório de produção","Detalhado por dia, com filtros e análises", `${num(SEED.hist?SEED.hist.lancamentos:0,0)} no histórico · perda ${pct(SEED.hist?SEED.hist.pctPerda:null)}`],
-      ["Produção","avarias","Avarias","Log de perdas/queimadas", `${num((S.avarias||[]).reduce((a,x)=>a+(+x.qtd||0),0),0)} un no log`],
-      ["Produção","estoque","Estoque","Saldo por produto do catálogo", `${semInicialM} sem inicial`],
-      ["Produção","inventario","Inventário","Estoques importados + recebimentos", `${num((SEED.estoquePreformas||[]).reduce((a,x)=>a+(typeof x.total==="number"?x.total:0),0),0)} un de preformas`],
-      ["Comercial","produtos","Produtos","Custo × venda, preço editável, simulador de preforma", `${c("PREJUÍZO")} em prejuízo · ${c("OK")} OK`],
-      ["Comercial","precificacao","Precificação","Tabela por regime (sem nota/Simples/Lucro Real)", `${c("ABAIXO DA META")+c("PREJUÍZO")} fora da meta de ${pct(+S.premissas.margem||0)}`],
-      ["Comercial","resumo","Resumo de vendas","Histórico por produto", money(receita)],
-      ["Comercial","vendas","Vendas","Recebido → faturado → em rota → entregue, ranking e em aberto", `${S.pedidos.length} pedidos lançados`],
-      ["Comercial","consultar","Consulta de clientes","Cliente 360 do Omie: cadastro, pedidos e títulos vencidos/a vencer", `${(S.clientesOmie||[]).length} clientes sincronizados`],
-      ["Suprimentos e custos","materia","Matéria-prima","Preço-base e adotado (média de compras)", `${mpTodas().length} preformas`],
-      ["Suprimentos e custos","compras","Compras","Compras de preforma lançadas", `${S.compras.length} lançamentos`],
-      ["Suprimentos e custos","sugestao","Sugestão de pedidos","Preforma por estoque, produção e venda (em caixas)", `${sugCalc().totalCaixas} caixas sugeridas`],
-      ["Suprimentos e custos","custos","Custos fixos","Mês a mês + análise do custo por garrafa", `R$ ${num(custoProdUn())}/un`],
-      ["Cadastros e rotina","cadastros","Cadastros","Funcionários, máquinas, turnos, fornecedores", `${(S.cadastros.funcionarios||[]).length} funcionários · ${(S.cadastros.maquinas||[]).length} máquinas`],
-      ["Sistema","config","Configurações","Integração Omie por empresa", `${(S.configOmie.empresas||[]).filter(e=>e.ativo).length} empresas ativas`],
-      ["Cadastros e rotina","fechamento","Fechamento mensal","Checklist de fechamento", `${(S.fechamento||[]).filter(Boolean).length}/9 feitos`],
-    ];
-    let mgH = "", grupoAtual = "";
-    mods.forEach(([g,v,t,d,m])=>{
-      if(!podeModulo(v)) return;
-      if(g!==grupoAtual){ mgH += `<div class="modgroup">${esc(g)}</div>`; grupoAtual = g; }
-      mgH += `<a class="modcard" href="#${v}"><b>${t}</b><small>${d}</small><span>${esc(m)}</span></a>`;
-    });
-    mg.innerHTML = mgH;
-  }
-  $("topBars").innerHTML = top.map(m =>
+  const elTop5 = $("topBars");
+  if(elTop5) elTop5.innerHTML = top.map(m =>
     `<div class="bar-row" style="grid-template-columns:230px 1fr 110px"><span title="${esc(m.produto)}">${esc(m.produto.length>34?m.produto.slice(0,34)+"…":m.produto)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round((+m.receita||0)/tmax*100)}%"></div></div><b>${money(m.receita)}</b></div>`).join("");
+}
+function preencherPremissas(){
+  const el = $("premGrid");
+  if(!el) return;
+  const prem = [["margem","Margem-alvo geral"],["semNota","Sem nota"],["simples","Simples"],["lucroReal","Lucro Real"]];
+  el.innerHTML = prem.map(([key,label]) =>
+    `<div><label class="fl" for="prem_${key}">${label} (%)</label>
+     <input id="prem_${key}" type="number" min="0" max="95" step="0.5" value="${Math.round((+S.premissas[key]||0)*1000)/10}"
+       onchange="setPremissa('${key}', this.value)"></div>`).join("");
 }
 window.setPremissa = function(key, val){
   let v = parseFloat(String(val).replace(",","."))/100;
@@ -1570,7 +1615,7 @@ function renderRel(){
   $("emptyRel").hidden = lista.length>0;
 }
 window.delProducaoDia = function(i){
-  if(!confirm("Apagar este lançamento do dia?")) return;
+  if(!confirm("Apagar este lançamento do dia? A baixa de preforma e a entrada de garrafas são estornadas automaticamente.")) return;
   S.producaoDia.splice(i,1); save(); renderRel(); renderLancar(); msg("Lançamento apagado.", true);
 };
 window.exportRelCsv = function(){
@@ -1593,7 +1638,9 @@ $("formDia").addEventListener("submit", e=>{
                emb:$("dEmb").value, pre:$("dPre").value,
                prod:parseFloat($("dProd").value), perd:parseFloat($("dPerd").value)||0, queim:parseFloat($("dQueim").value)||0};
   if(!ent.d || !ent.emb || !ent.pre || !(ent.prod>=0)){ msg("Preencha dia, embalagem, preforma e produzidas.", false); return; }
-  S.producaoDia.push(ent); save(); renderLancar(); msg("Produção do dia incluída.", true);
+  S.producaoDia.push(ent); save(); renderLancar();
+  const consumoBaixa=(+ent.prod||0)+(+ent.perd||0)+(+ent.queim||0);
+  msg("Produção do dia incluída. Baixa automática de " + num(consumoBaixa,0) + " un de preforma (" + ent.pre + ") no estoque de preformas — e entrada de " + num(ent.prod,0) + " un de " + ent.emb + " no estoque de garrafas.", true);
   $("dProd").value=""; $("dPerd").value=0; $("dQueim").value=0;
 });
 
@@ -1680,13 +1727,33 @@ function renderInventario(){
   const pre = preAll.filter(x=>matchI(x.item, x.obs)), tam = tamAll.filter(x=>matchI(x.produto, x.pco, x.cor)),
         gar = garAll.filter(x=>matchI(x.produto)), rec = recAll.filter(x=>matchI(x.produto, x.cor, x.modelo, x.lote, x.responsavel));
   const sumN = arr => arr.reduce((a,x)=>a+(typeof x.total==="number"?x.total:0),0);
-  $("invPreSub").textContent = `${pre.length} itens · total em estoque: ${num(sumN(pre),0)} un`;
+  const saldosPre = preformaSaldos();
+  const totalAtualPre = pre.reduce((a,x)=>{ const sd=saldosPre.get(x.item); return a+(sd?sd.atual:0); },0);
+  $("invPreSub").textContent = `${pre.length} itens · total atual: ${num(totalAtualPre,0)} un (importado + compras − consumo da produção lançada + ajustes de inventário)`;
   $("tbEstPre").innerHTML = pre.map(x=>{
-    const st = x.total===null||x.total===undefined ? '<span class="pill warn">SEM INFO</span>'
-      : x.total===0 ? '<span class="pill bad">SEM ESTOQUE</span>'
-      : (+x.unidCx>0 && x.total < +x.unidCx) ? '<span class="pill warn">MENOS DE 1 CAIXA</span>' : '<span class="pill ok">OK</span>';
-    return `<tr><td>${esc(x.item)}</td><td class="num">${num(x.caixas,0)}</td><td class="num">${num(x.unidCx,0)}</td><td class="num">${x.aberta===""?"—":num(x.aberta,0)}</td><td class="num"><b>${x.total===null||x.total===undefined?"—":num(x.total,0)}</b></td><td>${st}</td></tr>`;
+    const sd = saldosPre.get(x.item) || {base:0,compras:0,consumo:0,ajustes:0,atual:(typeof x.total==="number"?x.total:0)};
+    const st = (x.total===null||x.total===undefined) ? '<span class="pill warn">SEM INFO</span>'
+      : sd.atual<0 ? '<span class="pill bad">NEGATIVO</span>'
+      : sd.atual===0 ? '<span class="pill bad">SEM ESTOQUE</span>'
+      : (+x.unidCx>0 && sd.atual < +x.unidCx) ? '<span class="pill warn">MENOS DE 1 CAIXA</span>' : '<span class="pill ok">OK</span>';
+    return `<tr><td>${esc(x.item)}</td><td class="num">${num(x.caixas,0)}</td><td class="num">${num(x.unidCx,0)}</td><td class="num">${x.aberta===""?"—":num(x.aberta,0)}</td><td class="num">${x.total===null||x.total===undefined?"—":num(x.total,0)}</td><td class="num">${sd.compras?("+"+num(sd.compras,0)):"—"}</td><td class="num">${sd.consumo?("−"+num(sd.consumo,0)):"—"}</td><td class="num">${sd.ajustes?(sd.ajustes>0?"+":"")+num(sd.ajustes,0):"—"}</td><td class="num"><b>${num(sd.atual,0)}</b></td><td>${st}</td></tr>`;
   }).join("");
+  /* preformas com movimento (compras/consumo/ajustes) mas sem linha no estoque importado */
+  const consPre=consumoPreformas(), compPre=comprasPreformas(), ajPre=ajustesPreformaMap();
+  const chavesVistas=new Set(pre.map(x=>chavePreforma(x.item)));
+  const todasChaves=new Set([...Object.keys(consPre),...Object.keys(compPre),...Object.keys(ajPre)]);
+  const extrasPre=[...todasChaves].filter(k=>!chavesVistas.has(k));
+  if(extrasPre.length){
+    let somaExtras=0;
+    $("tbEstPre").innerHTML += extrasPre.map(k=>{
+      const mpMatch=mpTodas().find(m=>chavePreforma(m.chave)===k);
+      const c1=compPre[k]||0, u1=consPre[k]||0, a1=ajPre[k]||0;
+      const atual=c1-u1+a1; somaExtras+=atual;
+      const st=atual<0?'<span class="pill bad">NEGATIVO</span>':'<span class="pill ok">OK</span>';
+      return `<tr><td>${esc(mpMatch?mpMatch.chave:("Preforma "+k.replace("|"," ")))}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">${c1?("+"+num(c1,0)):"—"}</td><td class="num">${u1?("−"+num(u1,0)):"—"}</td><td class="num">${a1?(a1>0?"+":"")+num(a1,0):"—"}</td><td class="num"><b>${num(atual,0)}</b></td><td>${st}</td></tr>`;
+    }).join("");
+    $("invPreSub").textContent = `${pre.length+extrasPre.length} itens · total atual: ${num(totalAtualPre+somaExtras,0)} un (importado + compras − consumo da produção lançada + ajustes de inventário)`;
+  }
   $("invTamSub").textContent = `${tam.length} itens · total: ${num(sumN(tam),0)} un`;
   $("tbEstTam").innerHTML = tam.map(x=>
     `<tr><td>${esc(x.produto)}</td><td>${esc(String(x.pco??""))}</td><td>${esc(x.cor)}</td><td class="num">${x.caixas===""?"—":num(x.caixas,0)}</td><td class="num">${x.unidCx===""?"—":num(x.unidCx,0)}</td><td class="num">${x.aberta===""?"—":num(x.aberta,0)}</td><td class="num"><b>${typeof x.total==="number"?num(x.total,0):esc(String(x.total??"—"))}</b></td></tr>`).join("");
@@ -1696,8 +1763,62 @@ function renderInventario(){
   $("invRecSub").textContent = `${rec.length} recebimentos · ${num(rec.reduce((a,x)=>a+(+x.total||0),0),0)} un conferidas`;
   $("tbReceb").innerHTML = rec.map(x=>
     `<tr><td>${dbr(x.data)}</td><td>${esc(x.produto)}</td><td>${esc(x.cor)}</td><td>${esc(String(x.modelo??""))}</td><td>${esc(String(x.lote??""))}</td><td class="num">${x.total===null||x.total===undefined?"—":num(x.total,0)}</td><td class="num">${x.avaria===""||x.avaria===null||x.avaria===undefined?"—":num(x.avaria,0)}</td><td>${esc(x.responsavel||"—")}</td></tr>`).join("");
+  const ajs=[...(S.ajustesEstoque||[])].reverse();
+  const tbAj=$("tbAjustes");
+  if(tbAj) tbAj.innerHTML = ajs.map(a=>`<tr><td>${dbr(a.data)}</td><td>${esc(a.tipo||"—")}</td><td>${esc(a.item)}</td><td class="num">${num(a.sistema,0)}</td><td class="num">${num(a.contada,0)}</td><td class="num"><b>${a.diferenca>0?"+":""}${num(a.diferenca,0)}</b></td><td>${esc(a.por||"—")}</td><td>${esc(a.obs||"—")}</td></tr>`).join("");
+  const emAj=$("emptyAjustes"); if(emAj) emAj.hidden = ajs.length>0;
+  popularAjusteItens();
 }
 
+function popularAjusteItens(){
+  const tipoEl=$("ajTipoItem"), sel=$("ajItem");
+  if(!sel) return;
+  const tipo=tipoEl?tipoEl.value:"GARRAFA";
+  const itens = tipo==="PREFORMA" ? (SEED.estoquePreformas||[]).map(x=>x.item) : produtosTodas().map(p=>p.nome);
+  const cur=sel.value;
+  sel.innerHTML=itens.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  if(cur&&itens.includes(cur)) sel.value=cur;
+  window.atualizarAjSistema();
+}
+function saldoAtualAjusteItem(){
+  const tipoEl=$("ajTipoItem"), sel=$("ajItem");
+  const tipo=tipoEl?tipoEl.value:"GARRAFA";
+  const item=sel?sel.value:"";
+  if(!item) return null;
+  if(tipo==="PREFORMA"){
+    const sd=preformaSaldos().get(item);
+    return sd?sd.atual:0;
+  }
+  const idx=produtosTodas().findIndex(p=>p.nome===item);
+  if(idx<0) return null;
+  const saidas={}; SEED.resumo.forEach(m=>saidas[m.produto]=+m.saidasMarco||0);
+  const c=calcEstoqueProd(produtosTodas()[idx],idx,entradasProducaoMap(),saidasEntregasMap(),saidas);
+  return c.atual;
+}
+window.atualizarAjSistema = function(){
+  const el=$("ajSistema"); if(!el) return;
+  const v=saldoAtualAjusteItem();
+  el.textContent = (v===null||v===undefined) ? "— (sem inicial)" : num(v,0)+" un";
+};
+$("formAjuste").addEventListener("submit", e=>{
+  e.preventDefault();
+  const tipoItem=$("ajTipoItem").value, item=$("ajItem").value;
+  const contada=parseFloat($("ajContada").value);
+  if(!item || isNaN(contada)){ msg("Selecione o item e informe a quantidade contada.", false); return; }
+  let sistema=saldoAtualAjusteItem();
+  if(sistema===null||sistema===undefined) sistema=0;
+  const diferenca=contada-sistema;
+  const s=sessao(); const por=s?(s.nome||s.perfil):"—";
+  if(tipoItem==="GARRAFA"){
+    const idx=produtosTodas().findIndex(p=>p.nome===item);
+    if(idx>=0){ S.estoque[idx]=S.estoque[idx]||{}; S.estoque[idx].ajuste=(+S.estoque[idx].ajuste||0)+diferenca; }
+  }
+  if(!Array.isArray(S.ajustesEstoque)) S.ajustesEstoque=[];
+  S.ajustesEstoque.push({data:new Date().toISOString().slice(0,10), tipoItem, item, sistema, contada, diferenca, tipo:$("ajTipo").value, por, obs:$("ajObs").value.trim()});
+  save(); render();
+  msg("Ajuste registrado: " + item + " — diferença " + (diferenca>0?"+":"") + num(diferenca,0) + " un (por " + por + "). Saldo corrigido.", true);
+  e.target.reset(); popularAjusteItens();
+});
 function renderCadastros(){
   const C = S.cadastros;
   const delBtn = (t,i) => `<button type="button" class="btn danger" onclick="delCad('${t}',${i})">Apagar</button>`;
@@ -2097,36 +2218,128 @@ function renderConfig(){
      <div class="fld s2"><button class="btn danger" type="button" onclick="delEmpresa(${i})" style="width:100%;height:36px">Remover empresa</button></div>
     </div>
    </div>`).join("");
-  renderUsuarios(); renderPermissoes(); preencherSmtp(); renderSyncConfig();
+  renderUsuarios(); renderPermissoes(); preencherSmtp(); renderSyncConfig(); preencherPremissas();
+  const gp0=$("gpPreforma");
+  if(gp0 && gp0.options.length!==mpTodas().length){
+    const curG=gp0.value;
+    gp0.innerHTML=mpTodas().map(m=>`<option value="${esc(m.chave)}">${esc(m.chave)} — R$ ${num(precoMp(m.chave).adotado)}</option>`).join("");
+    if(curG) gp0.value=curG;
+  }
 }
 
+function chavePreforma(nome){
+  const s=String(nome||"").toUpperCase();
+  const mp=s.match(/PCO\s*(\d+)/);
+  const mg=s.match(/(\d+(?:[.,]\d+)?)\s*G(?:R)?(?![A-Z0-9])/);
+  const bat=/BATOQUE/.test(s)?"|BAT":"";
+  if(!mp||!mg) return "X|"+s.replace(/[^A-Z0-9]/g,"");
+  return mp[1]+"|"+parseFloat(mg[1].replace(",","."))+bat;
+}
+function consumoPreformas(){
+  const m={};
+  (S.producaoDia||[]).forEach(e=>{ const k=chavePreforma(e.pre); m[k]=(m[k]||0)+((+e.prod||0)+(+e.perd||0)+(+e.queim||0)); });
+  return m;
+}
+function comprasPreformas(){
+  const m={};
+  (S.compras||[]).forEach(c=>{ const k=chavePreforma(c.preforma); m[k]=(m[k]||0)+(+c.qtd||0); });
+  return m;
+}
+function ajustesPreformaMap(){
+  const m={};
+  (S.ajustesEstoque||[]).filter(a=>a.tipoItem==="PREFORMA").forEach(a=>{ const k=chavePreforma(a.item); m[k]=(m[k]||0)+(+a.diferenca||0); });
+  return m;
+}
+function preformaSaldos(){
+  const cons=consumoPreformas(), comp=comprasPreformas(), aj=ajustesPreformaMap();
+  const vistos=new Set(); const out=new Map();
+  (SEED.estoquePreformas||[]).forEach(x=>{
+    const k=chavePreforma(x.item);
+    const base=(typeof x.total==="number"?x.total:0);
+    const primeiro=!vistos.has(k); vistos.add(k);
+    const c1=primeiro?(comp[k]||0):0, u1=primeiro?(cons[k]||0):0, a1=primeiro?(aj[k]||0):0;
+    out.set(x.item,{base,compras:c1,consumo:u1,ajustes:a1,atual:base+c1-u1+a1});
+  });
+  return out;
+}
+function prodCatalogoMatch(desc){
+  const d=normProd(desc); const prods=produtosTodas();
+  let exato=prods.find(p=>normProd(p.nome)===d); if(exato) return exato.nome;
+  let melhor=null;
+  prods.forEach(p=>{ const n=normProd(p.nome); if(n&&(d.includes(n)||n.includes(d))){ if(!melhor||n.length>normProd(melhor).length) melhor=p.nome; } });
+  return melhor;
+}
+function entradasProducaoMap(){
+  const m={};
+  (S.producaoDia||[]).forEach(e=>{ if(e.emb) m[e.emb]=(m[e.emb]||0)+(+e.prod||0); });
+  return m;
+}
+function saidasEntregasMap(){
+  const m={};
+  (S.pedidos||[]).forEach(p=>{
+    const q=+p.qtdEntr||0; if(!q||!p.produto) return;
+    const nome=prodCatalogoMatch(p.produto)||p.produto;
+    m[nome]=(m[nome]||0)+q;
+  });
+  return m;
+}
+function calcEstoqueProd(p,i,entProdMap,saiEntMap,saidasBase){
+  const e=S.estoque[i]||{};
+  const ini=e.inicial;
+  const entAuto=entProdMap[p.nome]||0;
+  const saiEntr=saiEntMap[p.nome]||0;
+  const atual=(ini===""||ini===undefined||ini===null)?null:(+ini||0)+entAuto+(+e.entradas||0)+(+e.ajuste||0)-(saidasBase[p.nome]||0)-saiEntr;
+  return {e,ini,entAuto,entMan:e.entradas,aj:+e.ajuste||0,saiBase:saidasBase[p.nome]||0,saiEntr,atual,travado:!!e.travado};
+}
 function renderEstoque(){
   $("marcoLabel").textContent = dbr(SEED.marcoEstoque);
   const q = ($("qEstoque").value||"").toLowerCase();
   const fst = $("fEstStatus") ? $("fEstStatus").value : "";
   const saidas = {}; SEED.resumo.forEach(m=>saidas[m.produto]=+m.saidasMarco||0);
+  const entProd=entradasProducaoMap(), saiEntrs=saidasEntregasMap();
   const linhas = produtosTodas().map((p,i)=>{
-    const e = S.estoque[i] || {};
-    const ini = e.inicial, ent = e.entradas;
-    const atual = (ini===""||ini===undefined||ini===null) ? null : (+ini||0)+(+ent||0)-(saidas[p.nome]||0);
-    const st = atual===null ? "PREENCHER INICIAL" : (atual<0 ? "NEGATIVO" : "OK");
-    const alerta = st==="PREENCHER INICIAL" ? '<span class="pill grey">PREENCHER INICIAL</span>' : (st==="NEGATIVO" ? '<span class="pill bad">NEGATIVO — CONFERIR</span>' : '<span class="pill ok">OK</span>');
-    return {p, i, ini, ent, atual, st, alerta};
-  }).filter(x => (!fst || x.st===fst) && (!q || x.p.nome.toLowerCase().includes(q)));
+    const c=calcEstoqueProd(p,i,entProd,saiEntrs,saidas);
+    const st = c.atual===null ? "PREENCHER INICIAL" : (c.atual<0 ? "NEGATIVO" : "OK");
+    return {...c,p,i,st};
+  }).filter(x => ((!fst || (fst==="TRAVADO" ? x.travado : x.st===fst)) && (!q || x.p.nome.toLowerCase().includes(q))));
   $("tbEstoque").innerHTML = linhas.map(x=>{
-    const p = x.p, i = x.i;
+    const p=x.p, i=x.i;
+    const pillSt = x.st==="PREENCHER INICIAL" ? '<span class="pill grey">PREENCHER INICIAL</span>' : (x.st==="NEGATIVO" ? '<span class="pill bad">NEGATIVO — CONFERIR</span>' : '<span class="pill ok">OK</span>');
+    const travaBtn = x.travado
+      ? (perfilAtual()==="ADMINISTRADOR" ? `<button type="button" class="btn ghost" onclick="toggleTravaEstoque(${i})">Destravar</button>` : '<span class="pill grey">TRAVADO</span>')
+      : `<button type="button" class="btn ghost" onclick="toggleTravaEstoque(${i})">Travar</button>`;
+    const dis = x.travado ? "disabled" : "";
     return `<tr><td>${esc(p.nome)}</td><td>${esc(p.tipo)}</td>
-      <td class="num"><input class="inp-yellow" type="number" step="1" min="0" value="${x.ini??""}" onchange="setEstoque(${i},'inicial',this.value)" aria-label="Estoque inicial de ${esc(p.nome)}"></td>
-      <td class="num"><input class="inp-yellow" type="number" step="1" min="0" value="${x.ent??""}" onchange="setEstoque(${i},'entradas',this.value)" aria-label="Entradas de ${esc(p.nome)}"></td>
-      <td class="num">${num(saidas[p.nome]||0,0)}</td><td class="num"><b>${x.atual===null?"—":num(x.atual,0)}</b></td><td>${x.alerta}</td></tr>`;
-  }).join("") || `<tr><td colspan="7"><div class="empty">Nenhum produto com esse filtro.</div></td></tr>`;
+      <td class="num"><input class="inp-yellow" type="number" step="1" min="0" value="${x.ini??""}" onchange="setEstoque(${i},'inicial',this.value)" ${dis} aria-label="Estoque inicial de ${esc(p.nome)}"></td>
+      <td class="num">${num(x.entAuto,0)}</td>
+      <td class="num"><input class="inp-yellow" type="number" step="1" min="0" value="${x.entMan??""}" onchange="setEstoque(${i},'entradas',this.value)" ${dis} aria-label="Entradas manuais de ${esc(p.nome)}"></td>
+      <td class="num">${x.aj?num(x.aj,0):"—"}</td>
+      <td class="num">${num(x.saiBase,0)}</td>
+      <td class="num">${num(x.saiEntr,0)}</td>
+      <td class="num"><b>${x.atual===null?"—":num(x.atual,0)}</b></td><td>${pillSt} ${travaBtn}</td></tr>`;
+  }).join("") || `<tr><td colspan="10"><div class="empty">Nenhum produto com esse filtro.</div></td></tr>`;
 }
 window.setEstoque = function(i, campo, val){
   S.estoque[i] = S.estoque[i] || {};
+  if(S.estoque[i].travado){ msg("Estoque travado — correção só pelo Inventário (Registrar ajuste/inventário).", false); renderEstoque(); return; }
   S.estoque[i][campo] = (val==="" ? "" : parseFloat(val));
   save(); render();
 };
-
+window.toggleTravaEstoque = function(i){
+  S.estoque[i] = S.estoque[i] || {};
+  const e = S.estoque[i];
+  if(e.travado){
+    if(perfilAtual()!=="ADMINISTRADOR"){ msg("Só o ADMINISTRADOR destrava o estoque.", false); return; }
+    e.travado=false; e.travadoEm=""; e.travadoPor="";
+    msg("Estoque destravado — volte a travar depois de corrigir.", true);
+  } else {
+    if(e.inicial===""||e.inicial===undefined||e.inicial===null){ msg("Preencha o estoque inicial antes de travar.", false); return; }
+    e.travado=true; e.travadoEm=new Date().toISOString();
+    const s=sessao(); e.travadoPor=s?(s.nome||s.perfil):"";
+    msg("Estoque travado"+(e.travadoPor?(" por "+e.travadoPor):"")+". Entradas passam a vir só da produção; saídas, das entregas.", true);
+  }
+  save(); renderEstoque();
+};
 const OMIE_CACHE = {}; /* integração Omie entra aqui (via servidor/proxy): nº pedido -> {nf,data,cnpj,razao,produto,qtd,valorUnit,descontoPct,formaPag} */
 function pedidoTotal(p){ return (+p.qtdVend||0) * (+p.valorUnit||0) * (1-(+p.descontoPct||0)/100); }
 function pedidoStatus(p){
@@ -2468,18 +2681,22 @@ function renderVendas(){
   /* maiores inadimplências: títulos em aberto do Omie (ranqueado) + financeiro lançado ainda sem título */
   const dev = {};
   const chaveDev = (cnpj, razao) => { const d=soDigC(cnpj); return d?("CNPJ:"+d):("NOME:"+String(razao||"Sem cliente").toUpperCase()); };
+  const escopoNum = new Set((S.pedidos||[]).filter(p=>escopoOk(p,escopo)).map(p=>String(p.numPedido||"")));
+  const escopoCli = new Set((S.pedidos||[]).filter(p=>escopoOk(p,escopo)).map(p=>chaveDev(p.cnpj||"", p.razao||"")));
   (S.titulosOmie||[]).forEach(tt=>{
     const sit=tituloSituacao(tt);
     if(sit.cls==="ok") return;
     const cc=clienteDoCodigo(tt.empresa,tt.clienteCod);
     const rz=tt.razao||(cc&&(cc.fantasia||cc.razao))||(cc&&cc.razao)||"Sem cliente";
     const k=chaveDev(tt.clienteCnpj||(cc&&cc.cnpj)||"", rz);
+    if(!escopoNum.has(String(tt.pedido||"")) && !escopoCli.has(k)) return;
     dev[k]=dev[k]||{nome:rz,n:0,total:0,venc:false};
     dev[k].n++; dev[k].total+=+tt.valor||0;
     if(sit.cls==="bad") dev[k].venc=true;
   });
   const numsTit = new Set((S.titulosOmie||[]).map(t=>String(t.pedido||"")));
   (S.pedidos||[]).forEach(p=>{
+    if(!escopoOk(p,escopo)) return;
     if(!p.financeiro || financeiroDe(p)==="PAGO") return;
     if(p.numPedido && numsTit.has(String(p.numPedido))) return;
     const cc=clienteDoCodigo(p.empresa,p.clienteCod);
@@ -2769,18 +2986,22 @@ async function autoSyncSePrecisar(){
   if(AUTO_SYNC_RODANDO) return;
   const modo=(S.omieAuto&&S.omieAuto.modo)||"manual";
   if(modo==="manual") return;
-  const idx=S.configOmie.ativa||0;
-  const cfg=(S.configOmie.empresas||[])[idx];
-  if(!cfg || !cfg.appKey || !cfg.appSecret) return;
-  if(cfg.endpoint && cfg.endpoint.includes("app.omie.com.br")) return; /* direto do site https seria bloqueado (CORS) */
-  const por=(S.omieSyncPorEmpresa||{})[cfg.nome||""]||{};
-  const ult=por.tudo||por.titulos||por.pedidos||por.clientes||"";
   const limMs = modo==="abertura" ? 0 : modo==="1h" ? 3600e3 : 6*3600e3;
-  if(ult && limMs>0 && (Date.now()-new Date(ult).getTime())<limMs) return;
+  const idxs=(S.configOmie.empresas||[]).map((e,i)=>i).filter(i=>{
+    const e=S.configOmie.empresas[i];
+    if(!e || e.ativo===false || !e.appKey || !e.appSecret) return false;
+    if(e.endpoint && e.endpoint.includes("app.omie.com.br")) return false; /* direto do site https seria bloqueado (CORS) */
+    const por=(S.omieSyncPorEmpresa||{})[e.nome||""]||{};
+    const ult=por.tudo||por.titulos||por.pedidos||por.clientes||"";
+    return !(ult && limMs>0 && (Date.now()-new Date(ult).getTime())<limMs);
+  });
+  if(!idxs.length) return;
   AUTO_SYNC_RODANDO=true;
   try{
-    msg("Sincronização automática do Omie (" + (cfg.nome||"empresa") + ")…", true);
-    await window.sincronizarOmie("tudo", idx);
+    msg("Sincronização automática do Omie (todas as empresas vencidas)…", true);
+    for(const i of idxs){
+      await window.sincronizarOmie("tudo", i);
+    }
   }catch(e){} finally{ AUTO_SYNC_RODANDO=false; }
 }
 window.cfgSanKwSet = function(v){
@@ -2790,7 +3011,7 @@ window.cfgSanKwSet = function(v){
 window.cfgAutoSet = function(v){
   if(!S.omieAuto) S.omieAuto={modo:"manual"};
   S.omieAuto.modo=v; save();
-  msg(v==="manual" ? "Atualização automática desligada — só sincroniza pelo botão." : "Atualização automática ligada (" + (v==="abertura"?"ao abrir o sistema":v==="1h"?"a cada 1 hora":"a cada 6 horas") + ") na empresa padrão.", true);
+  msg(v==="manual" ? "Atualização automática desligada — só sincroniza pelo botão." : "Atualização automática ligada (" + (v==="abertura"?"ao abrir o sistema":v==="1h"?"a cada 1 hora":"a cada 6 horas") + ") em todas as empresas configuradas.", true);
   if(v!=="manual") autoSyncSePrecisar();
 };
 function periodoPadraoInputs(prefixoDe, prefixoAte){
