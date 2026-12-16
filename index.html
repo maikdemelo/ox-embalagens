@@ -197,6 +197,116 @@ select.auto{background:#f1f5f9!important;color:#64748b}
  .content{padding:16px 14px 48px}
  .top{padding:8px 14px}
 }
+/* ===== padrao OX Logistica (logistica-offline): shell fixo, barra, pagina, login dividido ===== */
+:root{--bd:#e2e8f0;--bd2:#cbd5e1;--tx:#0f172a;--mut2:#94a3b8;--red:#e11d2e;--red-d:#c21524;--red-bg:#fef2f2;--red-bd:#fecaca;--side:#0a1526;--side-2:#13233a;--sh:0 1px 2px rgba(15,23,42,.06),0 10px 26px -20px rgba(15,23,42,.45)}
+.shell{display:flex;min-height:100vh}
+.side{position:fixed;inset:0 auto 0 0;width:252px;flex:none;background:var(--side);color:#cbd5e1;z-index:60;border-right:1px solid #13233a}
+.side-marca{display:grid;gap:7px;padding:16px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.side-marca .brand-text{font-size:15px;font-weight:800;color:#fff;letter-spacing:.01em}
+.side-marca small{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.16em;color:#7d8ca3}
+.side-logo{max-width:150px}
+.side-nav{flex:1;overflow-y:auto;padding:8px 10px 16px}
+.side-nav h4,.grupo{margin:15px 0 5px;padding:0 10px;font-size:9px;font-weight:800;letter-spacing:.17em;color:#5d6d84;text-transform:uppercase}
+.side-nav h4:first-child{margin-top:4px}
+.nav a .cont{background:rgba(255,255,255,.09);color:#dbe4ef;border-color:transparent;border-radius:999px;min-width:19px;padding:1px 5px;font-size:10.5px;font-weight:800;text-align:center}
+.nav a.on .cont{background:rgba(255,255,255,.22);color:#fff}
+.main{flex:1;min-width:0;margin-left:252px;display:flex;flex-direction:column;min-height:100vh}
+.bar{position:sticky;top:0;z-index:40;min-height:64px;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:8px 20px;flex-wrap:wrap}
+.top.bar{position:static;box-shadow:none}
+.crumb{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);min-width:0;white-space:nowrap;overflow:hidden}
+.crumb b{color:var(--tx);font-weight:700}
+.crumb .sep{color:var(--bd2)}
+.bar-dir{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.avatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;background:#1d3049;color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em}
+.bar-quem{display:flex;align-items:center;gap:8px;padding-left:10px;border-left:1px solid var(--bd)}
+.bar-quem .txt .nome{display:block;font-size:11.5px;font-weight:700;line-height:1.2;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-quem .txt .cargo{display:block;font-size:9.5px;color:var(--mut2);text-transform:uppercase;letter-spacing:.08em;margin-top:1px}
+.pagina{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;padding:14px 22px 10px;background:#fff}
+.pagina h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.035em;line-height:1.15}
+.pagina p{margin:5px 0 0;font-size:12.5px;color:var(--mut);max-width:780px}
+.pagina>div:first-child{flex:1 1 320px;min-width:0}
+.pagina .acoes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.pagina .acoes:empty{display:none}
+.side-pe{border-top:1px solid rgba(255,255,255,.07);padding:12px 14px 14px}
+.side-pe .quem{display:flex;align-items:center;gap:9px}
+.side-pe .ident{flex:1;min-width:0}
+.side-pe .ident strong{display:block;font-size:11.5px;color:#e2e8f0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-pe .ident small{display:block;font-size:9px;letter-spacing:.11em;color:#7d8ca3;margin-top:2px;text-transform:uppercase}
+.sair{display:inline-flex;align-items:center;gap:5px;border:1px solid #22364f;background:#0e1c30;color:#cbd5e1;border-radius:7px;height:28px;padding:0 8px;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer;flex:0 0 auto}
+.sair:hover{background:#1b2f47;color:#fff;border-color:#31496a}
+.sair svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.side-pe .base{margin-top:9px;font-size:10px;color:#64748b;display:flex;align-items:center;gap:6px}
+.side-dados{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.side-dados button{flex:1;background:#0e1c30;border:1px solid #22364f;color:#cbd5e1;border-radius:7px;font-size:10px;font-weight:700;padding:6px 4px}
+.side-dados button:hover{background:#1b2f47;color:#fff}
+.side-dados button.danger{color:#fda4af}
+.side-dados button#btnReset{flex:1 1 100%}
+.login-gate{padding:0;align-items:stretch;justify-content:stretch;overflow-y:auto}
+.side-pe .sair{flex:0 0 auto}
+.side-pe .base .dot{flex:0 0 6px}
+.side-pe .base #saveState{flex:1 1 auto}
+.side-dados button{flex:1 1 40%}
+.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr);background:var(--bg);width:100%}
+.login-marca{display:none}
+.login-logo{display:flex;align-items:center;position:relative}
+.login-logo-img{display:block;width:100%;max-width:230px;height:auto}
+.login-selo{width:40px;height:40px;flex:0 0 40px;border-radius:10px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;letter-spacing:.5px;box-shadow:0 12px 24px -14px rgba(225,29,46,.95)}
+.login-selo.sm{width:34px;height:34px;flex:0 0 34px;border-radius:9px;font-size:12px;box-shadow:none}
+.login-logo strong{display:block;color:#fff;font-size:15px;line-height:1.15}
+.login-logo small{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.16em;color:#7d8ca3;margin-top:3px}
+.login-chamada{position:relative;max-width:430px}
+.login-chamada h1{margin:0;font-size:34px;line-height:1.1;color:#fff;letter-spacing:-.045em}
+.login-chamada p{margin:14px 0 0;font-size:13px;line-height:1.6;color:#94a3b8}
+.login-lista{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px;font-size:12.5px}
+.login-lista li{display:flex;gap:9px;align-items:flex-start;color:#cbd5e1}
+.login-lista li:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);margin-top:6px;flex:0 0 6px}
+.login-pe{font-size:10px;color:#64748b;position:relative}
+.login-area{display:flex;align-items:center;justify-content:center;padding:28px 20px;background:var(--bg)}
+.login-card{max-width:392px;padding:26px 26px 22px;gap:13px}
+.login-topo{display:flex;align-items:center;gap:9px;padding-bottom:14px;border-bottom:1px solid var(--bd);margin-bottom:2px}
+.login-topo strong{display:block;font-size:13px;color:var(--tx)}
+.login-topo small{display:block;font-size:8.5px;letter-spacing:.16em;color:var(--mut2);margin-top:2px}
+.login-card h2{margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em}
+.login-card .login-sub{margin:-6px 0 2px;font-size:12px;color:var(--mut)}
+.login-nota{margin:0;text-align:center}
+.campo{display:grid;gap:4px}
+.campo>span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--mut2)}
+.senha{position:relative}
+.senha input{padding-right:38px}
+.olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center;border-radius:6px;padding:0}
+.olho:hover{background:#f1f5f9;color:var(--tx)}
+.olho svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.login-erro{margin:0;font-size:11.5px;color:#b91c1c;background:var(--red-bg);border:1px solid var(--red-bd);border-radius:8px;padding:8px 10px;display:none}
+.btn.prim{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 8px 16px -12px rgba(225,29,46,.95)}
+.btn.prim:hover{background:var(--red-d);border-color:var(--red-d)}
+.btn.sm{height:30px;padding:0 10px;font-size:11.5px;border-radius:8px}
+.btn.bloco{width:100%}
+.card-h{padding:16px 18px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.card-b{padding:16px 18px}
+.card-h h2{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em}
+.card-h p{margin:4px 0 0;font-size:11.5px;color:var(--mut)}
+.eyebrow{margin:0 0 4px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--mut2)}
+.msg{border:1px solid var(--bd)}
+.msg.err{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
+.msg.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+@media(min-width:900px){
+ .login{grid-template-columns:minmax(380px,44%) minmax(0,1fr)}
+ .login-marca{display:flex;flex-direction:column;justify-content:space-between;gap:28px;background:var(--side);color:#cbd5e1;padding:38px 44px;position:relative;overflow:hidden}
+ .login-marca:before{content:"";position:absolute;right:-140px;bottom:-180px;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,rgba(225,29,46,.26),transparent 66%)}
+ .login-area{padding:40px 32px}
+}
+@media(max-width:1200px){.crumb{display:none}}
+@media(max-width:880px){
+ .shell{display:block}
+ .main{margin-left:0}
+}
+@media(max-width:760px){
+ .pagina{padding:12px 14px 8px}
+ .pagina h1{font-size:21px}
+ .bar-quem .txt{display:none}
+ .bar{padding:8px 14px;gap:8px}
+}
+@media print{.main{margin-left:0!important}.shell{display:block}}
 @media print{
  .tblwrap{max-height:none!important;overflow:visible!important}
  .tblwrap thead th{position:static!important;box-shadow:none!important}
@@ -211,47 +321,85 @@ select.auto{background:#f1f5f9!important;color:#64748b}
 <body>
 <div class="menu-fundo" id="menuFundo"></div>
 <div class="login-gate" id="loginGate">
- <form class="login-card" id="formLogin">
-  <div>
-   <div style="font-weight:800;font-size:19px;letter-spacing:-.02em">OX EMBALAGENS</div>
-   <p class="mut" style="margin:4px 0 0;font-size:12px">Acesso ao sistema de controle — custo, produção, estoque e vendas.</p>
-  </div>
-  <div><label class="fl" for="lgLogin">Login</label><input type="text" id="lgLogin" required autocomplete="username" placeholder="ADMINISTRADOR ou EMBALAGENS"></div>
-  <div><label class="fl" for="lgSenha">Senha</label><input type="password" id="lgSenha" required autocomplete="current-password"></div>
-  <div class="msg err" id="lgErro" style="margin-bottom:0"></div>
-  <button class="btn" type="submit" style="width:100%">Entrar</button>
-  <p class="mut mini" style="text-align:center;margin:0">Acesso restrito · sessão somente nesta aba/janela</p>
- </form>
+ <div class="login">
+  <aside class="login-marca">
+   <div class="login-logo">
+    <img class="login-logo-img" id="loginLogoImg" alt="OX Embalagens" hidden>
+    <span class="login-logo" id="loginSeloWrap" style="gap:10px"><span class="login-selo">OX</span><span><strong>OX Embalagens</strong><small>Painel OX · offline</small></span></span>
+   </div>
+   <div class="login-chamada">
+    <h1>Preforma certa,<br>custo medido.</h1>
+    <p>Custo, produção, estoque e vendas no mesmo lugar — sem depender de conexão.</p>
+    <ul class="login-lista">
+     <li>Custo e margem por garrafa, com preço sugerido</li>
+     <li>Produção do dia, avarias e inventário</li>
+     <li>Pedidos lançados conferindo vendido × entregue</li>
+    </ul>
+   </div>
+   <div class="login-pe">Dados gravados neste equipamento · acesso local restrito</div>
+  </aside>
+  <main class="login-area">
+   <form class="login-card" id="formLogin">
+    <div class="login-topo"><span class="login-selo sm">OX</span><div><strong>OX Embalagens</strong><small>PAINEL OX · OFFLINE</small></div></div>
+    <h2>Acessar o sistema</h2>
+    <p class="login-sub">Entre com o usuário e a senha do seu perfil.</p>
+    <label class="campo"><span>Usuário</span>
+     <input type="text" id="lgLogin" required autocomplete="username" autocapitalize="characters" placeholder="ADMINISTRADOR ou EMBALAGENS">
+    </label>
+    <label class="campo"><span>Senha</span>
+     <span class="senha">
+      <input type="password" id="lgSenha" required autocomplete="current-password" placeholder="••••••••">
+      <button type="button" class="olho" id="btnOlho" onclick="alternarSenhaLogin(this)" aria-label="Mostrar senha" title="Mostrar senha"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+     </span>
+    </label>
+    <p class="login-erro" id="lgErro" role="alert" style="margin:0"></p>
+    <button class="btn prim bloco" type="submit" style="height:38px">Entrar</button>
+    <p class="mini mut login-nota">Acesso local. A sessão termina ao fechar a aba ou sair.</p>
+   </form>
+  </main>
+ </div>
 </div>
-<div class="layout">
- <aside class="side">
-  <div class="brand">
+<div class="layout shell">
+ <aside class="side" aria-label="Menu principal">
+  <div class="brand side-marca">
    <img class="side-logo" id="sideLogoImg" alt="OX Embalagens" hidden>
-   <b id="brandText">OX EMBALAGENS</b>
-   <span>Painel OX · offline</span>
+   <span class="brand-text" id="brandText">OX EMBALAGENS</span>
+   <small>Painel OX · offline</small>
    <div class="logo-tools">
     <button type="button" id="btnLogo" class="logo-btn">Enviar logo</button>
     <input type="file" id="inputLogo" accept="image/*" hidden>
    </div></div>
-  <nav class="nav" id="nav" aria-label="Principal"></nav>
-  <div class="sideft">
-   <span id="saveState">Dados salvos neste navegador</span>
-   <button type="button" id="btnBackup">Exportar backup (JSON)</button>
-   <button type="button" id="btnImport">Importar backup…</button>
-   <input type="file" id="fileImport" accept="application/json" hidden>
-   <button type="button" id="btnReset" class="danger">Redefinir para os dados importados</button>
-   <button type="button" id="btnSair">Sair</button>
+  <nav class="nav side-nav" id="nav" aria-label="Principal"></nav>
+  <div class="side-pe sideft">
+   <div class="quem">
+    <span class="avatar" id="quemAvatar">—</span>
+    <div class="ident"><strong id="quemNome">Não conectado</strong><small id="quemPerfil">OX Embalagens</small></div>
+    <button type="button" class="sair" id="btnSair" title="Sair do sistema"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Sair</span></button>
+   </div>
+   <span class="base"><span class="dot"></span><span id="saveState">Dados salvos neste navegador</span></span>
+   <div class="side-dados">
+    <button type="button" id="btnBackup">Exportar backup (JSON)</button>
+    <button type="button" id="btnImport">Importar backup…</button>
+    <input type="file" id="fileImport" accept="application/json" hidden>
+    <button type="button" id="btnReset" class="danger">Redefinir para os dados importados</button>
+   </div>
   </div>
  </aside>
  <div class="main">
   <div class="topfix">
-  <header class="top">
+  <header class="top bar">
    <button type="button" class="burger" id="burger" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-   <div><h1 id="pageTitle">Dashboard</h1><div class="crumb" id="crumbTxt">OX Embalagens · custo, compra e venda</div></div>
-   <div class="sp"></div>
-   <span class="pill-off"><span class="dot"></span>Offline · neste navegador</span>
-   <span class="saved" id="savedFlag"></span>
+   <div class="crumb" id="crumbTxt"><span class="pai">OX Embalagens</span><span class="sep">/</span><b>Dashboard</b></div>
+   <div class="bar-dir">
+    <span class="pill-off"><span class="dot"></span>Offline · neste navegador</span>
+    <span class="saved" id="savedFlag"></span>
+    <div class="bar-quem">
+     <span class="avatar" id="barAvatar">—</span>
+     <span class="txt"><span class="nome" id="barNome"></span><span class="cargo" id="barCargo">OX Embalagens</span></span>
+    </div>
+   </div>
   </header>
+  <div class="pagina"><div><h1 id="pageTitle">Dashboard</h1><p id="pageSub">Custo, produção, estoque e vendas da OX Embalagens num só painel.</p></div><div class="acoes" id="pageActions"></div></div>
   <nav id="subNav" class="subnav" aria-label="Submódulos"></nav>
   <div class="quicknav top-quick no-print" id="quickNavProd" style="display:none">
    <a class="btn ghost" href="#lancar" style="text-decoration:none;display:inline-flex;align-items:center">+ Lançar produção do dia</a>
@@ -708,6 +856,40 @@ const NAV = [
 const TITLES = {dashboard:"Dashboard", produtos:"Produtos", precificacao:"Precificação", materia:"Matéria-prima",
   compras:"Compras de preforma", custos:"Custos fixos", sugestao:"Sugestão de pedidos", lancar:"Lançamentos", producao:"Relatório de produção", estoque:"Estoque", resumo:"Resumo de vendas",
   clientes:"Cliente × produto", avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", fechamento:"Fechamento mensal"};
+const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens num só painel.",
+  produtos:"Custo, margem e preço sugerido por garrafa — o preço de venda edita direto na tabela.",
+  precificacao:"Preço sugerido por regime tributário a partir do custo calculado.",
+  materia:"Preformas e insumos: preço adotado, fornecedor e gramatura.",
+  compras:"Compras de preforma que alimentam o custo adotado.",
+  custos:"Custos fixos mensais diluídos pela produção média.",
+  sugestao:"Quanto comprar de cada preforma a partir do consumo, das vendas e do estoque atual.",
+  lancar:"Lançamento de produção por dia, máquina, turno e operador.",
+  producao:"Produção detalhada por período, máquina, turno, operador e produto.",
+  estoque:"Saldos de preformas, tampas e garrafas.",
+  resumo:"Pedidos lançados pelo número do pedido, conferindo vendido × entregue.",
+  clientes:"Receita e volume por cliente e produto.",
+  avarias:"Garrafas perdidas e queimadas registradas na produção.",
+  inventario:"Contagens físicas de preformas e garrafas.",
+  cadastros:"Funcionários, máquinas, turnos e fornecedores.",
+  config:"Integração Omie por empresa — acesso somente do ADMINISTRADOR.",
+  fechamento:"Checklist do fechamento mensal."};
+function iniciaisQuem(nome){
+  const p = String(nome||"").trim().split(/\s+/).filter(Boolean);
+  if(!p.length) return "OX";
+  return (p.length===1 ? p[0].slice(0,2) : p[0].charAt(0) + p[p.length-1].charAt(0)).toUpperCase();
+}
+function renderQuem(){
+  const s = sessao();
+  const nome = s ? s.perfil : "";
+  const ini = iniciaisQuem(nome);
+  const av = $("quemAvatar"), nm = $("quemNome"), pf = $("quemPerfil");
+  if(av) av.textContent = ini;
+  if(nm) nm.textContent = nome || "Não conectado";
+  if(pf) pf.textContent = s ? ("OX Embalagens") : "Faça login";
+  const ba = $("barAvatar"), bn = $("barNome");
+  if(ba) ba.textContent = ini;
+  if(bn) bn.textContent = nome || "";
+}
 let view = "dashboard";
 const ICONS = {
   dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
@@ -762,7 +944,9 @@ function router(){
   }
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="view-"+view));
   $("pageTitle").textContent = TITLES[view];
+  const _ps = $("pageSub"); if(_ps) _ps.textContent = SUBS[view] || "";
   document.title = TITLES[view] + " — OX Embalagens";
+  renderQuem();
   renderNav(); renderSubNav(); render();
 }
 function renderSubNav(){
@@ -1785,11 +1969,17 @@ $("formLogin").addEventListener("submit", async e=>{
   router();
   msg("Bem-vindo, " + user.perfil + ".", true);
 });
+window.alternarSenhaLogin = function(btn){
+  const inp = $("lgSenha"); if(!inp) return;
+  inp.type = (inp.type === "password") ? "text" : "password";
+  if(btn) btn.setAttribute("aria-label", inp.type === "password" ? "Mostrar senha" : "Ocultar senha");
+};
 $("btnSair").addEventListener("click", ()=>{
   sessionStorage.removeItem("ox_sessao");
   location.hash = "#dashboard";
   $("loginGate").classList.remove("off");
   $("lgSenha").value = "";
+  renderQuem();
 });
 
 /* menu mobile (offcanvas, como na Logistica) */
@@ -1807,6 +1997,9 @@ function applyLogo(){
   if(img){ img.hidden = !has; if(has) img.src = S.logoData; else img.removeAttribute("src"); }
   const bt = $("brandText"); if(bt) bt.style.display = has ? "none" : "";
   const tools = document.querySelector(".logo-tools"); if(tools) tools.style.display = has ? "none" : "";
+  const limg = $("loginLogoImg");
+  if(limg){ limg.hidden = !has; if(has) limg.src = S.logoData; else limg.removeAttribute("src"); }
+  const selo = $("loginSeloWrap"); if(selo) selo.style.display = has ? "none" : "";
 }
 $("btnLogo").addEventListener("click", ()=>$("inputLogo").click());
 $("inputLogo").addEventListener("change", e=>{
