@@ -418,7 +418,7 @@ td,th{overflow-wrap:break-word}
     <ul class="login-lista">
      <li>Custo e margem por garrafa, com preço sugerido</li>
      <li>Produção do dia, avarias e inventário</li>
-     <li>Pedidos lançados conferindo vendido × entregue</li>
+     <li>Pedidos liberados conferindo vendido × entregue</li>
     </ul>
    </div>
    <div class="login-pe">Dados gravados neste equipamento · acesso local restrito</div>
@@ -496,7 +496,7 @@ td,th{overflow-wrap:break-word}
    <div class="msg" id="msg" role="status"></div>
 
    <section class="view" id="view-dashboard">
-    <div class="card"><h2>Indicadores do período</h2><p class="sub">Sempre abre no **mês atual**; troque mês/ano acima para analisar outro período. Produção = histórico importado + lançamentos do dia; vendas = pedidos sincronizados/lançados de **embalagens e saneantes**.</p>
+    <div class="card"><h2>Indicadores do período</h2><p class="sub">Sempre abre no <b>mês atual</b>; troque mês/ano acima para analisar outro período. Produção = histórico importado + lançamentos do dia; vendas = pedidos sincronizados/lançados de <b>embalagens e saneantes</b>.</p>
      <div class="toolbar" style="margin-bottom:4px">
       <div><label class="fl" for="dashMes">Mês</label><select id="dashMes" onchange="renderDashboard()"></select></div>
       <div><label class="fl" for="dashAno">Ano</label><select id="dashAno" onchange="renderDashboard()"></select></div>
@@ -516,7 +516,7 @@ td,th{overflow-wrap:break-word}
    </section>
 
    <section class="view" id="view-produtos">
-    <div class="card"><h2>Produtos — simulador de custo × venda</h2><p class="sub">Esta aba é o **simulador**: preço de venda (amarelo) edita e salva; a coluna <b>Preforma</b> simula outra gramatura — custo/margem/sugerido recalculam na hora, a simulação <b>não é salva</b> e volta ao padrão ao sair. Cadastrar produto novo fica em **Configurações**. Custo de produção/un atual: <b id="cpuLabel"></b></p>
+    <div class="card"><h2>Produtos — simulador de custo × venda</h2><p class="sub">Esta aba é o <b>simulador</b>: preço de venda (amarelo) edita e salva; a coluna <b>Preforma</b> simula outra gramatura — custo/margem/sugerido recalculam na hora, a simulação <b>não é salva</b> e volta ao padrão ao sair. Cadastrar produto novo fica em <b>Configurações</b>. Custo de produção/un atual: <b id="cpuLabel"></b></p>
      <div class="toolbar"><div class="grow"><label class="fl" for="qProdutos">Buscar produto/preforma</label><input class="search" id="qProdutos" type="text" placeholder="Ex.: 130GR, cabokinha…"></div>
      <div><label class="fl" for="fStatus">Status</label><select id="fStatus"><option value="">Todos</option><option>OK</option><option>ABAIXO DA META</option><option>PREJUÍZO</option><option>SEM CUSTO/PREÇO</option></select></div>
      <div><label class="fl" for="fTipo">Tipo</label><select id="fTipo"><option value="">Todos</option><option>UNIDADE</option><option>FARDO</option></select></div>
@@ -664,7 +664,7 @@ td,th{overflow-wrap:break-word}
    </section>
 
    <section class="view" id="view-estoque">
-    <div class="card"><h2>Estoque por produto vendido</h2><p class="sub">Preencha o **inicial** uma vez e **trave** o estoque do produto. Depois disso: entradas vêm **automaticamente da produção lançada** (Lançamentos) e saídas das **entregas baixadas em Resumo de vendas** (mais a base histórica desde o marco <b id="marcoLabel"></b>). Divergência? Só por **Inventário → Registrar ajuste/inventário** (fica registrado quem fez). Destravar é só do ADMINISTRADOR.</p>
+    <div class="card"><h2>Estoque por produto vendido</h2><p class="sub">Preencha o <b>inicial</b> uma vez e <b>trave</b> o estoque do produto. Depois disso: entradas vêm <b>automaticamente da produção lançada</b> (Lançamentos) e saídas das <b>liberações registradas em Liberação de pedidos</b> (mais a base histórica desde o marco <b id="marcoLabel"></b>). Divergência? Só por <b>Inventário → Registrar ajuste/inventário</b> (fica registrado quem fez). Destravar é só do ADMINISTRADOR.</p>
      <div class="toolbar"><div class="grow"><label class="fl" for="qEstoque">Buscar</label><input class="search" id="qEstoque" type="text"></div>
      <div><label class="fl" for="fEstStatus">Status</label><select id="fEstStatus"><option value="">Todos</option><option>OK</option><option>PREENCHER INICIAL</option><option>NEGATIVO</option><option value="TRAVADO">Travado</option></select></div></div>
      <div class="tblwrap"><table><thead><tr><th>Produto</th><th>Tipo</th><th class="num">Inicial</th><th class="num">Entr. produção</th><th class="num">Entr. manual</th><th class="num">Ajustes</th><th class="num">Saídas (base)</th><th class="num">Saídas entregas</th><th class="num">ATUAL</th><th>Alerta / travar</th></tr></thead><tbody id="tbEstoque"></tbody></table></div>
@@ -672,7 +672,7 @@ td,th{overflow-wrap:break-word}
    </section>
 
    <section class="view" id="view-resumo">
-    <div class="card"><h2>Lançar pedido</h2><p class="sub">Operador/administrativo lança o pedido pelo número — os campos <b>Omie</b> (cinza) serão preenchidos automaticamente pela integração; os <b>manuais</b> (amarelos) são de quem lança e de quem entrega. Enquanto o Omie não está ligado, o botão libera os campos cinza para preencher na mão.</p><p class="sub">É aqui que o perfil <b>Embalagens</b> registra quando o pedido saiu/entregou (quantidade entregue + data de retirada, ou “Registrar entrega”) — esse registro baixa o estoque do produto e aparece na Consulta de clientes.</p>
+    <div class="card"><h2>Liberar mercadoria do pedido</h2><p class="sub">O funcionário da <b>Embalagens</b> busca o pedido pelo número e comprova a saída: os campos <b>Omie</b> (cinza) vêm preenchidos pela integração; os <b>manuais</b> (amarelos) são o comprovante da liberação — quem retirou, data de retirada, quantidade entregue, tipo de pagamento e observações. Enquanto o Omie não responde, o botão libera os campos cinza para preencher na mão.</p><p class="sub">A liberação baixa o estoque do produto e entra nos pedidos do sistema — aparece em Vendas e na Consulta de clientes.</p>
      <form id="formPedido" style="margin-top:12px">
       <div class="formgrid">
        <div class="fld s2"><label class="fl" for="pEmpresa">Empresa (Omie)</label><select id="pEmpresa"></select></div>
@@ -697,16 +697,16 @@ td,th{overflow-wrap:break-word}
        <div class="fld s3"><label class="fl" for="pVendedor">Vendedor <span class="tagmini man">Manual</span></label><input type="text" id="pVendedor" class="inp-yellow" list="listaVendedores" placeholder="quem vendeu"><datalist id="listaVendedores"></datalist></div>
        <div class="fld s2"><label class="fl" for="pFinanceiro">Financeiro <span class="tagmini man">Manual</span></label><select id="pFinanceiro" class="inp-yellow"><option value="">—</option><option>EM ABERTO</option><option>PAGO</option><option>VENCIDO</option></select></div>
        <div class="fld s2"><label class="fl" for="pVenc">Vencimento</label><input type="date" id="pVenc" class="inp-yellow"></div>
-       <div class="fld s3"><button class="btn" type="submit" style="width:100%">Incluir pedido</button></div>
+       <div class="fld s3"><button class="btn" type="submit" style="width:100%">Registrar liberação</button></div>
       </div>
      </form>
     </div>
-    <div class="card"><h2>Pedidos lançados — vendido × entregue</h2><p class="sub">O que foi vendido (Omie) contra o que já foi entregue/retirado. Use “Registrar entrega” para baixar a quantidade entregue. Buscar um pedido já lançado **atualiza** o lançamento (não duplica) e preserva a entrega baixada.</p>
+    <div class="card"><h2>Pedidos liberados — vendido × entregue</h2><p class="sub">O que foi vendido (Omie) contra o que já foi entregue/retirado. Use “Registrar entrega” para baixar a quantidade entregue. Buscar um pedido já lançado <b>atualiza</b> o lançamento (não duplica) e preserva a entrega baixada.</p>
      <div class="kpis" id="pedKpis"></div>
      <div class="toolbar"><div class="grow"><label class="fl" for="qPedidos">Buscar nº pedido, cliente ou produto</label><input class="search" id="qPedidos" type="text"></div></div>
-     <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="num">Qtd. vend.</th><th class="num">Qtd. entr.</th><th class="num">Valor total</th><th>Tipo pag.</th><th>Etapa</th><th>Vendedor</th><th>Recebido por</th><th>Retirada</th><th>Status</th><th></th></tr></thead><tbody id="tbPedidos"></tbody></table><div class="empty" id="emptyPedidos" hidden>Nenhum pedido lançado ainda — use o formulário acima.</div></div>
+     <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="num">Qtd. vend.</th><th class="num">Qtd. entr.</th><th class="num">Valor total</th><th>Tipo pag.</th><th>Etapa</th><th>Vendedor</th><th>Recebido por</th><th>Retirada</th><th>Status</th><th></th></tr></thead><tbody id="tbPedidos"></tbody></table><div class="empty" id="emptyPedidos" hidden>Nenhuma liberação registrada ainda — use o formulário acima.</div></div>
     </div>
-    <div class="card"><h2>Resumo de vendas (histórico importado)</h2><p class="sub">Foto da base de VENDAS até <b id="ultVendaLabel"></b>. Não edita — serve de referência de último preço/cliente.</p>
+    <div class="card"><h2>Histórico de vendas importado</h2><p class="sub">Foto da base de VENDAS até <b id="ultVendaLabel"></b>. Não edita — serve de referência de último preço/cliente.</p>
      <div class="toolbar"><div class="grow"><label class="fl" for="qResumo">Buscar produto/cliente</label><input class="search" id="qResumo" type="text"></div></div>
      <div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Vendas</th><th class="num">Qtd.</th><th class="num">Receita</th><th class="num">Preço médio</th><th>Última venda</th><th class="num">Último preço</th><th>Último cliente</th></tr></thead><tbody id="tbResumo"></tbody></table></div>
     </div>
@@ -714,7 +714,7 @@ td,th{overflow-wrap:break-word}
 
    <section class="view" id="view-vendas">
     <div class="card"><h2>Vendas — recebido, faturado, em rota e entregue</h2>
-     <p class="sub">Somente pedidos de **embalagens e saneantes** (escopo no filtro abaixo). **Faturado** soma as etapas Faturado/Em Rota/Entregue; **Recebido** é o que ainda não faturou. A entrega/data de retirada é a baixa registrada pelo perfil Embalagens em Resumo de vendas.</p>
+     <p class="sub">Somente pedidos de <b>embalagens e saneantes</b> (escopo no filtro abaixo). <b>Faturado</b> soma as etapas Faturado/Em Rota/Entregue; <b>Recebido</b> é o que ainda não faturou. A entrega/data de retirada é a liberação registrada pelo perfil Embalagens em Liberação de pedidos.</p>
      <div class="toolbar">
       <div><label class="fl" for="vMes">Mês</label><select id="vMes"><option value="">Todos</option></select></div>
       <div><label class="fl" for="vAno">Ano</label><select id="vAno"><option value="">Todos</option></select></div>
@@ -733,10 +733,10 @@ td,th{overflow-wrap:break-word}
      <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Cliente</th><th>Vendedor</th><th class="num">Valor</th></tr></thead><tbody id="tbVendasOport"></tbody></table><div class="empty" id="emptyVendasOport" hidden>Nada aguardando faturamento neste filtro.</div></div>
     </div>
     <div class="grid2">
-     <div class="card"><h2>Clientes sem compra no mês</h2><p class="sub">Compraram nos **últimos 6 meses** contados do mês selecionado e **não compraram neste mês** — lista de retomada.</p>
+     <div class="card"><h2>Clientes sem compra no mês</h2><p class="sub">Compraram nos <b>últimos 6 meses</b> contados do mês selecionado e <b>não compraram neste mês</b> — lista de retomada.</p>
       <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th>CNPJ</th><th>Última compra</th><th class="num">Pedidos (6m)</th></tr></thead><tbody id="tbVendasSemCompra"></tbody></table><div class="empty" id="emptyVendasSemCompra" hidden>Nenhum cliente nessa regra (comprou nos últimos 6 meses e parou neste mês).</div></div>
      </div>
-     <div class="card"><h2>Em aberto / inadimplentes — maiores valores</h2><p class="sub">Títulos em aberto do Omie (com o financeiro lançado nos pedidos somando o que ainda não virou título), **ranqueado do maior devedor para o menor**.</p>
+     <div class="card"><h2>Em aberto / inadimplentes — maiores valores</h2><p class="sub">Títulos em aberto do Omie (com o financeiro lançado nos pedidos somando o que ainda não virou título), <b>ranqueado do maior devedor para o menor</b>.</p>
       <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Em aberto</th><th>Situação</th></tr></thead><tbody id="tbVendasDev"></tbody></table><div class="empty" id="emptyVendasDev" hidden>Nenhum valor em aberto lançado.</div></div>
      </div>
     </div>
@@ -744,7 +744,7 @@ td,th{overflow-wrap:break-word}
 
    <section class="view" id="view-consultar">
     <div class="card"><h2>Consulta de clientes — Cliente 360</h2>
-     <p class="sub">Consulta **universal, todas as empresas**: digite o **nome do cliente** (ou CNPJ, nº do pedido ou NF) e o sistema traz tudo dele no período filtrado — cadastro, pedidos de embalagens e saneantes e títulos vencidos/a vencer. A sincronização com o Omie fica em **Configurações → Sincronização do Omie**.</p>
+     <p class="sub">Consulta <b>universal, todas as empresas</b>: digite o <b>nome do cliente</b> (ou CNPJ, nº do pedido ou NF) e o sistema traz tudo dele no período filtrado — cadastro, pedidos de embalagens e saneantes e títulos vencidos/a vencer. A sincronização com o Omie fica em <b>Configurações → Sincronização do Omie</b>.</p>
      <div class="toolbar">
       <div><label class="fl" for="cDe">Pedidos de</label><input type="date" id="cDe"></div>
       <div><label class="fl" for="cAte">até</label><input type="date" id="cAte"></div>
@@ -780,7 +780,7 @@ td,th{overflow-wrap:break-word}
    </section>
 
    <section class="view" id="view-inventario">
-    <div class="card"><h2>Registrar inventário / ajuste</h2><p class="sub">Contou ou detectou divergência? Registre aqui: o sistema compara com o saldo atual, grava **quem fez**, quando e a diferença — e o saldo passa a valer a contagem. Serve para inventário físico (contagem completa do item) e para ajuste manual pontual.</p>
+    <div class="card"><h2>Registrar inventário / ajuste</h2><p class="sub">Contou ou detectou divergência? Registre aqui: o sistema compara com o saldo atual, grava <b>quem fez</b>, quando e a diferença — e o saldo passa a valer a contagem. Serve para inventário físico (contagem completa do item) e para ajuste manual pontual.</p>
      <form class="inline" id="formAjuste">
       <div><label class="fl" for="ajTipoItem">Item é</label><select id="ajTipoItem" onchange="popularAjusteItens()"><option value="GARRAFA">Garrafa/produto</option><option value="PREFORMA">Preforma</option></select></div>
       <div><label class="fl" for="ajItem">Item</label><select id="ajItem" onchange="atualizarAjSistema()" style="width:320px"></select></div>
@@ -878,13 +878,13 @@ td,th{overflow-wrap:break-word}
     <h3 style="font-size:15px;margin:20px 0 4px">Omie — empresas e sincronização</h3>
 
     <div class="card" id="cfgSecOmie" style="scroll-margin-top:195px"><h2>Configurações — Integração Omie por empresa</h2>
-     <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, o Lançar pedido libera os campos para preencher na mão.</p>
+     <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, a Liberação de pedidos libera os campos para preencher na mão.</p>
      <div class="toolbar"><div><label class="fl" for="cfgAtivaSel">Empresa padrão na busca do pedido</label><select id="cfgAtivaSel" onchange="cfgSetAtiva(this.value)"></select></div>
      <button class="btn ghost" type="button" onclick="addEmpresa()">+ Adicionar empresa</button></div>
      <div id="cfgEmpresas"></div>
     </div>
     <div class="card"><h2>Sincronização do Omie</h2>
-     <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a **Consulta de clientes (Cliente 360)** e o módulo Vendas. Pode ser manual por aqui ou **automática** em todas as empresas configuradas: ao abrir o sistema ou de hora em hora, conforme o intervalo. O automático do navegador só roda com o sistema aberto; com o agendamento do servidor (Cloudflare cron) configurado, a sincronização roda mesmo com todos os navegadores fechados e grava no banco compartilhado.</p>
+     <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a <b>Consulta de clientes (Cliente 360)</b> e o módulo Vendas. Pode ser manual por aqui ou <b>automática</b> em todas as empresas configuradas: ao abrir o sistema ou de hora em hora, conforme o intervalo. O automático do navegador só roda com o sistema aberto; com o agendamento do servidor (Cloudflare cron) configurado, a sincronização roda mesmo com todos os navegadores fechados e grava no banco compartilhado.</p>
      <div class="toolbar" style="margin-bottom:4px">
       <div><label class="fl" for="cfgSyncEmpresa">Empresa</label><select id="cfgSyncEmpresa"></select></div>
       <div><label class="fl" for="cfgSyncDe">Pedidos de</label><input type="date" id="cfgSyncDe"></div>
@@ -913,7 +913,7 @@ td,th{overflow-wrap:break-word}
      <button class="btn ghost" type="button" onclick="cobReset()" style="margin-top:10px">Restaurar modelos padrão</button>
     </div>
     <div class="card"><h2>Proxy Omie (Cloudflare Worker) — corrige o “Failed to fetch”</h2><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:13px">Ver código do proxy (só para reinstalar/atualizar o Worker)</summary>
-     <p class="sub">Medido na Omie: a resposta traz <b>Access-Control-Allow-Origin: null</b> para origem https — ou seja, o navegador **bloqueia** a chamada direta do site (é o “Failed to fetch” do Testar conexão). A saída é um proxy minúsculo na **sua** Cloudflare que repassa a chamada e devolve o cabeçalho CORS certo. Ele não guarda nada: só repassa o corpo (com App Key/Secret) entre este navegador e a Omie. O código abaixo já foi testado ponta a ponta (preflight, repasse e erro de chave inválida em JSON).</p>
+     <p class="sub">Medido na Omie: a resposta traz <b>Access-Control-Allow-Origin: null</b> para origem https — ou seja, o navegador <b>bloqueia</b> a chamada direta do site (é o “Failed to fetch” do Testar conexão). A saída é um proxy minúsculo na <b>sua</b> Cloudflare que repassa a chamada e devolve o cabeçalho CORS certo. Ele não guarda nada: só repassa o corpo (com App Key/Secret) entre este navegador e a Omie. O código abaixo já foi testado ponta a ponta (preflight, repasse e erro de chave inválida em JSON).</p>
      <ol style="margin:0 0 12px;padding-left:20px;font-size:13px;line-height:1.7">
       <li>Na Cloudflare (conta souox.com): <b>Workers &amp; Pages → Create → Worker</b>, nome <b>ox-omie-proxy</b>.</li>
       <li>Clique em <b>Edit code</b>, apague o conteúdo, cole o código abaixo e clique em <b>Deploy</b>.</li>
@@ -996,7 +996,7 @@ export default {
       <input type="file" id="fileImport" accept="application/json" hidden>
       <button type="button" class="btn danger" id="btnReset">Redefinir para os dados importados</button>
      </div>
-     <p class="sub" style="margin-top:10px">Redefinir apaga todas as edições, lançamentos e sincronizações **deste navegador** e volta à base importada da planilha.</p>
+     <p class="sub" style="margin-top:10px">Redefinir apaga todas as edições, lançamentos e sincronizações <b>deste navegador</b> e volta à base importada da planilha.</p>
     </div>
     <h3 style="font-size:15px;margin:20px 0 4px">Parâmetros e cadastros</h3>
 
@@ -1401,14 +1401,14 @@ function pill(status, cls){ return `<span class="pill ${cls}">${esc(status)}</sp
 const NAV = [
   ["Visão geral", [["dashboard","Dashboard"]]],
   ["Produção", [["lancar","Lançamentos"],["producao","Relatório de produção"],["avarias","Avarias"],["estoque","Estoque"],["inventario","Inventário"]]],
-  ["Comercial", [["produtos","Produtos"],["precificacao","Tabela de preço"],["resumo","Resumo de vendas"],["vendas","Vendas"],["consultar","Consulta de clientes"]]],
+  ["Comercial", [["produtos","Produtos"],["precificacao","Tabela de preço"],["resumo","Liberação de pedidos"],["vendas","Vendas"],["consultar","Consulta de clientes"]]],
   ["Suprimentos e custos", [["materia","Matéria-prima"],["compras","Compras"],["sugestao","Sugestão de pedidos"],["custos","Custos fixos"]]],
   ["Cadastros", [["cadastros","Funcionários e máquinas"]]],
   ["Sistema", [["config","Configurações"]]],
   ["Rotina", [["fechamento","Fechamento mensal"]]],
 ];
 const TITLES = {dashboard:"Dashboard", produtos:"Produtos", precificacao:"Tabela de preço", materia:"Matéria-prima",
-  compras:"Compras de preforma", custos:"Custos fixos", sugestao:"Sugestão de pedidos", lancar:"Lançamentos", producao:"Relatório de produção", estoque:"Estoque", resumo:"Resumo de vendas",
+  compras:"Compras de preforma", custos:"Custos fixos", sugestao:"Sugestão de pedidos", lancar:"Lançamentos", producao:"Relatório de produção", estoque:"Estoque", resumo:"Liberação de pedidos",
   avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", vendas:"Vendas", consultar:"Consulta de clientes", fechamento:"Fechamento mensal"};
 const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens num só painel.",
   produtos:"Custo, margem e preço sugerido por garrafa — o preço de venda edita direto na tabela.",
@@ -1420,7 +1420,7 @@ const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens nu
   lancar:"Lançamento de produção por dia, máquina, turno e operador.",
   producao:"Produção detalhada por período, máquina, turno, operador e produto.",
   estoque:"Saldos de preformas, tampas e garrafas.",
-  resumo:"Uso da Embalagens: informar quando o pedido foi entregue/retirado (quantidade e data) — o registro aparece na Consulta de clientes.",
+  resumo:"Uso da Embalagens: liberar a mercadoria do pedido e comprovar a saída (quem retirou, data, quantidade e pagamento) — o registro entra nos pedidos e aparece na Consulta de clientes.",
   vendas:"Recebido, faturado, em rota e entregue — quanto vendeu, quem vendeu mais e quem está em aberto.",
   consultar:"Cliente 360: cadastro, pedidos e títulos (vencidos e a vencer) do Omie, por CNPJ, razão, pedido ou NF.",
   avarias:"Garrafas perdidas e queimadas registradas na produção.",
@@ -1490,7 +1490,7 @@ const ICONS = {
   inventario:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 11h6M9 15h6"/>',
   produtos:'<path d="M20.6 13.4 11 3H4v7l9.6 10.4a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1"/>',
   precificacao:'<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M8.5 15.5 15.5 8.5"/>',
-  resumo:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l4-4 3 3 5-6"/>',
+  resumo:'<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
   vendas:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l4-4 3 3 5-6"/>',
   consultar:'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.2 3.4-5 6.5-5 1.5 0 2.9.5 4 1.4"/><circle cx="17.5" cy="17.5" r="3"/><path d="M21 21l-3.2-3.2"/>',
   clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.7 2.2 3 4.7"/>',
@@ -2772,7 +2772,7 @@ function renderPedidos(){
   const qVend = S.pedidos.reduce((a,p)=>a+(+p.qtdVend||0),0), qEntr = S.pedidos.reduce((a,p)=>a+(+p.qtdEntr||0),0);
   const pend = S.pedidos.filter(p=>pedidoStatus(p)[0]!=="ENTREGUE").length;
   const pk = (l,v,cls="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b></div>`;
-  $("pedKpis").innerHTML = pk("Pedidos lançados", S.pedidos.length) + pk("Total vendido", money(totVend)) +
+  $("pedKpis").innerHTML = pk("Pedidos liberados", S.pedidos.length) + pk("Total vendido", money(totVend)) +
     pk("Total entregue (R$ aprox.)", money(totEntr)) + pk("Entregue (%)", pct(qVend?qEntr/qVend:null), pend?"alert":"good") +
     pk("Pendentes/parciais", pend, pend?"alert":"");
   $("tbPedidos").innerHTML = lista.map(p=>{
@@ -2942,8 +2942,8 @@ function renderVendas(){
     return `<tr><td>${etapaPill(et)}</td><td class="num">${ps.length}</td><td class="num">${money(ps.reduce((a,p)=>a+pedidoTotal(p),0))}</td><td class="num">${money(ps.reduce((a,p)=>a+valorEntregue(p),0))}</td></tr>`;
   }).join("");
   const semEtapa = (S.pedidos||[]).filter(p=>!p.etapa).length;
-  $("vEtapasNota").textContent = semEtapa ? `${semEtapa} pedido(s) antigo(s) sem etapa lançada são tratados como RECEBIDO (ou ENTREGUE se a entrega já foi baixada). Preencha a etapa no lançamento em Resumo de vendas.` :
-    "A etapa vem do lançamento em Resumo de vendas (busca no Omie preenche; na mão, escolha Recebido/Faturado/Em Rota/Entregue).";
+  $("vEtapasNota").textContent = semEtapa ? `${semEtapa} pedido(s) antigo(s) sem etapa lançada são tratados como RECEBIDO (ou ENTREGUE se a entrega já foi baixada). Preencha a etapa na Liberação de pedidos.` :
+    "A etapa vem da Liberação de pedidos (busca no Omie preenche; na mão, escolha Recebido/Faturado/Em Rota/Entregue).";
   $("tbVendas").innerHTML = lista.map(p=>{
     const [st, cls] = pedidoStatus(p);
     const cliRow = clienteDoCodigo(p.empresa,p.clienteCod);
@@ -3049,7 +3049,7 @@ const PASSOS = [
   "Lançar os custos fixos e a produção do mês (aba Custos fixos).",
   "Abrir o Dashboard: zerar PREJUÍZO e SEM CUSTO; ajustar preço na aba Produtos se precisar.",
   "Decidir os ABAIXO DA META: subir preço, trocar preforma ou aceitar a margem.",
-  "Conferir o Resumo de vendas: cliente novo/produto novo na base pede inclusão na planilha-fonte.",
+  "Conferir o histórico de vendas: cliente novo/produto novo na base pede inclusão na planilha-fonte.",
   "Cliente × produto: sinalizar quem paga abaixo da tabela para renegociar.",
   "Fechar o estoque: copiar o ATUAL para o inicial, zerar as entradas.",
   "Exportar backup (JSON) aqui da lateral e guardar junto com a planilha do mês.",
@@ -3659,9 +3659,9 @@ function renderConsulta360(res){
     campo360("Endereço", cli?esc([cli.endereco,cli.bairro,cli.cidade,cli.estado,cli.cep].filter(Boolean).join(" · ")||"—"):"") +
     campo360("Inscrição estadual", cli?esc(cli.ie||"—"):"") +
     campo360("Vendedor padrão", cli?esc((cli.vendPadrao&&S.vendedoresOmie&&S.vendedoresOmie[String(cli.vendPadrao)])||(cli.vendPadrao?("cod. "+cli.vendPadrao):"—")):"") +
-   `</div><p class="sub" style="margin-top:10px">Consulta universal (todas as empresas), casada por CNPJ. A entrega/data de retirada é registrada pelo perfil Embalagens em <b>Resumo de vendas</b> e aparece na tabela de pedidos abaixo.</p></div>`;
+   `</div><p class="sub" style="margin-top:10px">Consulta universal (todas as empresas), casada por CNPJ. A entrega/data de retirada é registrada pelo perfil Embalagens em <b>Liberação de pedidos</b> e aparece na tabela de pedidos abaixo.</p></div>`;
   const pedOrd=[...pedFiltrados].sort((a,b)=>String(b.data||"").localeCompare(String(a.data||"")));
-  h+=`<div class="card"><h2>Pedidos do cliente</h2><p class="sub">Pedidos de embalagens e saneantes no período filtrado, de todas as empresas. Entrega/data de retirada = registro do perfil Embalagens em Resumo de vendas.</p>
+  h+=`<div class="card"><h2>Pedidos do cliente</h2><p class="sub">Pedidos de embalagens e saneantes no período filtrado, de todas as empresas. Entrega/data de retirada = liberação registrada pelo perfil Embalagens em Liberação de pedidos.</p>
    <div class="tblwrap"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>NF</th><th>Data</th><th>Razão social ou fantasia</th><th>Cidade</th><th>Estado</th><th>Descrição do produto</th><th class="num">Qtd</th><th class="num">Valor unitário</th><th class="num">Desconto</th><th class="num">Valor total</th><th>Prazo de pagamento</th><th>Etapa do pedido</th><th>Entrega</th></tr></thead><tbody>` +
    pedOrd.map(p=>{
      const [st,cls]=pedidoStatus(p);
