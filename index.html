@@ -725,6 +725,29 @@ p{text-wrap:pretty}
     </div>
    </section>
 
+   <section class="view" id="view-consultar">
+    <div class="card"><h2>Consulta de clientes — Cliente 360</h2>
+     <p class="sub">Ferramenta de consulta da vendedora: traz do Omie o **cadastro do cliente, seus pedidos e os títulos a receber (vencidos e a vencer)**. Busque por <b>CNPJ, razão social, nº do pedido ou nota fiscal</b> — resolve primeiro nos dados já sincronizados/lançados; se não achar, use **Buscar no Omie agora**. A sincronização é manual (botão): nada roda em segundo plano.</p>
+     <div class="toolbar">
+      <div><label class="fl" for="cEmpresa">Empresa (Omie)</label><select id="cEmpresa"></select></div>
+      <div><label class="fl" for="cDe">Pedidos de</label><input type="date" id="cDe"></div>
+      <div><label class="fl" for="cAte">até</label><input type="date" id="cAte"></div>
+      <div class="grow"><label class="fl" for="qConsulta">CNPJ, razão social, pedido ou NF</label><input class="search" id="qConsulta" type="text" placeholder="Ex.: 33.029.366/0001-42, nome do cliente, 12345..."></div>
+      <button class="btn" type="button" onclick="consultarCliente360()">Consultar</button>
+      <button class="btn ghost" type="button" onclick="buscarClienteOmieAgora()">Buscar no Omie agora</button>
+     </div>
+     <div class="toolbar" style="margin-bottom:4px">
+      <span class="mut" style="font-size:12px">Sincronizar do Omie (empresa acima):</span>
+      <button class="btn" type="button" onclick="sincronizarOmie('clientes')">Clientes</button>
+      <button class="btn" type="button" onclick="sincronizarOmie('pedidos')">Pedidos do período</button>
+      <button class="btn" type="button" onclick="sincronizarOmie('titulos')">Títulos em aberto</button>
+      <button class="btn prim" type="button" onclick="sincronizarOmie('tudo')">Atualizar tudo</button>
+      <span class="mut mini" id="cSyncInfo"></span>
+     </div>
+     <div id="consultaResultado"><div class="empty">Nenhuma consulta ainda. Sincronize os dados do Omie (ou busque um pedido já lançado) e digite CNPJ, razão social, pedido ou NF acima.</div></div>
+    </div>
+   </section>
+
    <section class="view" id="view-avarias">
     <div class="card"><h2>Avaria / perda registrada</h2><p class="sub">Lance cada quebra/perda ao acontecer — separando PERDIDAS de QUEIMADAS no tipo, para saber se a origem é ajuste de máquina ou temperatura. O % de perda histórico entra no custo por garrafa boa (aba Produtos, custo c/ perda).</p>
      <form class="inline" id="formAvaria">
@@ -921,7 +944,7 @@ function defaultState(){
            avarias: (SEED.avariasLog||[]).map(x => ({...x})),
            mpNovas: [], produtosNovas: [],
            cadastros: JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]})),
-           estoque: {}, logoData: null, pedidos: [],
+           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {},
            usuarios: USUARIOS_PADRAO.map(u=>({...u})),
            permissoes: {}, smtp: {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""},
            configOmie: {ativa:0, empresas:[
@@ -968,6 +991,9 @@ if(!Array.isArray(S.usuarios) || !S.usuarios.length) S.usuarios = USUARIOS_PADRA
 else USUARIOS_PADRAO.forEach(p=>{ if(!S.usuarios.some(u=>u.login===p.login)) S.usuarios.push({...p}); });
 if(!S.permissoes || typeof S.permissoes!=="object") S.permissoes = {};
 if(!S.smtp || typeof S.smtp!=="object") S.smtp = {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""};
+if(!Array.isArray(S.clientesOmie)) S.clientesOmie = [];
+if(!Array.isArray(S.titulosOmie)) S.titulosOmie = [];
+if(!S.omieSync || typeof S.omieSync!=="object") S.omieSync = {};
 
 function save(){
   try { localStorage.setItem(LSKEY, JSON.stringify(S)); }
@@ -1034,7 +1060,7 @@ function pill(status, cls){ return `<span class="pill ${cls}">${esc(status)}</sp
 const NAV = [
   ["Visão geral", [["dashboard","Dashboard"]]],
   ["Produção", [["lancar","Lançamentos"],["producao","Relatório de produção"],["avarias","Avarias"],["estoque","Estoque"],["inventario","Inventário"]]],
-  ["Comercial", [["produtos","Produtos"],["precificacao","Precificação"],["resumo","Resumo de vendas"],["vendas","Vendas"],["clientes","Cliente × produto"]]],
+  ["Comercial", [["produtos","Produtos"],["precificacao","Precificação"],["resumo","Resumo de vendas"],["vendas","Vendas"],["consultar","Consulta de clientes"],["clientes","Cliente × produto"]]],
   ["Suprimentos e custos", [["materia","Matéria-prima"],["compras","Compras"],["sugestao","Sugestão de pedidos"],["custos","Custos fixos"]]],
   ["Cadastros", [["cadastros","Funcionários e máquinas"]]],
   ["Sistema", [["config","Configurações"]]],
@@ -1042,7 +1068,7 @@ const NAV = [
 ];
 const TITLES = {dashboard:"Dashboard", produtos:"Produtos", precificacao:"Precificação", materia:"Matéria-prima",
   compras:"Compras de preforma", custos:"Custos fixos", sugestao:"Sugestão de pedidos", lancar:"Lançamentos", producao:"Relatório de produção", estoque:"Estoque", resumo:"Resumo de vendas",
-  clientes:"Cliente × produto", avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", vendas:"Vendas", fechamento:"Fechamento mensal"};
+  clientes:"Cliente × produto", avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", vendas:"Vendas", consultar:"Consulta de clientes", fechamento:"Fechamento mensal"};
 const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens num só painel.",
   produtos:"Custo, margem e preço sugerido por garrafa — o preço de venda edita direto na tabela.",
   precificacao:"Preço sugerido por regime tributário a partir do custo calculado.",
@@ -1055,6 +1081,7 @@ const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens nu
   estoque:"Saldos de preformas, tampas e garrafas.",
   resumo:"Pedidos lançados pelo número do pedido, conferindo vendido × entregue.",
   vendas:"Recebido, faturado, em rota e entregue — quanto vendeu, quem vendeu mais e quem está em aberto.",
+  consultar:"Cliente 360: cadastro, pedidos e títulos (vencidos e a vencer) do Omie, por CNPJ, razão, pedido ou NF.",
   clientes:"Receita e volume por cliente e produto.",
   avarias:"Garrafas perdidas e queimadas registradas na produção.",
   inventario:"Contagens físicas de preformas e garrafas.",
@@ -1125,6 +1152,7 @@ const ICONS = {
   precificacao:'<circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M8.5 15.5 15.5 8.5"/>',
   resumo:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l4-4 3 3 5-6"/>',
   vendas:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l4-4 3 3 5-6"/>',
+  consultar:'<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.2 3.4-5 6.5-5 1.5 0 2.9.5 4 1.4"/><circle cx="17.5" cy="17.5" r="3"/><path d="M21 21l-3.2-3.2"/>',
   clientes:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15.3c1.6.7 2.7 2.2 3 4.7"/>',
   materia:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   compras:'<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.5a2 2 0 0 0 2 1.5h7.9a2 2 0 0 0 2-1.6L21 7H6"/>',
@@ -1143,9 +1171,10 @@ function garantirAcesso(){
   if(!S.permissoes.EMBALAGENS) S.permissoes.EMBALAGENS = {...base, config:false};
   if(!S.permissoes.VENDEDORA){
     const v = {dashboard:true};
-    ["produtos","precificacao","resumo","vendas","clientes"].forEach(k=>{ v[k]=true; });
+    ["produtos","precificacao","resumo","vendas","consultar","clientes"].forEach(k=>{ v[k]=true; });
     S.permissoes.VENDEDORA = v;
   }
+  ["EMBALAGENS","VENDEDORA"].forEach(p=>{ if(S.permissoes[p] && S.permissoes[p].consultar===undefined) S.permissoes[p].consultar = true; });
   (S.usuarios||[]).forEach(u=>{
     const p = u.perfil;
     if(p && p!=="ADMINISTRADOR" && !S.permissoes[p]) S.permissoes[p] = {dashboard:true};
@@ -1277,6 +1306,7 @@ function renderDashboard(){
       ["Comercial","precificacao","Precificação","Tabela por regime (sem nota/Simples/Lucro Real)", `${c("ABAIXO DA META")+c("PREJUÍZO")} fora da meta de ${pct(+S.premissas.margem||0)}`],
       ["Comercial","resumo","Resumo de vendas","Histórico por produto", money(receita)],
       ["Comercial","vendas","Vendas","Recebido → faturado → em rota → entregue, ranking e em aberto", `${S.pedidos.length} pedidos lançados`],
+      ["Comercial","consultar","Consulta de clientes","Cliente 360 do Omie: cadastro, pedidos e títulos vencidos/a vencer", `${(S.clientesOmie||[]).length} clientes sincronizados`],
       ["Comercial","clientes","Cliente × produto","Última compra por cliente", `${SEED.clienteProduto.length} pares`],
       ["Suprimentos e custos","materia","Matéria-prima","Preço-base e adotado (média de compras)", `${mpTodas().length} preformas`],
       ["Suprimentos e custos","compras","Compras","Compras de preforma lançadas", `${S.compras.length} lançamentos`],
@@ -2426,6 +2456,7 @@ window.enviarResumoMailto = function(ev){
 };
 ["vMes","vAno","vVend"].forEach(id=>{ if($(id)) $(id).addEventListener("change", renderVendas); });
 if($("qVendas")) $("qVendas").addEventListener("input", renderVendas);
+if($("qConsulta")) $("qConsulta").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); window.consultarCliente360(); } });
 
 const PASSOS = [
   "Lançar as compras de preforma do mês (aba Compras) e conferir o preço ADOTADO na Matéria-prima.",
@@ -2438,6 +2469,365 @@ const PASSOS = [
   "Exportar backup (JSON) aqui da lateral e guardar junto com a planilha do mês.",
   "Salvar uma cópia da planilha-fonte com o nome do mês (fechamento) e só então começar o mês seguinte.",
 ];
+/* ---------- Consulta de clientes (Cliente 360 via Omie) ---------- */
+const soDigC = s => String(s||"").replace(/\D/g,"");
+function brParaIso(s){ if(!s) return ""; const m=String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(s).slice(0,10); }
+function isoParaBr(iso){ if(!iso) return ""; const p=String(iso).split("-"); return p.length===3 ? `${p[2]}/${p[1]}/${p[0]}` : String(iso); }
+function fmtCnpj(s){ const d=soDigC(s); if(d.length===14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,"$1.$2.$3/$4-$5"); if(d.length===11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,"$1.$2.$3-$4"); return String(s||""); }
+function popularEmpresasConsulta(){
+  const sel=$("cEmpresa"); if(!sel) return;
+  const key=(S.configOmie.empresas||[]).map(e=>e.nome).join("|");
+  if(sel.dataset.key!==key){
+    sel.innerHTML=(S.configOmie.empresas||[]).map((e,i)=>`<option value="${i}">${esc(e.nome||("Empresa "+(i+1)))}</option>`).join("");
+    sel.dataset.key=key; sel.value=String(S.configOmie.ativa||0);
+  }
+}
+function empresaCfgConsulta(){
+  const sel=$("cEmpresa");
+  const idx=sel? (+sel.value||0) : (S.configOmie.ativa||0);
+  return {idx, cfg:(S.configOmie.empresas||[])[idx]};
+}
+let ETAPAS_MAP = {};
+async function carregarEtapasOmie(cfg){
+  try{
+    const j=await omiePost(cfg,"produtos/etapafat/","ListarEtapasFaturamento",[{}]);
+    const arr=j.etapas||j.etapa_faturamento||j.lista_etapas||j.etapa||[];
+    (Array.isArray(arr)?arr:[]).forEach(e=>{ const cod=String(e.codigo||e.codigo_etapa||e.etapa||""); const desc=e.descricao||e.nome||e.descr||""; if(cod&&desc) ETAPAS_MAP[cod]=desc; });
+  }catch(e){}
+}
+async function carregarVendedoresOmie(cfg){
+  const map={};
+  try{
+    const j=await omiePost(cfg,"geral/vendedores/","ListarVendedores",[{pagina:1,registros_por_pagina:100}]);
+    const arr=j.vendedores||j.cadastro_vendedores||j.lista||j.vendedor||[];
+    (Array.isArray(arr)?arr:[]).forEach(v=>{ const cod=v.codigo||v.nCodigo||v.codigo_vendedor; const nome=v.nome||v.razao_social||v.nome_vendedor; if(cod&&nome) map[String(cod)]=nome; });
+  }catch(e){}
+  return map;
+}
+function etapaDeCodigo(cod, desc){
+  const t=String(desc||ETAPAS_MAP[String(cod)]||"").toUpperCase();
+  if(t.includes("ENTREG")||t.includes("CONCLU")) return "ENTREGUE";
+  if(t.includes("ROTA")) return "EM ROTA";
+  if(t.includes("FATUR")) return "FATURADO";
+  if(String(cod)==="50") return "FATURADO";
+  return "RECEBIDO";
+}
+async function omieListarTudo(cfg, caminho, call, montarParam, extrair, maxPag){
+  let pagina=1, totalPag=1, out=[];
+  while(pagina<=totalPag && pagina<=maxPag){
+    const j=await omiePost(cfg,caminho,call,[montarParam(pagina)]);
+    out=out.concat(extrair(j)||[]);
+    totalPag=j.total_de_paginas||pagina;
+    msg("Buscando no Omie… página " + pagina + "/" + totalPag, true);
+    pagina++;
+  }
+  return out;
+}
+function clienteNormDeOmie(c, cfgNome){
+  if(!c) return null;
+  const join2=(a,b)=>[a,b].filter(Boolean).join(" ");
+  return {
+    empresa:cfgNome, codigo:String(c.codigo_cliente_omie||c.codigo_cliente||""),
+    razao:c.razao_social||"", fantasia:c.nome_fantasia||"", cnpj:c.cnpj_cpf||"",
+    endereco:[c.endereco, c.endereco_numero, c.complemento].filter(Boolean).join(", "),
+    bairro:c.bairro||"", cidade:c.cidade||"", estado:c.estado||"", cep:c.cep||"",
+    contato:c.contato||"", email:c.email||"",
+    tel1:join2(c.telefone1_ddd,c.telefone1_numero), tel2:join2(c.telefone2_ddd,c.telefone2_numero),
+    ie:c.inscricao_estadual||"", limite:+c.valor_limite_credito||0,
+    bloqueiaFat:c.bloquear_faturamento||"", inativo:c.inativo||"", obs:c.observacao||"",
+    vendPadrao:(c.recomendacoes&&c.recomendacoes.codigo_vendedor)||""
+  };
+}
+function upsertClienteOmie(cn){
+  if(!cn || (!cn.codigo && !soDigC(cn.cnpj))) return false;
+  if(!Array.isArray(S.clientesOmie)) S.clientesOmie=[];
+  const idx=S.clientesOmie.findIndex(x=>x.empresa===cn.empresa && ((cn.codigo&&String(x.codigo)===String(cn.codigo)) || (soDigC(cn.cnpj)&&soDigC(x.cnpj)===soDigC(cn.cnpj))));
+  if(idx>=0){ S.clientesOmie[idx]={...S.clientesOmie[idx], ...cn}; return false; }
+  S.clientesOmie.push(cn); return true;
+}
+function pedidoRowsFromOmie(item, cfgNome, vendMap){
+  const cab=(item&&item.cabecalho)||{};
+  const dets=(Array.isArray(item.det)&&item.det.length)?item.det:[{}];
+  const cliCache=(S.clientesOmie||[]).find(c=>String(c.codigo)===String(cab.codigo_cliente||""));
+  const razao=(item.cliente&&(item.cliente.razao_social||item.cliente.nome_fantasia))||cab.nome_cliente||cab.razao_social||(cliCache&&(cliCache.razao||cliCache.fantasia))||"";
+  const cnpj=(item.cliente&&item.cliente.cnpj_cpf)||cab.cnpj_cpf||(cliCache&&cliCache.cnpj)||"";
+  const codVend=(item.informacoes_adicionais&&item.informacoes_adicionais.codVend)||cab.codVend||"";
+  const etapaCod=String(cab.etapa||"");
+  let etapa=etapaDeCodigo(etapaCod, ETAPAS_MAP[etapaCod]||"");
+  if(etapa==="RECEBIDO"&&item.infoCadastro&&item.infoCadastro.faturado==="S") etapa="FATURADO";
+  const nf=cab.numero_nf||cab.numero_nota||cab.nNF||item.numero_nf||((item.lista_nfe&&item.lista_nfe[0]&&item.lista_nfe[0].numero_nfe)||"")||"";
+  const base={
+    empresa:cfgNome, numPedido:String(cab.numero_pedido||cab.codigo_pedido||item.codigo_pedido||""),
+    nf:String(nf||""), data:brParaIso((item.infoCadastro&&item.infoCadastro.dInc)||cab.data_previsao||""),
+    cnpj:String(cnpj||""), razao:String(razao||""), clienteCod:String(cab.codigo_cliente||""),
+    etapa, etapaCod, etapaDesc:ETAPAS_MAP[etapaCod]||"",
+    vendedor: codVend ? ((vendMap&&vendMap[String(codVend)])||("Omie cod. "+codVend)) : "",
+    formaPagOmie:cab.forma_pagamento||cab.codigo_parcela||"", financeiro:"", vencimento:""
+  };
+  return dets.map(det=>{
+    const prod=(det&&det.produto)||{};
+    const qtd=+prod.quantidade||0, unit=+prod.valor_unitario||0;
+    let descPct=0; const vd=prod.valor_desconto;
+    if(vd!==undefined&&vd!==null&&+vd!==0) descPct = prod.tipo_desconto==="%" ? +vd : (qtd&&unit ? (+vd)/(qtd*unit)*100 : 0);
+    return {...base, produto:String(prod.descricao||""), qtdVend:qtd, valorUnit:unit, descontoPct:descPct, detOk:!!(det&&det.produto&&prod.descricao)};
+  });
+}
+function upsertPedidoSync(r){
+  delete r.detOk;
+  const idx=(S.pedidos||[]).findIndex(x=>x.numPedido===r.numPedido && (x.empresa||"")===r.empresa && (x.produto||"").toUpperCase()===(r.produto||"").toUpperCase());
+  if(idx>=0){
+    const antigo=S.pedidos[idx];
+    if(!r.qtdEntr) r.qtdEntr=antigo.qtdEntr||0;
+    if(!r.recebidoPor) r.recebidoPor=antigo.recebidoPor||"";
+    if(!r.dataRetirada) r.dataRetirada=antigo.dataRetirada||"";
+    if(!r.tipoPag) r.tipoPag=antigo.tipoPag||"";
+    if(!r.financeiro) r.financeiro=antigo.financeiro||"";
+    if(!r.vencimento) r.vencimento=antigo.vencimento||"";
+    if(!r.vendedor) r.vendedor=antigo.vendedor||"";
+    S.pedidos[idx]={...antigo, ...r};
+    return true;
+  }
+  S.pedidos.push(r); return false;
+}
+function tituloNormDeOmie(t, cfgNome){
+  const cliCache=(S.clientesOmie||[]).find(c=>String(c.codigo)===String(t.codigo_cliente_fornecedor||""));
+  return {
+    empresa:cfgNome, codigo:String(t.codigo_lancamento_omie||""),
+    clienteCod:String(t.codigo_cliente_fornecedor||""), razao:(cliCache&&(cliCache.razao||cliCache.fantasia))||"",
+    clienteCnpj:(cliCache&&cliCache.cnpj)||"",
+    tituloNum:String(t.numero_documento||""), parcela:String(t.numero_parcela||""),
+    nf:String(t.numero_documento_fiscal||""), pedido:String(t.numero_pedido||""),
+    emissao:brParaIso(t.data_emissao||""), vencimento:brParaIso(t.data_vencimento||""),
+    previsao:brParaIso(t.data_previsao||""), valor:+t.valor_documento||0,
+    status:String(t.status_titulo||"EM ABERTO"), obs:String(t.observacao||"")
+  };
+}
+function upsertTituloOmie(tn){
+  if(!tn || !tn.codigo) return false;
+  if(!Array.isArray(S.titulosOmie)) S.titulosOmie=[];
+  const idx=S.titulosOmie.findIndex(x=>x.empresa===tn.empresa && String(x.codigo)===String(tn.codigo));
+  if(idx>=0){ S.titulosOmie[idx]={...S.titulosOmie[idx], ...tn}; return false; }
+  S.titulosOmie.push(tn); return true;
+}
+async function syncClientesOmie(cfg){
+  const lista=await omieListarTudo(cfg,"geral/clientes/","ListarClientes",
+    p=>({pagina:p,registros_por_pagina:100,apenas_importado_api:"N"}),
+    j=>j.clientes_cadastro||[], 30);
+  let novos=0;
+  lista.forEach(c=>{ if(upsertClienteOmie(clienteNormDeOmie(c,cfg.nome))) novos++; });
+  return {total:lista.length, novos};
+}
+async function syncPedidosOmie(cfg){
+  await carregarEtapasOmie(cfg);
+  const vendMap=await carregarVendedoresOmie(cfg);
+  const de=$("cDe")?$("cDe").value:"", ate=$("cAte")?$("cAte").value:"";
+  const itens=await omieListarTudo(cfg,"produtos/pedido/","ListarPedidos",
+    p=>{ const o={pagina:p,registros_por_pagina:100,apenas_importado_api:"N"}; if(de) o.filtrar_por_data_de=isoParaBr(de); if(ate) o.filtrar_por_data_ate=isoParaBr(ate); return o; },
+    j=>j.pedido_venda_produto||j.pedidos||[], 20);
+  let novos=0, atualizados=0, semDetalhe=0;
+  for(const item of itens){
+    let rows=pedidoRowsFromOmie(item,cfg.nome,vendMap);
+    if(!rows.length || !rows[0].detOk){
+      const cod=item&&item.cabecalho&&item.cabecalho.codigo_pedido;
+      let buscou=false;
+      if(cod){ try{ const j=await omiePost(cfg,"produtos/pedido/","ConsultarPedido",[{codigo_pedido:cod}]); rows=pedidoRowsFromOmie(j,cfg.nome,vendMap); buscou=true; }catch(e){} }
+      if(!buscou || !rows.length || !rows[0].detOk){ semDetalhe++; continue; }
+    }
+    rows.forEach(r=>{ if(!r.numPedido||!r.produto) return; if(upsertPedidoSync(r)) atualizados++; else novos++; });
+  }
+  return {total:itens.length, novos, atualizados, semDetalhe};
+}
+async function syncTitulosOmie(cfg){
+  const lista=await omieListarTudo(cfg,"financas/contareceber/","ListarContasReceber",
+    p=>({pagina:p,registros_por_pagina:100,apenas_importado_api:"N",filtrar_apenas_titulos_em_aberto:"S",exibir_obs:"S",ordenar_por:"DATA_VENCIMENTO"}),
+    j=>j.conta_receber_cadastro||[], 20);
+  const codigos=new Set();
+  let novos=0;
+  lista.forEach(t=>{ const tn=tituloNormDeOmie(t,cfg.nome); if(upsertTituloOmie(tn)) novos++; if(tn.codigo) codigos.add(tn.codigo); });
+  /* sincronizado = foto atual dos em aberto desta empresa: título pago/cancelado sai da lista */
+  S.titulosOmie=(S.titulosOmie||[]).filter(x=>x.empresa!==cfg.nome || codigos.has(String(x.codigo)));
+  return {total:lista.length, novos};
+}
+window.sincronizarOmie = async function(qual){
+  const {cfg}=empresaCfgConsulta();
+  if(!cfg || !cfg.appKey || !cfg.appSecret){ msg("Omie não configurado para esta empresa — preencha App Key/Secret em Configurações (com o Endpoint do proxy).", false); return; }
+  try{
+    const partes=[];
+    if(qual==="clientes"||qual==="tudo"){ const r=await syncClientesOmie(cfg); partes.push(`clientes: ${r.total} (${r.novos} novos)`); if(!S.omieSync) S.omieSync={}; S.omieSync.clientes=new Date().toISOString(); save(); }
+    if(qual==="pedidos"||qual==="tudo"){ const r=await syncPedidosOmie(cfg); partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); if(!S.omieSync) S.omieSync={}; S.omieSync.pedidos=new Date().toISOString(); save(); }
+    if(qual==="titulos"||qual==="tudo"){ const r=await syncTitulosOmie(cfg); partes.push(`títulos em aberto: ${r.total}`); if(!S.omieSync) S.omieSync={}; S.omieSync.titulos=new Date().toISOString(); save(); }
+    renderConsulta();
+    msg("Sincronização concluída — " + partes.join(" · ") + ".", true);
+  }catch(e){
+    msg("Falha ao sincronizar: " + e.message, false);
+  }
+};
+function resolverCliente360(termo){
+  const t=String(termo||"").trim(), dig=soDigC(t), tu=t.toUpperCase();
+  const clientes=S.clientesOmie||[];
+  let cli=null, candidatos=[];
+  if(dig.length>=11) cli=clientes.find(c=>soDigC(c.cnpj)===dig);
+  if(!cli && t) candidatos=clientes.filter(c=>(c.razao||"").toUpperCase().includes(tu)||(c.fantasia||"").toUpperCase().includes(tu));
+  if(!cli && candidatos.length===1) cli=candidatos[0];
+  const mesmoCliente=(cod,cnpj,razao,empresa)=>{
+    if(!cli) return false;
+    if(cod&&String(cod)===String(cli.codigo)) return true;
+    if(soDigC(cli.cnpj)&&soDigC(cnpj)===soDigC(cli.cnpj)) return true;
+    return razao && (razao||"").toUpperCase()===(cli.razao||"").toUpperCase() && (!empresa||!cli.empresa||empresa===cli.empresa);
+  };
+  let pedidos=(S.pedidos||[]).filter(p=> mesmoCliente(p.clienteCod,p.cnpj,p.razao,p.empresa) || (dig&&(soDigC(p.numPedido)===dig||soDigC(p.nf)===dig)) || (t&&(p.numPedido===t||p.nf===t)) );
+  if(!cli && pedidos.length){
+    cli=clientes.find(c=>String(c.codigo)===String(pedidos[0].clienteCod||"")) || clientes.find(c=>soDigC(c.cnpj)&&soDigC(c.cnpj)===soDigC(pedidos[0].cnpj)) || clientes.find(c=>(c.razao||"").toUpperCase()===(pedidos[0].razao||"").toUpperCase()) || null;
+  }
+  let titulos=(S.titulosOmie||[]).filter(tt=> mesmoCliente(tt.clienteCod,tt.clienteCnpj,tt.razao,tt.empresa) || (dig&&(soDigC(tt.nf)===dig||soDigC(tt.pedido)===dig||soDigC(tt.tituloNum)===dig)) || (t&&(tt.nf===t||tt.pedido===t)) );
+  if(!cli && titulos.length) cli=clientes.find(c=>String(c.codigo)===String(titulos[0].clienteCod||""))||null;
+  const historico=(SEED.clienteProduto||[]).filter(m=> (dig&&soDigC(m.cnpj)===dig) || (cli&&((m.cliente||"").toUpperCase()===(cli.razao||"").toUpperCase())) );
+  return {termo:t, cli, candidatos: cli?[]:candidatos, pedidos, titulos, historico};
+}
+function tituloSituacao(tt){
+  const st=String(tt.status||"EM ABERTO").toUpperCase();
+  const hoje=new Date().toISOString().slice(0,10);
+  if(st.includes("ATRASADO")) return {rot:"ATRASADO", cls:"bad"};
+  if(st.includes("PARCIAL")) return {rot:"PAGTO PARCIAL", cls:"warn"};
+  if(st.includes("RECEBIDO")||st.includes("PAGO")||st.includes("LIQUID")) return {rot:st, cls:"ok"};
+  if(st.includes("HOJE")) return {rot:"VENCE HOJE", cls:"warn"};
+  if(tt.vencimento && tt.vencimento<hoje) return {rot:"VENCIDO", cls:"bad"};
+  if(st.includes("A VENCER")||st.includes("EM ABERTO")) return {rot:"A VENCER", cls:"grey"};
+  return {rot:st, cls:"grey"};
+}
+function renderConsulta360(res){
+  const box=$("consultaResultado"); if(!box) return;
+  const {termo, cli, candidatos, pedidos, titulos, historico}=res;
+  if(!termo){
+    box.innerHTML=`<div class="empty">Nenhuma consulta ainda. Sincronize os dados do Omie (ou busque um pedido já lançado) e digite CNPJ, razão social, pedido ou NF acima.</div>`;
+    return;
+  }
+  if(candidatos && candidatos.length>1 && !cli){
+    box.innerHTML=`<div class="empty" style="text-align:left"><b>${candidatos.length} clientes encontrados para “${esc(termo)}” — escolha:</b><br>` +
+      candidatos.slice(0,20).map(c=>`<button class="btn ghost" type="button" onclick="selecionarCliente360('${esc(c.codigo||"")}')">${esc(c.razao||c.fantasia||"—")} <small class="mut">${esc(fmtCnpj(c.cnpj))} · ${esc(c.empresa||"")}</small></button>`).join("") + `</div>`;
+    return;
+  }
+  if(!cli && !pedidos.length && !titulos.length){
+    box.innerHTML=`<div class="empty"><b>Nada nos dados sincronizados para “${esc(termo)}”.</b><br>Sincronize clientes/pedidos/títulos do Omie acima ou clique em <b>Buscar no Omie agora</b>.</div>`;
+    return;
+  }
+  const hoje=new Date().toISOString().slice(0,10);
+  const comprado=pedidos.reduce((a,p)=>a+pedidoTotal(p),0);
+  const titAbertos=titulos.filter(tt=>tituloSituacao(tt).cls!=="ok");
+  const emAberto=titAbertos.reduce((a,tt)=>a+(+tt.valor||0),0);
+  const vencido=titAbertos.filter(tt=>tituloSituacao(tt).cls==="bad").reduce((a,tt)=>a+(+tt.valor||0),0);
+  const ultima=(pedidos.map(p=>p.data||"").concat(historico.map(h=>h.ultimaData||"")).filter(Boolean).sort().pop())||"";
+  const nome360=cli ? (cli.fantasia||cli.razao) : ((pedidos[0]&&pedidos[0].razao)||(titulos[0]&&titulos[0].razao)||"Cliente");
+  const k360=(l,v,cls="",sub="")=>`<div class="kpi stat ${cls}"><small>${l}</small><b>${v}</b>${sub?`<span class="ksub">${sub}</span>`:""}</div>`;
+  const campo360=(l,v)=>v?`<div class="fld s3"><label class="fl">${l}</label><div>${v}</div></div>`:"";
+  let h=`<div class="card" style="margin-bottom:14px"><h2>${esc(nome360)}</h2><p class="sub">${esc(cli?cli.razao:"")}${cli&&cli.cnpj?` · ${esc(fmtCnpj(cli.cnpj))}`:""}${cli&&cli.cidade?` · ${esc(cli.cidade)}${cli.estado?"/"+esc(cli.estado):""}`:""}${cli&&cli.empresa?` · Omie: ${esc(cli.empresa)}`:""} ${cli&&cli.inativo==="S"?pill("INATIVO","bad"):""} ${cli&&cli.bloqueiaFat==="S"?pill("FATURAMENTO BLOQUEADO","bad"):""}</p>
+   <div class="kpis">` +
+    k360("Comprado (lançado)", money(comprado), "", pedidos.length? pedidos.length+" pedido(s) aqui" : "sem pedidos lançados") +
+    k360("Em aberto (títulos)", money(emAberto), emAberto?"alert":"good", titAbertos.length+" título(s) do Omie") +
+    k360("Vencido", money(vencido), vencido?"alert":"good", "precisa cobrar") +
+    k360("A vencer", money(emAberto-vencido), "", "títulos em aberto no prazo") +
+    k360("Última compra", dbr(ultima), "", "pedidos + histórico") +
+    k360("Limite de crédito", cli&&cli.limite? money(cli.limite) : "—", "", cli&&cli.limite?"cadastro Omie":"sem limite cadastrado") +
+   `</div>
+   <div class="formgrid" style="margin-bottom:0">` +
+    campo360("Contato", cli?esc(cli.contato||"—"):"") +
+    campo360("Telefone", cli?esc([cli.tel1,cli.tel2].filter(Boolean).join(" · ")||"—"):"") +
+    campo360("E-mail", cli&&cli.email?`<a href="mailto:${esc(cli.email)}">${esc(cli.email)}</a>`:(cli?"—":"")) +
+    campo360("Endereço", cli?esc([cli.endereco,cli.bairro,cli.cidade,cli.estado,cli.cep].filter(Boolean).join(" · ")||"—"):"") +
+    campo360("Inscrição estadual", cli?esc(cli.ie||"—"):"") +
+    campo360("Vendedor padrão (Omie)", cli?esc(cli.vendPadrao?("cod. "+cli.vendPadrao):"—"):"") +
+   `</div></div>`;
+  const pedOrd=[...pedidos].sort((a,b)=>String(b.data||"").localeCompare(String(a.data||"")));
+  h+=`<div class="card"><h2>Pedidos do cliente</h2><p class="sub">Sincronizados do Omie e lançamentos locais. Entrega = baixa do perfil Embalagens.</p>
+   <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Produto</th><th class="num">Qtd. vend.</th><th class="num">Qtd. entr.</th><th class="num">Valor</th><th>Etapa</th><th>Entrega</th><th>Vendedor</th></tr></thead><tbody>` +
+   pedOrd.map(p=>{ const [st,cls]=pedidoStatus(p); return `<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">NF ${esc(p.nf||"—")}${p.empresa?` · ${esc(p.empresa)}`:""}</small></td><td>${dbr(p.data)}</td><td>${esc(p.produto)}</td><td class="num">${num(p.qtdVend,0)}</td><td class="num">${num(p.qtdEntr,0)}</td><td class="num">${money(pedidoTotal(p))}</td><td>${etapaPill(etapaDe(p))}</td><td>${pill(st,cls)}</td><td>${esc(p.vendedor||"—")}</td></tr>`; }).join("") +
+   `</tbody></table><div class="empty" id="empty360Ped" ${pedOrd.length?"hidden":""}>Nenhum pedido sincronizado/lançado para este cliente.</div></div></div>`;
+  const titOrd=[...titulos].sort((a,b)=>String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
+  h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança.</p>
+   <div class="tblwrap"><table><thead><tr><th>Documento</th><th>NF</th><th>Pedido</th><th>Emissão</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>` +
+   titOrd.map(tt=>{ const sit=tituloSituacao(tt); return `<tr><td><b>${esc(tt.tituloNum||"—")}</b>${tt.parcela?`<br><small class="mut">parcela ${esc(tt.parcela)}</small>`:""}</td><td>${esc(tt.nf||"—")}</td><td>${esc(tt.pedido||"—")}</td><td>${dbr(tt.emissao)}</td><td>${dbr(tt.vencimento)}</td><td class="num">${money(tt.valor)}</td><td>${pill(sit.rot,sit.cls)}</td></tr>`; }).join("") +
+   `</tbody></table><div class="empty" id="empty360Tit" ${titOrd.length?"hidden":""}>Nenhum título em aberto sincronizado para este cliente.</div></div></div>`;
+  if(historico.length){
+    h+=`<div class="card"><h2>Histórico por produto (base importada)</h2><p class="sub">Última compra registrada por produto na base histórica.</p>
+     <div class="tblwrap"><table><thead><tr><th>Produto</th><th>Última compra</th><th class="num">Último preço</th><th class="num">Qtd. total</th></tr></thead><tbody>` +
+     historico.slice(0,30).map(m=>`<tr><td>${esc(m.produto)}</td><td>${dbr(m.ultimaData)}</td><td class="num">${m.ultimoPreco===null||m.ultimoPreco===undefined?"—":num(m.ultimoPreco)}</td><td class="num">${num(m.qtd,0)}</td></tr>`).join("") +
+     `</tbody></table></div></div>`;
+  }
+  box.innerHTML=h;
+}
+window.consultarCliente360 = function(){
+  popularEmpresasConsulta();
+  const termo=($("qConsulta")?$("qConsulta").value:"").trim();
+  renderConsulta360(resolverCliente360(termo));
+};
+window.selecionarCliente360 = function(cod){
+  const c=(S.clientesOmie||[]).find(x=>String(x.codigo)===String(cod));
+  if($("qConsulta")) $("qConsulta").value = c ? (c.cnpj||c.razao||"") : "";
+  window.consultarCliente360();
+};
+window.buscarClienteOmieAgora = async function(){
+  const termo=(($("qConsulta")&&$("qConsulta").value)||"").trim();
+  if(!termo){ msg("Digite CNPJ, razão social, pedido ou NF primeiro.", false); return; }
+  const {cfg}=empresaCfgConsulta();
+  if(!cfg||!cfg.appKey||!cfg.appSecret){ msg("Omie não configurado para esta empresa — preencha App Key/Secret em Configurações (com o Endpoint do proxy).", false); return; }
+  const dig=soDigC(termo);
+  try{
+    msg("Buscando “" + termo + "” no Omie (" + (cfg.nome||"empresa") + ")…", true);
+    await carregarEtapasOmie(cfg);
+    if(dig.length>=11){
+      let arr=[];
+      try{ const j=await omiePost(cfg,"geral/clientes/","ListarClientes",[{pagina:1,registros_por_pagina:20,clientesFiltro:{cnpj_cpf:dig}}]); arr=j.clientes_cadastro||[]; }catch(e){}
+      if(!arr.length){ try{ const cj=await omiePost(cfg,"geral/clientes/","ConsultarCliente",[{cnpj_cpf:dig}]); if(cj&&(cj.razao_social||cj.cnpj_cpf||cj.codigo_cliente_omie)) arr=[cj]; }catch(e){} }
+      arr.forEach(c=>upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)));
+      try{
+        const ts=await omieListarTudo(cfg,"financas/contareceber/","ListarContasReceber",
+          p=>({pagina:p,registros_por_pagina:100,filtrar_por_cpf_cnpj:dig,filtrar_apenas_titulos_em_aberto:"S",exibir_obs:"S",ordenar_por:"DATA_VENCIMENTO"}),
+          j=>j.conta_receber_cadastro||[], 10);
+        ts.forEach(t=>upsertTituloOmie(tituloNormDeOmie(t,cfg.nome)));
+      }catch(e){}
+    } else if(/^\d+$/.test(termo)){
+      const j=await omiePost(cfg,"produtos/pedido/","ConsultarPedido",[{codigo_pedido:parseInt(termo)}]);
+      await carregarEtapasOmie(cfg);
+      const vendMap=await carregarVendedoresOmie(cfg);
+      pedidoRowsFromOmie(j,cfg.nome,vendMap).forEach(r=>{ if(r.numPedido&&r.produto) upsertPedidoSync(r); });
+      const codCli=j.cabecalho&&j.cabecalho.codigo_cliente;
+      if(codCli){ try{ const cj=await omiePost(cfg,"geral/clientes/","ConsultarCliente",[{codigo_cliente_omie:codCli}]); if(cj&&cj.razao_social) upsertClienteOmie(clienteNormDeOmie(cj,cfg.nome)); }catch(e){} }
+    } else {
+      let arr=[];
+      try{ const j=await omiePost(cfg,"geral/clientes/","ListarClientes",[{pagina:1,registros_por_pagina:20,clientesFiltro:{razao_social:termo}}]); arr=j.clientes_cadastro||[]; }catch(e){}
+      if(!arr.length){
+        const todas=await omieListarTudo(cfg,"geral/clientes/","ListarClientes",p=>({pagina:p,registros_por_pagina:100}),j=>j.clientes_cadastro||[],5);
+        todas.forEach(c=>upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)));
+        arr=todas.filter(c=>(c.razao_social||"").toUpperCase().includes(termo.toUpperCase())||(c.nome_fantasia||"").toUpperCase().includes(termo.toUpperCase()));
+      } else {
+        arr.forEach(c=>upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)));
+      }
+    }
+    save();
+    window.consultarCliente360();
+    msg("Busca no Omie concluída para “" + termo + "”.", true);
+  }catch(e){
+    msg("Não consegui buscar no Omie: " + e.message, false);
+  }
+};
+function renderConsulta(){
+  popularEmpresasConsulta();
+  const de=$("cDe"), ate=$("cAte");
+  if(de && !de.dataset.init){
+    de.dataset.init="1";
+    const hj=new Date(), ant=new Date(hj.getTime()-90*864e5);
+    de.value=ant.toISOString().slice(0,10);
+    if(ate) ate.value=hj.toISOString().slice(0,10);
+  }
+  const info=$("cSyncInfo");
+  if(info){
+    const f=k=>S.omieSync&&S.omieSync[k]?new Date(S.omieSync[k]).toLocaleString("pt-BR"):"—";
+    info.textContent=`Última sincronização — clientes: ${f("clientes")} · pedidos: ${f("pedidos")} · títulos: ${f("titulos")} · ${ (S.clientesOmie||[]).length } clientes, ${ (S.titulosOmie||[]).length } títulos em aberto guardados.`;
+  }
+  const termo=(($("qConsulta")&&$("qConsulta").value)||"").trim();
+  if(termo) window.consultarCliente360(); else renderConsulta360(resolverCliente360(""));
+}
+
 function renderFechamento(){
   if(!Array.isArray(S.fechamento) || S.fechamento.length!==PASSOS.length) S.fechamento = new Array(PASSOS.length).fill(false);
   $("checkList").innerHTML = PASSOS.map((p,i) =>
@@ -2448,7 +2838,7 @@ window.setPasso = function(i, v){ S.fechamento[i]=v; save(); renderFechamento();
 function render(){
   const alvo = podeModulo(view) ? view : "dashboard";
   ({dashboard:renderDashboard, produtos:renderProdutos, precificacao:renderPrecificacao, materia:renderMp,
-    compras:renderCompras, custos:renderCustos, producao:renderProducao, estoque:renderEstoque, resumo:renderResumo, vendas:renderVendas,
+    compras:renderCompras, custos:renderCustos, producao:renderProducao, estoque:renderEstoque, resumo:renderResumo, vendas:renderVendas, consultar:renderConsulta,
     clientes:renderClientes, avarias:renderAvarias, inventario:renderInventario, cadastros:renderCadastros, lancar:renderLancar, sugestao:renderSugestao, config:renderConfig, fechamento:renderFechamento}[alvo] || renderDashboard)();
   if(view==="dashboard") renderNav();
 }
