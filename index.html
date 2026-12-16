@@ -139,6 +139,9 @@ a{color:#c21524}
 .pill-off .dot{width:6px;height:6px;border-radius:50%;background:#22c55e}
 .burger{display:none;width:34px;height:34px;align-items:center;justify-content:center;border:1px solid #e2e8f0;background:#fff;border-radius:8px;cursor:pointer;color:#0f172a;padding:0}
 .burger svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.login-gate{position:fixed;inset:0;z-index:200;background:#f5f7fb;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-gate.off{display:none}
+.login-card{width:100%;max-width:380px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 30px 60px -40px rgba(2,6,23,.5);padding:26px 26px 22px;display:grid;gap:12px}
 .menu-fundo{display:none}
 .content{max-width:1560px;padding:22px 22px 56px}
 .card{border-color:#e2e8f0;border-radius:12px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 26px -20px rgba(15,23,42,.45)}
@@ -207,6 +210,19 @@ select.auto{background:#f1f5f9!important;color:#64748b}
 </head>
 <body>
 <div class="menu-fundo" id="menuFundo"></div>
+<div class="login-gate" id="loginGate">
+ <form class="login-card" id="formLogin">
+  <div>
+   <div style="font-weight:800;font-size:19px;letter-spacing:-.02em">OX EMBALAGENS</div>
+   <p class="mut" style="margin:4px 0 0;font-size:12px">Acesso ao sistema de controle — custo, produção, estoque e vendas.</p>
+  </div>
+  <div><label class="fl" for="lgLogin">Login</label><input type="text" id="lgLogin" required autocomplete="username" placeholder="ADMINISTRADOR ou EMBALAGENS"></div>
+  <div><label class="fl" for="lgSenha">Senha</label><input type="password" id="lgSenha" required autocomplete="current-password"></div>
+  <div class="msg err" id="lgErro" style="margin-bottom:0"></div>
+  <button class="btn" type="submit" style="width:100%">Entrar</button>
+  <p class="mut mini" style="text-align:center;margin:0">Acesso restrito · sessão somente nesta aba/janela</p>
+ </form>
+</div>
 <div class="layout">
  <aside class="side">
   <div class="brand">
@@ -224,6 +240,7 @@ select.auto{background:#f1f5f9!important;color:#64748b}
    <button type="button" id="btnImport">Importar backup…</button>
    <input type="file" id="fileImport" accept="application/json" hidden>
    <button type="button" id="btnReset" class="danger">Redefinir para os dados importados</button>
+   <button type="button" id="btnSair">Sair</button>
   </div>
  </aside>
  <div class="main">
@@ -725,6 +742,7 @@ function renderNav(){
   NAV.forEach(([g, itens])=>{
     h += `<h4>${esc(g)}</h4>`;
     itens.forEach(([k,label])=>{
+      if(k==="config" && perfilAtual()!=="ADMINISTRADOR") return;
       const n = badges[k] || 0;
       const badge = n ? `<span class="badge">${n}</span>` : "";
       h += `<a href="#${k}" data-v="${k}" class="${view===k?"on":""}" ${view===k?'aria-current="page"':""}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||""}</svg><span class="rot">${esc(label)}</span>${badge}</a>`;
@@ -737,6 +755,11 @@ function router(){
   const v = (location.hash||"#dashboard").slice(1);
   view = TITLES[v] ? v : "dashboard";
   if(anterior==="produtos" && view!=="produtos") simPreforma = {}; /* saiu de Produtos: volta à preforma padrão */
+  if(view==="config" && perfilAtual()!=="ADMINISTRADOR"){
+    view = "dashboard";
+    history.replaceState(null, "", "#dashboard");
+    setTimeout(()=>msg("Configurações (chaves do Omie) é restrita ao perfil ADMINISTRADOR.", false), 50);
+  }
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="view-"+view));
   $("pageTitle").textContent = TITLES[view];
   document.title = TITLES[view] + " — OX Embalagens";
@@ -818,6 +841,7 @@ function renderDashboard(){
     ];
     let mgH = "", grupoAtual = "";
     mods.forEach(([g,v,t,d,m])=>{
+      if(v==="config" && perfilAtual()!=="ADMINISTRADOR") return;
       if(g!==grupoAtual){ mgH += `<div class="modgroup">${esc(g)}</div>`; grupoAtual = g; }
       mgH += `<a class="modcard" href="#${v}"><b>${t}</b><small>${d}</small><span>${esc(m)}</span></a>`;
     });
@@ -1731,6 +1755,43 @@ $("btnPrint").addEventListener("click", ()=>{
   setTimeout(()=>document.querySelectorAll(".view").forEach(s=>s.classList.remove("printme")), 500);
 });
 
+/* login (hash PBKDF2; senha nunca fica em texto no codigo) */
+const USERS = [
+  {login:"administrador", perfil:"ADMINISTRADOR", salt:"965ed671da47a30ee2b897ea01af3333", iter:100000, hash:"eb5b7c43a211255676f423b06577b374495645fa201700e3d77e07e411d7e85b"},
+  {login:"embalagens", perfil:"EMBALAGENS", salt:"ee28471f259a42f6577d2e02f83d6782", iter:100000, hash:"70e8d57a0652af8e0b6104c32d28056159dfcdad9d4583c40b02555df387e676"},
+];
+function sessao(){ try{ return JSON.parse(sessionStorage.getItem("ox_sessao")||"null"); }catch(e){ return null; } }
+function perfilAtual(){ const s = sessao(); return s ? s.perfil : null; }
+async function hashPw(pw, saltHex, iter){
+  const enc = new TextEncoder();
+  const salt = new Uint8Array(saltHex.length/2);
+  for(let i=0;i<salt.length;i++) salt[i] = parseInt(saltHex.substr(i*2,2), 16);
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt, iterations:iter}, key, 256);
+  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+$("formLogin").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const loginTxt = $("lgLogin").value.trim().toLowerCase();
+  const senha = $("lgSenha").value;
+  const user = USERS.find(u=>u.login===loginTxt);
+  const erro = $("lgErro");
+  erro.style.display = "none"; erro.textContent = "";
+  if(!user){ erro.textContent = "Login ou senha inválidos."; erro.style.display = "block"; return; }
+  const h = await hashPw(senha, user.salt, user.iter);
+  if(h !== user.hash){ erro.textContent = "Login ou senha inválidos."; erro.style.display = "block"; return; }
+  sessionStorage.setItem("ox_sessao", JSON.stringify({login:user.login, perfil:user.perfil, ts:Date.now()}));
+  $("loginGate").classList.add("off");
+  router();
+  msg("Bem-vindo, " + user.perfil + ".", true);
+});
+$("btnSair").addEventListener("click", ()=>{
+  sessionStorage.removeItem("ox_sessao");
+  location.hash = "#dashboard";
+  $("loginGate").classList.remove("off");
+  $("lgSenha").value = "";
+});
+
 /* menu mobile (offcanvas, como na Logistica) */
 const _bg = $("burger"); if(_bg) _bg.addEventListener("click", ()=>document.body.classList.toggle("menu-aberto"));
 const _mf = $("menuFundo"); if(_mf) _mf.addEventListener("click", ()=>document.body.classList.remove("menu-aberto"));
@@ -1798,6 +1859,7 @@ $("btnReset").addEventListener("click", ()=>{
 $("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Os dados ficam só neste navegador (localStorage) — use Exportar backup regularmente.";
 if(!$("cData").value) $("cData").value = new Date().toISOString().slice(0,10);
 if($("dData") && !$("dData").value) $("dData").value = new Date().toISOString().slice(0,10);
+if(sessao()) $("loginGate").classList.add("off");
 applyLogo();
 router();
 </script>
