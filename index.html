@@ -822,6 +822,66 @@ p{text-wrap:pretty}
       <div class="fld s2"><label class="fl" for="smtpTls">Criptografia (TLS/SSL)</label><select id="smtpTls" onchange="cfgSmtpSet('tls',this.value)"><option value="true">SIM</option><option value="false">NÃO</option></select></div>
      </div>
     </div>
+    <div class="card"><h2>Proxy Omie (Cloudflare Worker) — corrige o “Failed to fetch”</h2>
+     <p class="sub">Medido na Omie: a resposta traz <b>Access-Control-Allow-Origin: null</b> para origem https — ou seja, o navegador **bloqueia** a chamada direta do site (é o “Failed to fetch” do Testar conexão). A saída é um proxy minúsculo na **sua** Cloudflare que repassa a chamada e devolve o cabeçalho CORS certo. Ele não guarda nada: só repassa o corpo (com App Key/Secret) entre este navegador e a Omie. O código abaixo já foi testado ponta a ponta (preflight, repasse e erro de chave inválida em JSON).</p>
+     <ol style="margin:0 0 12px;padding-left:20px;font-size:13px;line-height:1.7">
+      <li>Na Cloudflare (conta souox.com): <b>Workers &amp; Pages → Create → Worker</b>, nome <b>ox-omie-proxy</b>.</li>
+      <li>Clique em <b>Edit code</b>, apague o conteúdo, cole o código abaixo e clique em <b>Deploy</b>.</li>
+      <li>Anote a URL do Worker (ex.: <b>https://ox-omie-proxy.seusubdominio.workers.dev/</b>).</li>
+      <li>Nas empresas abaixo, troque o <b>Endpoint base</b> pela URL do Worker (mantendo a barra no fim) e clique em <b>Testar conexão</b>.</li>
+     </ol>
+     <pre id="cfgProxyCode" style="background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;font-size:11px;line-height:1.5;overflow:auto;max-height:300px;margin:0 0 10px">// Proxy Omie para o sistema OX Embalagens (Cloudflare Worker)
+const ORIGIN = "https://embalagens.souox.com";
+const BASE = "https://app.omie.com.br/api/v1/";
+export default {
+  async fetch(req) {
+    const url = new URL(req.url);
+    const cors = {
+      "Access-Control-Allow-Origin": ORIGIN,
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Vary": "Origin"
+    };
+    if (req.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+    if (url.pathname === "/" || url.pathname === "/health") {
+      return Response.json({ ok: true, servico: "ox-omie-proxy" }, { headers: cors });
+    }
+    if (req.method !== "POST") {
+      return Response.json({ error: "metodo nao suportado" }, { status: 405, headers: cors });
+    }
+    const caminho = url.pathname.replace(/^\/+/, "");
+    if (!/^[a-zA-Z0-9\/._-]+$/.test(caminho) || caminho.includes("..")) {
+      return Response.json({ error: "caminho invalido" }, { status: 400, headers: cors });
+    }
+    const body = await req.text();
+    let resp;
+    try {
+      resp = await fetch(BASE + caminho, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: body
+      });
+    } catch (e) {
+      return Response.json(
+        { error: "proxy: falha ao chamar Omie: " + e.message },
+        { status: 502, headers: cors }
+      );
+    }
+    const txt = await resp.text();
+    return new Response(txt, {
+      status: resp.status,
+      headers: {
+        ...cors,
+        "Content-Type": resp.headers.get("Content-Type") || "application/json"
+      }
+    });
+  }
+};</pre>
+     <button class="btn" type="button" onclick="copiarProxy()">Copiar código do proxy</button>
+     <p class="sub" style="margin-top:10px">Mesmo código salvo no arquivo <b>C:\txt\ox-omie-proxy.js</b> desta máquina. Token desta automação não tem escopo de Workers (`workers-scripts.write`), por isso a criação é manual no painel — 2 minutos, uma vez só, e vale para as três empresas.</p>
+    </div>
     <div class="card"><h2>Configurações — Integração Omie por empresa</h2>
      <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, o Lançar pedido libera os campos para preencher na mão.</p>
      <div class="toolbar"><div><label class="fl" for="cfgAtivaSel">Empresa padrão na busca do pedido</label><select id="cfgAtivaSel" onchange="cfgSetAtiva(this.value)"></select></div>
@@ -1823,11 +1883,18 @@ if($("btnPrintSug")) $("btnPrintSug").addEventListener("click", ()=>{
 
 function omieBase(cfg){ return String(cfg.endpoint || "https://app.omie.com.br/api/v1/").replace(/\/?$/, "/"); }
 async function omiePost(cfg, caminho, call, param){
-  const resp = await fetch(omieBase(cfg) + caminho, {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({call, app_key:cfg.appKey, app_secret:cfg.appSecret, param})});
+  let resp;
+  try{
+    resp = await fetch(omieBase(cfg) + caminho, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({call, app_key:cfg.appKey, app_secret:cfg.appSecret, param})});
+  }catch(e){
+    throw new Error("bloqueio CORS/rede: o navegador não deixa chamar a Omie direto (a Omie responde Access-Control-Allow-Origin: null para origem https). Aponte o Endpoint base para o proxy do Cloudflare — card “Proxy Omie” logo abaixo.");
+  }
   const j = await resp.json().catch(()=>null);
-  if(!resp.ok) throw new Error("HTTP " + resp.status);
+  if(j && j.faultstring) throw new Error(j.faultstring);
   if(j && j.error_description) throw new Error(j.error_description);
+  if(j && j.message && !resp.ok) throw new Error(j.message);
+  if(!resp.ok) throw new Error("HTTP " + resp.status);
   return j;
 }
 window.testarOmie = async function(i){
@@ -1842,7 +1909,16 @@ window.testarOmie = async function(i){
     msg("Conexão Omie OK para " + (cfg.nome||"empresa") + ".", true);
   }catch(e){
     setSt("Falhou: " + e.message, "#be123c");
-    msg("Falha na conexão Omie (" + (cfg.nome||"empresa") + "): " + e.message + " — se for bloqueio do navegador (CORS), use um proxy no endpoint.", false);
+    msg("Falha na conexão Omie (" + (cfg.nome||"empresa") + "): " + e.message, false);
+  }
+};
+window.copiarProxy = async function(){
+  const pre = $("cfgProxyCode"); if(!pre) return;
+  try{ await navigator.clipboard.writeText(pre.textContent); msg("Código do proxy copiado — cole no Worker da Cloudflare e clique em Deploy.", true); }
+  catch(e){
+    const r = document.createRange(); r.selectNodeContents(pre);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    msg("Código selecionado — copie com Ctrl+C.", false);
   }
 };
 window.cfgSet = function(i, campo, val){
