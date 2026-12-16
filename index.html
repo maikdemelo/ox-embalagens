@@ -2297,7 +2297,7 @@ if($("btnPrintSug")) $("btnPrintSug").addEventListener("click", ()=>{
 
 function omieBase(cfg){ return String(cfg.endpoint || "https://app.omie.com.br/api/v1/").replace(/\/?$/, "/"); }
 async function omiePost(cfg, caminho, call, param){
-  const esperasPadrao = [8000, 20000, 40000, 60000, 60000];
+  const esperasPadrao = [8000, 20000, 40000, 60000, 90000, 90000, 90000];
   for(let tent = 0; tent <= esperasPadrao.length; tent++){
     let resp;
     try{
@@ -3065,7 +3065,7 @@ async function omieListarTudo(cfg, caminho, call, montarParam, extrair, maxPag){
     totalPag=j.total_de_paginas||pagina;
     msg("Buscando no Omie… página " + pagina + "/" + totalPag, true);
     const infPag = $("cfgSyncInfo2"); if(infPag) infPag.textContent = "Buscando no Omie (" + (cfg.nome||"empresa") + ")… página " + pagina + "/" + totalPag;
-    if(pagina < totalPag && pagina <= maxPag) await new Promise(r=>setTimeout(r, 600));
+    if(pagina < totalPag && pagina <= maxPag) await new Promise(r=>setTimeout(r, 1200));
     pagina++;
   }
   out.truncado = pagina<=totalPag;
@@ -3180,6 +3180,9 @@ async function syncPedidosOmie(cfg){
   const vendMap=await carregarVendedoresOmie(cfg);
   let de=($("cfgSyncDe")&&$("cfgSyncDe").value)||($("cDe")?$("cDe").value:""), ate=($("cfgSyncAte")&&$("cfgSyncAte").value)||($("cAte")?$("cAte").value:"");
   if(!de||!ate){ const pad=periodoSyncPadrao(); ate=ate||pad.ate; de=de||pad.de; }
+  msg("Sincronizando pedidos (" + (cfg.nome||"empresa") + ") — pausa breve antes da lista…", true);
+  const infCool=$("cfgSyncInfo2"); if(infCool) infCool.textContent="Pausa breve antes de buscar os pedidos ("+(cfg.nome||"empresa")+")…";
+  await new Promise(r=>setTimeout(r, 20000));
   const itens=await omieListarTudo(cfg,"produtos/pedido/","ListarPedidos",
     p=>{ const o={pagina:p,registros_por_pagina:100,apenas_importado_api:"N",ordem_descrescente:"S"}; if(de) o.filtrar_por_data_de=isoParaBr(de); if(ate) o.filtrar_por_data_ate=isoParaBr(ate); return o; },
     j=>j.pedido_venda_produto||j.pedidos||[], 50);
@@ -3233,7 +3236,7 @@ window.sincronizarOmie = async function(qual, empIdx){
   window.__syncOmieRodando = true;
   const partes=[], falhas=[];
   let truncou=false, okAlguma=false;
-  const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; try{ if(S.omieSyncErros) delete S.omieSyncErros[cfg.nome||"empresa"]; }catch(_){} return r; }catch(e){ falhas.push(nome + ": " + e.message); try{ if(!S.omieSyncErros || typeof S.omieSyncErros!=="object") S.omieSyncErros = {}; S.omieSyncErros[cfg.nome||"empresa"] = {etapa:nome, erro:String((e&&e.message)||e), quando:new Date().toISOString()}; save(); }catch(_){} return null; } };
+  const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; try{ const er0 = S.omieSyncErros && S.omieSyncErros[cfg.nome||"empresa"]; if(er0 && er0.etapa===nome) delete S.omieSyncErros[cfg.nome||"empresa"]; }catch(_){} return r; }catch(e){ falhas.push(nome + ": " + e.message); try{ if(!S.omieSyncErros || typeof S.omieSyncErros!=="object") S.omieSyncErros = {}; S.omieSyncErros[cfg.nome||"empresa"] = {etapa:nome, erro:String((e&&e.message)||e), quando:new Date().toISOString()}; save(); }catch(_){} return null; } };
   if(qual==="clientes"||qual==="tudo"){ const r=await etapa("clientes", ()=>syncClientesOmie(cfg)); if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes"); if(r.truncado) truncou=true; } }
   if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg)); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if(r.truncado) truncou=true; } }
   if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; } }
