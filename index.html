@@ -1040,10 +1040,11 @@ const USUARIOS_PADRAO = [
   {login:"vendedora", nome:"Vendedora", perfil:"VENDEDORA", email:"", salt:"ff590a93f1cb08904bb378b312c9462b", iter:100000, hash:"de3cf462be8a48f2c02d18cb15bc52ac75c56109d39281bb5f1e7d5580b03f1c", ativo:true},
 ];
 const COBRANCA_PADRAO = {
+  versao:2,
   emailDe:"",
-  assunto:"Cobrança OX Embalagens — {qtd} título(s) em aberto ({total})",
-  whatsapp:"Olá, {cliente}! Aqui é o financeiro da OX Embalagens. Consta em aberto {qtd} título(s), total de {total}: {documentos}. Podemos combinar a regularização? Se já pagou, envie o comprovante por aqui.",
-  email:"Prezado(a) {cliente},\n\nIdentificamos {qtd} título(s) em aberto no valor total de {total}:\n{documentos}\n\nSolicitamos a regularização. Caso o pagamento já tenha sido realizado, por favor desconsidere esta mensagem e envie o comprovante.\n\nAtenciosamente,\nFinanceiro OX Embalagens"
+  assunto:"Cobrança Grupo OX · OX Embalagens — {qtd} título(s) em aberto ({total})",
+  whatsapp:"Olá, {cliente}! Aqui é o financeiro do Grupo OX (OX Embalagens). Constam {qtd} título(s) em aberto, total de {total}:\n{documentos}\nPodemos combinar a regularização? Se já pagou, envie o comprovante por aqui. Para boleto, segunda via ou negociação, é só responder.",
+  email:"Prezado(a) {cliente},\n\nPassando para lembrar dos títulos em aberto no valor total de {total} ({qtd} título(s)):\n\n{documentos}\n\nSe o pagamento já foi realizado, por favor desconsidere esta mensagem e nos envie o comprovante.\nCaso precise de boleto, segunda via ou queira negociar, responda este e-mail ou fale com a gente pelo WhatsApp.\n\nAtenciosamente,\n\nGrupo OX · OX Embalagens\nFinanceiro\nwww.souox.com · Instagram @ox.grupo\nContato: {remetente}"
 };
 function defaultState(){
   const mpPrecoBase = {}; SEED.mp.forEach(m => mpPrecoBase[m.chave] = m.precoBase);
@@ -1109,6 +1110,11 @@ if(!S.omieAuto || typeof S.omieAuto!=="object") S.omieAuto = {modo:"manual"};
 if(!S.vendedoresOmie || typeof S.vendedoresOmie!=="object") S.vendedoresOmie = {};
 if(typeof S.saneantesKw!=="string") S.saneantesKw = "";
 if(!Array.isArray(S.ajustesEstoque)) S.ajustesEstoque = [];
+if(!S.cobranca || typeof S.cobranca!=="object" || (+S.cobranca.versao||0) < (+COBRANCA_PADRAO.versao||0)){
+  const _cp = JSON.parse(JSON.stringify(COBRANCA_PADRAO));
+  _cp.emailDe = (S.cobranca && S.cobranca.emailDe) || "";
+  S.cobranca = _cp;
+}
 
 function save(){
   let payload = "";
@@ -1161,8 +1167,17 @@ function completarEstado(st){
   if(!st.omieAuto || typeof st.omieAuto!=="object") st.omieAuto = {modo:"manual"};
   if(!st.vendedoresOmie || typeof st.vendedoresOmie!=="object") st.vendedoresOmie = {};
   if(!st.omieSyncErros || typeof st.omieSyncErros!=="object") st.omieSyncErros = {};
-  if(!st.cobranca || typeof st.cobranca!=="object") st.cobranca = JSON.parse(JSON.stringify(COBRANCA_PADRAO));
-  else st.cobranca = Object.assign(JSON.parse(JSON.stringify(COBRANCA_PADRAO)), st.cobranca);
+  {
+    const cp = JSON.parse(JSON.stringify(COBRANCA_PADRAO));
+    const salvo = (st.cobranca && typeof st.cobranca==="object") ? st.cobranca : {};
+    if((+salvo.versao||0) < cp.versao){
+      /* migracao: modelos novos, preservando o e-mail de cobranca ja cadastrado */
+      cp.emailDe = salvo.emailDe || "";
+      st.cobranca = cp;
+    } else {
+      st.cobranca = Object.assign(cp, salvo);
+    }
+  }
   if(typeof st.saneantesKw!=="string") st.saneantesKw = "";
   if(!Array.isArray(st.ajustesEstoque)) st.ajustesEstoque = [];
   return st;
