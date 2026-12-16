@@ -3228,6 +3228,8 @@ window.sincronizarOmie = async function(qual, empIdx){
   if(empIdx!==undefined && empIdx!==null && empIdx!=="") cfg=(S.configOmie.empresas||[])[+empIdx];
   else cfg=empresaCfgConsulta().cfg;
   if(!cfg || !cfg.appKey || !cfg.appSecret){ msg("Omie não configurado para esta empresa — preencha App Key/Secret em Configurações (com o Endpoint do proxy).", false); return false; }
+  if(window.__syncOmieRodando){ msg("Já existe uma sincronização do Omie em andamento neste navegador — aguarde terminar (não clique de novo).", true); return false; }
+  window.__syncOmieRodando = true;
   const partes=[], falhas=[];
   let truncou=false, okAlguma=false;
   const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; return r; }catch(e){ falhas.push(nome + ": " + e.message); return null; } };
@@ -3241,6 +3243,7 @@ window.sincronizarOmie = async function(qual, empIdx){
   }else{
     msg("Sincronização concluída (" + (cfg.nome||"empresa") + ") — " + partes.join(" · ") + "." + (truncou ? " Atenção: lista grande ultrapassou o limite de páginas — refine o período para trazer o restante." : ""), true);
   }
+  window.__syncOmieRodando = false;
   return okAlguma;
 };
 window.sincronizarTodasEmpresas = async function(){
