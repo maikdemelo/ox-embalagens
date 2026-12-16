@@ -3113,7 +3113,7 @@ function pedidoRowsFromOmie(item, cfgNome, vendMap){
   const prazosPag=parcelasArr.map(x=>brParaIso(x.data_vencimento||"")).filter(Boolean).sort();
   const base={
     empresa:cfgNome, numPedido:String(cab.numero_pedido||cab.codigo_pedido||item.codigo_pedido||""),
-    prazoPag: prazosPag.length?prazoPag[prazosPag.length-1]:"", parcelas: parcelasArr.length||(+cab.qtde_parcelas||0),
+    prazoPag: prazosPag.length?prazosPag[prazosPag.length-1]:"", parcelas: parcelasArr.length||(+cab.qtde_parcelas||0),
     incluidoPor:(item.infoCadastro&&item.infoCadastro.uInc)||"",
     nf:String(nf||""), data:brParaIso((item.infoCadastro&&item.infoCadastro.dInc)||cab.data_previsao||""),
     dataAlt:brParaIso((item.infoCadastro&&item.infoCadastro.dAlt)||""),
