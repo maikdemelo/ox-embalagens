@@ -878,7 +878,7 @@ td,th{overflow-wrap:break-word}
      <div id="cfgEmpresas"></div>
     </div>
     <div class="card"><h2>Sincronização do Omie</h2>
-     <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a **Consulta de clientes (Cliente 360)** e o módulo Vendas. Pode ser manual por aqui ou **automática** em todas as empresas configuradas: ao abrir o sistema ou de hora em hora, conforme o intervalo. Automático só roda com o sistema aberto neste navegador — aba fechada, nada sincroniza em segundo plano.</p>
+     <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a **Consulta de clientes (Cliente 360)** e o módulo Vendas. Pode ser manual por aqui ou **automática** em todas as empresas configuradas: ao abrir o sistema ou de hora em hora, conforme o intervalo. O automático do navegador só roda com o sistema aberto; com o agendamento do servidor (Cloudflare cron) configurado, a sincronização roda mesmo com todos os navegadores fechados e grava no banco compartilhado.</p>
      <div class="toolbar" style="margin-bottom:4px">
       <div><label class="fl" for="cfgSyncEmpresa">Empresa</label><select id="cfgSyncEmpresa"></select></div>
       <div><label class="fl" for="cfgSyncDe">Pedidos de</label><input type="date" id="cfgSyncDe"></div>
