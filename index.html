@@ -686,11 +686,11 @@ p{text-wrap:pretty}
 
    <section class="view" id="view-vendas">
     <div class="card"><h2>Vendas — recebido, faturado, em rota e entregue</h2>
-     <p class="sub">Liga o pedido do Omie (etapa e financeiro lançados em <b>Resumo de vendas</b>) com a baixa de entrega feita pelo perfil Embalagens: o que a vendedora lançou e ainda não faturou aparece em <b>Recebido</b>; o que já saiu aparece em <b>Em Rota/Entregue</b> com o status da entrega. Histórico importado não tem etapa por pedido — as listas de clientes usam essa base.</p>
+     <p class="sub">Somente pedidos de **embalagens e saneantes** (escopo no filtro abaixo). **Faturado** soma as etapas Faturado/Em Rota/Entregue; **Recebido** é o que ainda não faturou. A entrega/data de retirada é a baixa registrada pelo perfil Embalagens em Resumo de vendas.</p>
      <div class="toolbar">
       <div><label class="fl" for="vMes">Mês</label><select id="vMes"><option value="">Todos</option></select></div>
       <div><label class="fl" for="vAno">Ano</label><select id="vAno"><option value="">Todos</option></select></div>
-      <div><label class="fl" for="vVend">Vendedor</label><select id="vVend"><option value="">Todos</option></select></div>
+      <div><label class="fl" for="vEscopo">Produtos</label><select id="vEscopo" onchange="renderVendas()"><option value="embsan">Embalagens + saneantes</option><option value="emb">Só embalagens</option><option value="san">Só saneantes</option><option value="todos">Todos os produtos</option></select></div>
       <div class="grow"><label class="fl" for="qVendas">Buscar pedido, cliente ou produto</label><input class="search" id="qVendas" type="text"></div>
       <a class="btn ghost" id="vMailto" href="#" onclick="return enviarResumoMailto(event)">Enviar resumo por e-mail</a>
      </div>
@@ -698,22 +698,17 @@ p{text-wrap:pretty}
      <div class="tblwrap" style="margin-bottom:6px"><table><thead><tr><th>Etapa</th><th class="num">Pedidos</th><th class="num">Valor vendido</th><th class="num">Valor entregue</th></tr></thead><tbody id="tbVendasEtapas"></tbody></table></div>
      <p class="sub" id="vEtapasNota" style="margin-top:6px"></p>
     </div>
-    <div class="card"><h2>Pedidos no período</h2><p class="sub">Status da entrega é o que o perfil Embalagens baixou em Resumo de vendas (Registrar entrega).</p>
-     <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="num">Valor</th><th>Vendedor</th><th>Etapa</th><th>Entrega</th><th>Recebido por</th><th>Financeiro</th></tr></thead><tbody id="tbVendas"></tbody></table><div class="empty" id="emptyVendas" hidden>Nenhum pedido neste filtro.</div></div>
+    <div class="card"><h2>Pedidos no período</h2><p class="sub">Mesmo relatório de pedidos da Consulta de clientes, com o período e o escopo acima.</p>
+     <div class="tblwrap"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>NF</th><th>Data</th><th>Razão social ou fantasia</th><th>Cidade</th><th>Estado</th><th>Descrição do produto</th><th class="num">Qtd</th><th class="num">Valor unitário</th><th class="num">Desconto</th><th class="num">Valor total</th><th>Prazo de pagamento</th><th>Etapa do pedido</th><th>Entrega</th></tr></thead><tbody id="tbVendas"></tbody></table><div class="empty" id="emptyVendas" hidden>Nenhum pedido neste filtro.</div></div>
+    </div>
+    <div class="card"><h2>Oportunidades — recebeu, ainda não faturou</h2><p class="sub">Pedidos em <b>RECEBIDO</b> no período: ligar para o cliente e empurrar o faturamento.</p>
+     <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Cliente</th><th>Vendedor</th><th class="num">Valor</th></tr></thead><tbody id="tbVendasOport"></tbody></table><div class="empty" id="emptyVendasOport" hidden>Nada aguardando faturamento neste filtro.</div></div>
     </div>
     <div class="grid2">
-     <div class="card"><h2>Quem mais vendeu</h2><p class="sub">Ranking por vendedor no período (campo Vendedor do lançamento).</p>
-      <div class="tblwrap"><table><thead><tr><th>Vendedor</th><th class="num">Pedidos</th><th class="num">Vendido</th><th class="num">Entregue</th></tr></thead><tbody id="tbVendasRank"></tbody></table><div class="empty" id="emptyVendasRank" hidden>Sem vendas com vendedor informado neste filtro.</div></div>
+     <div class="card"><h2>Clientes sem compra no mês</h2><p class="sub">Compraram nos **últimos 6 meses** contados do mês selecionado e **não compraram neste mês** — lista de retomada.</p>
+      <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th>CNPJ</th><th>Última compra</th><th class="num">Pedidos (6m)</th></tr></thead><tbody id="tbVendasSemCompra"></tbody></table><div class="empty" id="emptyVendasSemCompra" hidden>Nenhum cliente nessa regra (comprou nos últimos 6 meses e parou neste mês).</div></div>
      </div>
-     <div class="card"><h2>Oportunidades — recebeu, ainda não faturou</h2><p class="sub">Pedidos em <b>RECEBIDO</b> no período: ligar para o cliente e empurrar o faturamento.</p>
-      <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Cliente</th><th>Vendedor</th><th class="num">Valor</th></tr></thead><tbody id="tbVendasOport"></tbody></table><div class="empty" id="emptyVendasOport" hidden>Nada aguardando faturamento neste filtro.</div></div>
-     </div>
-    </div>
-    <div class="grid2">
-     <div class="card"><h2>Clientes sem compra no período</h2><p class="sub">Da base importada (Cliente × produto): última compra antes do período e nenhum pedido lançado nele. Lista de retomada/oportunidade.</p>
-      <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th>CNPJ</th><th>Última compra</th><th class="num">Qtd. histórica</th></tr></thead><tbody id="tbVendasSemCompra"></tbody></table><div class="empty" id="emptyVendasSemCompra" hidden>Todos os clientes da base compraram no período (ou lance pedidos para apurar).</div></div>
-     </div>
-     <div class="card"><h2>Em aberto / inadimplentes</h2><p class="sub">Financeiro <b>EM ABERTO</b> ou <b>VENCIDO</b> nos pedidos lançados (todos os períodos). É o “quem está devendo e quanto” com o que está lançado aqui — o contas a receber completo continua no Omie.</p>
+     <div class="card"><h2>Em aberto / inadimplentes — maiores valores</h2><p class="sub">Títulos em aberto do Omie (com o financeiro lançado nos pedidos somando o que ainda não virou título), **ranqueado do maior devedor para o menor**.</p>
       <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Em aberto</th><th>Situação</th></tr></thead><tbody id="tbVendasDev"></tbody></table><div class="empty" id="emptyVendasDev" hidden>Nenhum valor em aberto lançado.</div></div>
      </div>
     </div>
@@ -847,6 +842,7 @@ p{text-wrap:pretty}
       <div><label class="fl" for="cfgSyncDe">Pedidos de</label><input type="date" id="cfgSyncDe"></div>
       <div><label class="fl" for="cfgSyncAte">até</label><input type="date" id="cfgSyncAte"></div>
       <div><label class="fl" for="cfgAutoModo">Atualização automática</label><select id="cfgAutoModo" onchange="cfgAutoSet(this.value)"><option value="manual">Somente manual</option><option value="abertura">Ao abrir o sistema</option><option value="1h">A cada 1 hora</option><option value="6h">A cada 6 horas</option></select></div>
+      <div class="grow"><label class="fl" for="cfgSanKw">Saneantes — palavras-chave dos produtos (separado por vírgula)</label><input type="text" id="cfgSanKw" placeholder="desinfetante, limpador, sabão..." onchange="cfgSanKwSet(this.value)"></div>
       <button class="btn" type="button" onclick="sincronizarOmie('tudo', +document.getElementById('cfgSyncEmpresa').value)">Atualizar esta empresa</button>
       <button class="btn prim" type="button" onclick="sincronizarTodasEmpresas()">Atualizar todas as empresas</button>
      </div>
@@ -951,7 +947,7 @@ function defaultState(){
            avarias: (SEED.avariasLog||[]).map(x => ({...x})),
            mpNovas: [], produtosNovas: [],
            cadastros: JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]})),
-           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {},
+           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {}, saneantesKw: "",
            usuarios: USUARIOS_PADRAO.map(u=>({...u})),
            permissoes: {}, smtp: {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""},
            configOmie: {ativa:0, empresas:[
@@ -1004,6 +1000,7 @@ if(!S.omieSync || typeof S.omieSync!=="object") S.omieSync = {};
 if(!S.omieSyncPorEmpresa || typeof S.omieSyncPorEmpresa!=="object") S.omieSyncPorEmpresa = {};
 if(!S.omieAuto || typeof S.omieAuto!=="object") S.omieAuto = {modo:"manual"};
 if(!S.vendedoresOmie || typeof S.vendedoresOmie!=="object") S.vendedoresOmie = {};
+if(typeof S.saneantesKw!=="string") S.saneantesKw = "";
 
 function save(){
   try { localStorage.setItem(LSKEY, JSON.stringify(S)); }
@@ -2348,7 +2345,36 @@ function financeiroDe(p){
 }
 function valorEntregue(p){
   const v = +p.qtdVend||0;
-  return v ? pedidoTotal(p) * ((+p.qtdEntr||0)/v) : 0;
+  if(v && (+p.qtdEntr||0) > 0) return pedidoTotal(p) * ((+p.qtdEntr)/v);
+  return etapaDe(p)==="ENTREGUE" ? pedidoTotal(p) : 0;
+}
+function normProd(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase(); }
+function ehEmbalagem(p){
+  const d=normProd(p.produto);
+  const cats=[...(SEED.produtos||[]).map(x=>normProd(x.nome)), ...((S.produtosNovas||[]).map(x=>normProd(x.nome)))];
+  if(cats.some(n=>n && d.includes(n))) return true;
+  return ["GARRAFA","FRASCO","PREFORMA","TAMPA","POTE","BOBINA","EMBALAGEM"].some(k=>d.includes(k));
+}
+function ehSaneante(p){
+  const d=normProd(p.produto);
+  const defaults=["SANEANTE","DESINFETANTE","DETERGENTE","LIMPADOR","ALCOOL","AGUA SANITARIA","CLORO","MULTIUSO","DESENGRAXANTE","SABAO","CREOLINA"];
+  const kws=String(S.saneantesKw||"").split(/[,\n;]/).map(x=>normProd(x.trim())).filter(Boolean);
+  return [...kws, ...defaults].some(k=>d.includes(k));
+}
+function escopoOk(p, esc){
+  if(esc==="todos") return true;
+  if(esc==="emb") return ehEmbalagem(p);
+  if(esc==="san") return ehSaneante(p);
+  return ehEmbalagem(p)||ehSaneante(p);
+}
+function nomeVendedorDe(p){
+  const v=String((p&&p.vendedor)||"");
+  const m=v.match(/cod\.?\s*(\d+)/i);
+  if(m){
+    const nome=(S.vendedoresOmie||{})[m[1]];
+    return nome||v;
+  }
+  return v||"—";
 }
 function popularFiltrosVendas(){
   const selM = $("vMes"), selA = $("vAno"), selV = $("vVend");
@@ -2360,24 +2386,27 @@ function popularFiltrosVendas(){
   (SEED.clienteProduto||[]).forEach(m=>{ if(m.ultimaData) anos.add(+String(m.ultimaData).slice(0,4)); });
   [...anos].sort((a,b)=>b-a).forEach(a=>{ const o=document.createElement("option"); o.value=String(a); o.textContent=String(a); selA.appendChild(o); });
   const hj = new Date(); selM.value = String(hj.getMonth()+1); selA.value = String(hj.getFullYear());
-  const vends = [...new Set([...(S.usuarios||[]).filter(u=>u.ativo!==false).map(u=>u.nome||u.perfil), ...(S.pedidos||[]).map(p=>p.vendedor).filter(Boolean)])];
-  vends.sort().forEach(v=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; selV.appendChild(o); });
+  if(selV){
+    const vends = [...new Set([...(S.usuarios||[]).filter(u=>u.ativo!==false).map(u=>u.nome||u.perfil), ...(S.pedidos||[]).map(p=>nomeVendedorDe(p)).filter(Boolean)])];
+    vends.sort().forEach(v=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; selV.appendChild(o); });
+  }
 }
 function renderVendas(){
   popularFiltrosVendas();
-  const mes = $("vMes").value, ano = $("vAno").value, vend = $("vVend").value;
+  const mes = $("vMes").value, ano = $("vAno").value;
+  const escopo = ($("vEscopo") && $("vEscopo").value) || "embsan";
   const q = ($("qVendas").value||"").toLowerCase();
-  const noPeriodo = p => (!mes || (p.data && +String(p.data).slice(5,7)===+mes)) && (!ano || (p.data && +String(p.data).slice(0,4)===+ano));
-  const lista = (S.pedidos||[]).filter(p=>noPeriodo(p) && (!vend || (p.vendedor||"")===vend) &&
-    (!q || (p.numPedido+" "+p.razao+" "+p.produto+" "+(p.vendedor||"")).toLowerCase().includes(q)));
-  const totVend = lista.reduce((a,p)=>a+pedidoTotal(p),0);
+  const noPeriodo = p => { const ds=[p.data,p.dataAlt].filter(Boolean); if(!ds.length) return !mes&&!ano; return ds.some(dt=>(!mes||+String(dt).slice(5,7)===+mes)&&(!ano||+String(dt).slice(0,4)===+ano)); };
+  const lista = (S.pedidos||[]).filter(p=>escopoOk(p,escopo) && noPeriodo(p) &&
+    (!q || (p.numPedido+" "+p.razao+" "+p.produto+" "+nomeVendedorDe(p)).toLowerCase().includes(q)));
+  const totFat = lista.filter(p=>["FATURADO","EM ROTA","ENTREGUE"].includes(etapaDe(p))).reduce((a,p)=>a+pedidoTotal(p),0);
   const totEntr = lista.reduce((a,p)=>a+valorEntregue(p),0);
-  const emAberto = lista.filter(p=>financeiroDe(p)!=="PAGO" && p.financeiro).reduce((a,p)=>a+pedidoTotal(p),0);
+  const emAbertoTit = (S.titulosOmie||[]).reduce((a,t)=>a+(+t.valor||0),0);
   const naoFat = lista.filter(p=>etapaDe(p)==="RECEBIDO").length;
   const vk = (l,v,cls="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b></div>`;
-  $("vKpis").innerHTML = vk("Vendido no período", money(totVend)) + vk("Pedidos no período", lista.length) +
+  $("vKpis").innerHTML = vk("Faturado no período", money(totFat)) + vk("Pedidos no período", lista.length) +
     vk("Entregue (R$ aprox.)", money(totEntr), "good") + vk("Ainda não faturados", naoFat, naoFat?"alert":"good") +
-    vk("Em aberto (lançado)", money(emAberto), emAberto?"alert":"good");
+    vk("Em aberto (títulos Omie)", money(emAbertoTit), emAbertoTit?"alert":"good");
   $("tbVendasEtapas").innerHTML = ETAPAS_VENDA.map(et=>{
     const ps = lista.filter(p=>etapaDe(p)===et);
     return `<tr><td>${etapaPill(et)}</td><td class="num">${ps.length}</td><td class="num">${money(ps.reduce((a,p)=>a+pedidoTotal(p),0))}</td><td class="num">${money(ps.reduce((a,p)=>a+valorEntregue(p),0))}</td></tr>`;
@@ -2387,54 +2416,85 @@ function renderVendas(){
     "A etapa vem do lançamento em Resumo de vendas (busca no Omie preenche; na mão, escolha Recebido/Faturado/Em Rota/Entregue).";
   $("tbVendas").innerHTML = lista.map(p=>{
     const [st, cls] = pedidoStatus(p);
-    const fin = p.financeiro ? financeiroDe(p) : "—";
-    const finCls = fin==="PAGO" ? "ok" : fin==="VENCIDO" ? "bad" : fin==="EM ABERTO" ? "warn" : "grey";
-    return `<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">NF ${esc(p.nf||"—")}</small></td><td>${dbr(p.data)}</td>
-      <td>${esc(p.razao||"—")}</td><td>${esc(p.produto)}</td><td class="num">${money(pedidoTotal(p))}</td>
-      <td>${esc(p.vendedor||"—")}</td><td>${etapaPill(etapaDe(p))}</td><td>${pill(st,cls)}</td>
-      <td>${esc(p.recebidoPor||"—")}${p.dataRetirada?`<br><small class="mut">${dbr(p.dataRetirada)}</small>`:""}</td>
-      <td>${fin==="—"?"—":pill(fin,finCls)}</td></tr>`;
+    const cliRow = clienteDoCodigo(p.empresa,p.clienteCod);
+    const cidade=(cliRow&&cliRow.cidade)||"—";
+    const estado=(cliRow&&cliRow.estado)||"—";
+    const razaoRow=p.razao||(cliRow&&(cliRow.fantasia||cliRow.razao))||"—";
+    const liquido=pedidoTotal(p);
+    const descVal=(+p.descontoPct>0)? liquido/(1-(+p.descontoPct)/100)-liquido : 0;
+    let prazoTxt=p.prazoPag? dbr(p.prazoPag)+(p.parcelas>1?` · ${p.parcelas}x`:"") : "—";
+    if(!p.prazoPag){ const tt=(S.titulosOmie||[]).filter(t=>String(t.pedido)===String(p.numPedido)); if(tt.length) prazoTxt=dbr(tt.map(t=>t.vencimento).filter(Boolean).sort().pop()||""); }
+    const entregaTxt=pill(st,cls) + (p.dataRetirada?`<br><small class="mut">${dbr(p.dataRetirada)}${p.recebidoPor?` · ${esc(p.recebidoPor)}`:""}</small>`:"") + (p.qtdEntr?`<br><small class="mut">${num(p.qtdEntr,0)}/${num(p.qtdVend,0)} un entregues</small>`:"");
+    return `<tr><td>${esc(p.empresa||"—")}</td><td><b>${esc(p.numPedido)}</b></td><td>${esc(p.nf||"—")}</td><td>${dbr(p.data)}</td><td>${esc(razaoRow)}</td><td>${esc(cidade)}</td><td>${esc(estado)}</td><td>${esc(p.produto||"—")}</td><td class="num">${num(p.qtdVend,0)}</td><td class="num">${money(+p.valorUnit||0)}</td><td class="num">${money(descVal)}</td><td class="num">${money(liquido)}</td><td>${esc(prazoTxt)}</td><td>${etapaPill(etapaDe(p))}</td><td>${entregaTxt}</td></tr>`;
   }).join("");
   $("emptyVendas").hidden = lista.length>0;
-  const rank = {};
-  lista.forEach(p=>{ const v=p.vendedor||"Não informado"; rank[v]=rank[v]||{n:0,vend:0,entr:0}; rank[v].n++; rank[v].vend+=pedidoTotal(p); rank[v].entr+=valorEntregue(p); });
-  const rankL = Object.entries(rank).sort((a,b)=>b[1].vend-a[1].vend);
-  $("tbVendasRank").innerHTML = rankL.map(([v,r])=>`<tr><td>${esc(v)}</td><td class="num">${r.n}</td><td class="num">${money(r.vend)}</td><td class="num">${money(r.entr)}</td></tr>`).join("");
-  $("emptyVendasRank").hidden = rankL.length>0;
   const oport = lista.filter(p=>etapaDe(p)==="RECEBIDO");
-  $("tbVendasOport").innerHTML = oport.map(p=>`<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">${dbr(p.data)}</small></td><td>${esc(p.razao||"—")}</td><td>${esc(p.vendedor||"—")}</td><td class="num">${money(pedidoTotal(p))}</td></tr>`).join("");
+  $("tbVendasOport").innerHTML = oport.map(p=>{
+    const cc=clienteDoCodigo(p.empresa,p.clienteCod);
+    const rz=p.razao||(cc&&(cc.fantasia||cc.razao))||"—";
+    return `<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">${dbr(p.data)}</small></td><td>${esc(rz)}</td><td>${esc(nomeVendedorDe(p))}</td><td class="num">${money(pedidoTotal(p))}</td></tr>`;
+  }).join("");
   $("emptyVendasOport").hidden = oport.length>0;
-  /* clientes sem compra no período (base importada × pedidos) */
-  const iniPer = ano ? `${ano}-${mes?String(mes).padStart(2,"0"):"01"}-01` : "";
-  const clientesPed = new Set((S.pedidos||[]).filter(noPeriodo).map(p=>String(p.razao||"").trim().toUpperCase()).filter(Boolean));
-  const cliBase = {};
-  (SEED.clienteProduto||[]).forEach(m=>{
-    const k = String(m.cliente||"").trim().toUpperCase();
-    if(!k) return;
-    if(!cliBase[k] || String(m.ultimaData||"")>String(cliBase[k].ultimaData||"")) cliBase[k] = {cliente:m.cliente, cnpj:m.cnpj||"", ultimaData:m.ultimaData||"", qtd:0};
-    cliBase[k].qtd += (+m.qtd||0);
+  /* clientes sem compra no mês: comprou nos últimos 6 meses (antes do mês selecionado) e não comprou neste mês */
+  const refAno = ano ? +ano : new Date().getFullYear();
+  const refMes = mes ? +mes : (new Date().getMonth()+1);
+  const refIni = `${refAno}-${String(refMes).padStart(2,"0")}-01`;
+  const refFim = new Date(Date.UTC(refAno, refMes, 1)).toISOString().slice(0,10);
+  const winIni = new Date(Date.UTC(refAno, refMes-1-6, 1)).toISOString().slice(0,10);
+  const porCli = {};
+  const registrarCompra = (nome, cnpj, datas) => {
+    const ds=(datas||[]).filter(Boolean);
+    if(!ds.length) return;
+    const d=soDigC(cnpj);
+    const k=d?("CNPJ:"+d):("NOME:"+String(nome||"").trim().toUpperCase());
+    if(!k || k==="NOME:") return;
+    const e=porCli[k]=porCli[k]||{nome:nome||"—", cnpj:cnpj||"", ultima:"", naJanela:0, comprouMes:false};
+    if(!e.nome||e.nome==="—") e.nome=nome||e.nome;
+    if(!e.cnpj&&cnpj) e.cnpj=cnpj;
+    ds.forEach(dt=>{ if(dt>e.ultima) e.ultima=dt; });
+    if(ds.some(dt=>dt>=winIni&&dt<refIni)) e.naJanela++;
+    if(ds.some(dt=>dt>=refIni&&dt<refFim)) e.comprouMes=true;
+  };
+  (S.pedidos||[]).filter(p=>escopoOk(p,escopo)).forEach(p=>{
+    const cc=clienteDoCodigo(p.empresa,p.clienteCod);
+    registrarCompra(p.razao||(cc&&(cc.fantasia||cc.razao))||"—", p.cnpj||(cc&&cc.cnpj)||"", [p.data,p.dataAlt]);
   });
-  const semCompra = Object.entries(cliBase)
-    .filter(([k,v])=>!clientesPed.has(k) && (!iniPer || !v.ultimaData || v.ultimaData < iniPer))
-    .sort((a,b)=>String(b[1].ultimaData).localeCompare(String(a[1].ultimaData))).slice(0,80);
-  $("tbVendasSemCompra").innerHTML = semCompra.map(([k,v])=>`<tr><td>${esc(v.cliente)}</td><td><small>${esc(v.cnpj)}</small></td><td>${dbr(v.ultimaData)}</td><td class="num">${num(v.qtd,0)}</td></tr>`).join("");
+  (SEED.clienteProduto||[]).forEach(m=>registrarCompra(m.cliente, m.cnpj||"", [m.ultimaData||""]));
+  const semCompra = Object.values(porCli)
+    .filter(e=>e.naJanela>0 && !e.comprouMes)
+    .sort((a,b)=>String(b.ultima).localeCompare(String(a.ultima))).slice(0,80);
+  $("tbVendasSemCompra").innerHTML = semCompra.map(v=>`<tr><td>${esc(v.nome)}</td><td><small>${esc(fmtCnpj(v.cnpj))}</small></td><td>${dbr(v.ultima)}</td><td class="num">${v.naJanela}</td></tr>`).join("");
   $("emptyVendasSemCompra").hidden = semCompra.length>0;
-  /* em aberto / inadimplentes (todos os períodos) */
+  /* maiores inadimplências: títulos em aberto do Omie (ranqueado) + financeiro lançado ainda sem título */
   const dev = {};
+  const chaveDev = (cnpj, razao) => { const d=soDigC(cnpj); return d?("CNPJ:"+d):("NOME:"+String(razao||"Sem cliente").toUpperCase()); };
+  (S.titulosOmie||[]).forEach(tt=>{
+    const sit=tituloSituacao(tt);
+    if(sit.cls==="ok") return;
+    const cc=clienteDoCodigo(tt.empresa,tt.clienteCod);
+    const rz=tt.razao||(cc&&(cc.fantasia||cc.razao))||(cc&&cc.razao)||"Sem cliente";
+    const k=chaveDev(tt.clienteCnpj||(cc&&cc.cnpj)||"", rz);
+    dev[k]=dev[k]||{nome:rz,n:0,total:0,venc:false};
+    dev[k].n++; dev[k].total+=+tt.valor||0;
+    if(sit.cls==="bad") dev[k].venc=true;
+  });
+  const numsTit = new Set((S.titulosOmie||[]).map(t=>String(t.pedido||"")));
   (S.pedidos||[]).forEach(p=>{
     if(!p.financeiro || financeiroDe(p)==="PAGO") return;
-    const k = p.razao||"Sem cliente";
-    dev[k]=dev[k]||{n:0,total:0,venc:false};
+    if(p.numPedido && numsTit.has(String(p.numPedido))) return;
+    const cc=clienteDoCodigo(p.empresa,p.clienteCod);
+    const rz=p.razao||(cc&&(cc.fantasia||cc.razao))||"Sem cliente";
+    const k=chaveDev(p.cnpj||(cc&&cc.cnpj)||"", rz);
+    dev[k]=dev[k]||{nome:rz,n:0,total:0,venc:false};
     dev[k].n++; dev[k].total+=pedidoTotal(p);
     if(financeiroDe(p)==="VENCIDO") dev[k].venc=true;
   });
-  const devL = Object.entries(dev).sort((a,b)=>b[1].total-a[1].total);
-  $("tbVendasDev").innerHTML = devL.map(([k,r])=>`<tr><td>${esc(k)}</td><td class="num">${r.n}</td><td class="num">${money(r.total)}</td><td>${r.venc?pill("VENCIDO","bad"):pill("EM ABERTO","warn")}</td></tr>`).join("");
+  const devL = Object.values(dev).sort((a,b)=>b.total-a.total);
+  $("tbVendasDev").innerHTML = devL.map(r=>`<tr><td>${esc(r.nome)}</td><td class="num">${r.n}</td><td class="num">${money(r.total)}</td><td>${r.venc?pill("VENCIDO","bad"):pill("EM ABERTO","warn")}</td></tr>`).join("");
   $("emptyVendasDev").hidden = devL.length>0;
-  window._vendasResumoTxt = `OX EMBALAGENS — RESUMO DE VENDAS (${mes?mes+"/":""}${ano||"todos os anos"})`
-    + `\nVendido: ${money(totVend)} em ${lista.length} pedido(s) | Entregue: ${money(totEntr)} | Não faturados: ${naoFat} | Em aberto lançado: ${money(emAberto)}`
-    + `\nQuem mais vendeu: ${rankL.slice(0,3).map(([v,r])=>v+" "+money(r.vend)).join("; ")||"—"}`
-    + `\nEm aberto/inadimplentes: ${devL.slice(0,5).map(([k,r])=>k+" "+money(r.total)).join("; ")||"nenhum"}`;
+  window._vendasResumoTxt = `OX EMBALAGENS — RESUMO DE VENDAS (${mes?mes+"/":""}${ano||"todos os anos"}, escopo: ${escopo})`
+    + `\nFaturado: ${money(totFat)} em ${lista.length} pedido(s) no período | Entregue: ${money(totEntr)} | Não faturados: ${naoFat} | Em aberto (títulos): ${money(emAbertoTit)}`
+    + `\nMaiores inadimplências: ${devL.slice(0,5).map(r=>r.nome+" "+money(r.total)).join("; ")||"nenhum"}`;
 }
 window.enviarResumoMailto = function(ev){
   ev.preventDefault();
@@ -2494,7 +2554,7 @@ async function carregarVendedoresOmie(cfg){
     let arr=[];
     if(Array.isArray(j)) arr=j;
     else if(j){
-      for(const k of ["vendedores","cadastro_vendedores","lista","vendedor","cadastros","dados","vendedores_cadastro"]) if(Array.isArray(j[k])){ arr=j[k]; break; }
+      for(const k of ["cadastro","vendedores","cadastro_vendedores","lista","vendedor","cadastros","dados","vendedores_cadastro"]) if(Array.isArray(j[k])){ arr=j[k]; break; }
       if(!arr.length) for(const v of Object.values(j)) if(Array.isArray(v)){ arr=v; break; }
     }
     arr.forEach(v=>{ const cod=v.codigo||v.nCodigo||v.codigo_vendedor||v.codigo_vendedor_omie||v.codVend; const nome=v.nome||v.nome_vendedor||v.razao_social||v.descricao; if(cod&&nome) map[String(cod)]=nome; });
@@ -2634,6 +2694,14 @@ async function syncPedidosOmie(cfg){
   const itens=await omieListarTudo(cfg,"produtos/pedido/","ListarPedidos",
     p=>{ const o={pagina:p,registros_por_pagina:100,apenas_importado_api:"N",ordem_descrescente:"S"}; if(de) o.filtrar_por_data_de=isoParaBr(de); if(ate) o.filtrar_por_data_ate=isoParaBr(ate); return o; },
     j=>j.pedido_venda_produto||j.pedidos||[], 50);
+  /* fallback: nome do vendedor por consulta individual p/ codigos que a lista nao resolveu */
+  const faltantes=new Set();
+  itens.forEach(it=>{ const cv=it.informacoes_adicionais&&it.informacoes_adicionais.codVend; if(cv&&!vendMap[String(cv)]) faltantes.add(String(cv)); });
+  let tentVend=0;
+  for(const codV of faltantes){
+    if(tentVend>=40) break; tentVend++;
+    try{ const cj=await omiePost(cfg,"geral/vendedores/","ConsultarVendedor",[{codigo:+codV}]); const nomeV=cj&&(cj.nome||cj.nome_vendedor); if(nomeV){ vendMap[codV]=nomeV; if(!S.vendedoresOmie) S.vendedoresOmie={}; S.vendedoresOmie[codV]=nomeV; } }catch(e){}
+  }
   let novos=0, atualizados=0, semDetalhe=0;
   for(const item of itens){
     let rows=pedidoRowsFromOmie(item,cfg.nome,vendMap);
@@ -2715,6 +2783,10 @@ async function autoSyncSePrecisar(){
     await window.sincronizarOmie("tudo", idx);
   }catch(e){} finally{ AUTO_SYNC_RODANDO=false; }
 }
+window.cfgSanKwSet = function(v){
+  S.saneantesKw=String(v||""); save();
+  msg("Palavras-chave de saneantes salvas — o filtro de escopo da aba Vendas já usa a nova lista.", true);
+};
 window.cfgAutoSet = function(v){
   if(!S.omieAuto) S.omieAuto={modo:"manual"};
   S.omieAuto.modo=v; save();
@@ -2739,6 +2811,8 @@ function renderSyncConfig(){
   }
   const mSel=$("cfgAutoModo");
   if(mSel) mSel.value=(S.omieAuto&&S.omieAuto.modo)||"manual";
+  const skEl=$("cfgSanKw");
+  if(skEl && document.activeElement!==skEl) skEl.value=S.saneantesKw||"";
   const info=$("cfgSyncInfo2"), infoC=$("cSyncInfo");
   const fmtTs=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
   const linhas=(S.configOmie.empresas||[]).map(e=>{
