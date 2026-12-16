@@ -339,6 +339,9 @@ td{padding:8px 10px}
 .modcard:hover{border-color:#fca5a5;background:#fff;box-shadow:0 14px 28px -18px rgba(15,23,42,.4)}
 .modcard span{color:var(--red-d)}
 .msg{border-radius:10px}
+.waic{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#1eb85c;color:#fff;vertical-align:-5px;margin-left:5px;text-decoration:none}
+.waic:hover{background:#17a34a}
+.waic svg{width:12px;height:12px}
 /* ===== padrao Sites Prontos (Modern Web Guidance) aplicavel a painel: skip, foco AA, movimento, contraste ===== */
 .skip{position:absolute;left:-9999px;top:8px;z-index:300;background:#fff;color:#be123c;border:2px solid #be123c;padding:8px 14px;border-radius:8px;font-weight:800;font-size:13px;text-decoration:none}
 .skip:focus{left:8px}
@@ -712,34 +715,17 @@ p{text-wrap:pretty}
     </div>
    </section>
 
-   <section class="view" id="view-clientes">
-    <div class="card"><h2>Última compra por cliente × produto</h2><p class="sub">Histórico importado. “Dif.” compara o último preço pago com o preço de tabela atual do produto.</p>
-     <div class="toolbar"><div class="grow"><label class="fl" for="qCliente">Buscar cliente, CNPJ ou produto</label><input class="search" id="qCliente" type="text"></div></div>
-     <div class="tblwrap"><table><thead><tr><th>Cliente</th><th>CNPJ/CPF</th><th>Produto</th><th>Última compra</th><th class="num">Último preço</th><th class="num">Tabela atual</th><th class="num">Dif.</th><th class="num">Qtd. total</th></tr></thead><tbody id="tbClientes"></tbody></table><div class="empty" id="emptyClientes" hidden>Nada com esse filtro.</div></div>
-    </div>
-   </section>
-
    <section class="view" id="view-consultar">
     <div class="card"><h2>Consulta de clientes — Cliente 360</h2>
-     <p class="sub">Ferramenta de consulta da vendedora: traz do Omie o **cadastro do cliente, seus pedidos e os títulos a receber (vencidos e a vencer)**. Busque por <b>CNPJ, razão social, nº do pedido ou nota fiscal</b> — resolve primeiro nos dados já sincronizados/lançados; se não achar, use **Buscar no Omie agora**.</p>
-     <p class="sub">Período padrão dos pedidos: últimos 180 dias. Sincronização automática (ao abrir / de hora em hora) se liga em **Configurações → Sincronização do Omie**.</p>
+     <p class="sub">Consulta **universal, todas as empresas**: digite o **nome do cliente** (ou CNPJ, nº do pedido ou NF) e o sistema traz tudo dele no período filtrado — cadastro, pedidos de embalagens e saneantes e títulos vencidos/a vencer. A sincronização com o Omie fica em **Configurações → Sincronização do Omie**.</p>
      <div class="toolbar">
-      <div><label class="fl" for="cEmpresa">Empresa (Omie)</label><select id="cEmpresa"></select></div>
       <div><label class="fl" for="cDe">Pedidos de</label><input type="date" id="cDe"></div>
       <div><label class="fl" for="cAte">até</label><input type="date" id="cAte"></div>
-      <div class="grow"><label class="fl" for="qConsulta">CNPJ, razão social, pedido ou NF</label><input class="search" id="qConsulta" type="text" placeholder="Ex.: 33.029.366/0001-42, nome do cliente, 12345..."></div>
+      <div class="grow"><label class="fl" for="qConsulta">Nome do cliente, CNPJ, pedido ou NF</label><input class="search" id="qConsulta" type="text" placeholder="Ex.: POSTO CASTELO BRANCO, 33.029.366/0001-42, 12345..."></div>
       <button class="btn" type="button" onclick="consultarCliente360()">Consultar</button>
       <button class="btn ghost" type="button" onclick="buscarClienteOmieAgora()">Buscar no Omie agora</button>
      </div>
-     <div class="toolbar" style="margin-bottom:4px">
-      <span class="mut" style="font-size:12px">Sincronizar do Omie (empresa acima):</span>
-      <button class="btn" type="button" onclick="sincronizarOmie('clientes')">Clientes</button>
-      <button class="btn" type="button" onclick="sincronizarOmie('pedidos')">Pedidos do período</button>
-      <button class="btn" type="button" onclick="sincronizarOmie('titulos')">Títulos em aberto</button>
-      <button class="btn prim" type="button" onclick="sincronizarOmie('tudo')">Atualizar tudo</button>
-      <span class="mut mini" id="cSyncInfo"></span>
-     </div>
-     <div id="consultaResultado"><div class="empty">Nenhuma consulta ainda. Sincronize os dados do Omie (ou busque um pedido já lançado) e digite CNPJ, razão social, pedido ou NF acima.</div></div>
+     <div id="consultaResultado"><div class="empty">Nenhuma consulta ainda. Digite o nome do cliente (ou CNPJ, pedido ou NF) e clique em Consultar — os dados vêm da sincronização do Omie feita em Configurações.</div></div>
     </div>
    </section>
 
@@ -959,7 +945,7 @@ function defaultState(){
            avarias: (SEED.avariasLog||[]).map(x => ({...x})),
            mpNovas: [], produtosNovas: [],
            cadastros: JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]})),
-           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"},
+           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {},
            usuarios: USUARIOS_PADRAO.map(u=>({...u})),
            permissoes: {}, smtp: {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""},
            configOmie: {ativa:0, empresas:[
@@ -1011,6 +997,7 @@ if(!Array.isArray(S.titulosOmie)) S.titulosOmie = [];
 if(!S.omieSync || typeof S.omieSync!=="object") S.omieSync = {};
 if(!S.omieSyncPorEmpresa || typeof S.omieSyncPorEmpresa!=="object") S.omieSyncPorEmpresa = {};
 if(!S.omieAuto || typeof S.omieAuto!=="object") S.omieAuto = {modo:"manual"};
+if(!S.vendedoresOmie || typeof S.vendedoresOmie!=="object") S.vendedoresOmie = {};
 
 function save(){
   try { localStorage.setItem(LSKEY, JSON.stringify(S)); }
@@ -1077,7 +1064,7 @@ function pill(status, cls){ return `<span class="pill ${cls}">${esc(status)}</sp
 const NAV = [
   ["Visão geral", [["dashboard","Dashboard"]]],
   ["Produção", [["lancar","Lançamentos"],["producao","Relatório de produção"],["avarias","Avarias"],["estoque","Estoque"],["inventario","Inventário"]]],
-  ["Comercial", [["produtos","Produtos"],["precificacao","Precificação"],["resumo","Resumo de vendas"],["vendas","Vendas"],["consultar","Consulta de clientes"],["clientes","Cliente × produto"]]],
+  ["Comercial", [["produtos","Produtos"],["precificacao","Precificação"],["resumo","Resumo de vendas"],["vendas","Vendas"],["consultar","Consulta de clientes"]]],
   ["Suprimentos e custos", [["materia","Matéria-prima"],["compras","Compras"],["sugestao","Sugestão de pedidos"],["custos","Custos fixos"]]],
   ["Cadastros", [["cadastros","Funcionários e máquinas"]]],
   ["Sistema", [["config","Configurações"]]],
@@ -1085,7 +1072,7 @@ const NAV = [
 ];
 const TITLES = {dashboard:"Dashboard", produtos:"Produtos", precificacao:"Precificação", materia:"Matéria-prima",
   compras:"Compras de preforma", custos:"Custos fixos", sugestao:"Sugestão de pedidos", lancar:"Lançamentos", producao:"Relatório de produção", estoque:"Estoque", resumo:"Resumo de vendas",
-  clientes:"Cliente × produto", avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", vendas:"Vendas", consultar:"Consulta de clientes", fechamento:"Fechamento mensal"};
+  avarias:"Avarias", inventario:"Inventário", cadastros:"Cadastros", config:"Configurações", vendas:"Vendas", consultar:"Consulta de clientes", fechamento:"Fechamento mensal"};
 const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens num só painel.",
   produtos:"Custo, margem e preço sugerido por garrafa — o preço de venda edita direto na tabela.",
   precificacao:"Preço sugerido por regime tributário a partir do custo calculado.",
@@ -1099,7 +1086,6 @@ const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens nu
   resumo:"Pedidos lançados pelo número do pedido, conferindo vendido × entregue.",
   vendas:"Recebido, faturado, em rota e entregue — quanto vendeu, quem vendeu mais e quem está em aberto.",
   consultar:"Cliente 360: cadastro, pedidos e títulos (vencidos e a vencer) do Omie, por CNPJ, razão, pedido ou NF.",
-  clientes:"Receita e volume por cliente e produto.",
   avarias:"Garrafas perdidas e queimadas registradas na produção.",
   inventario:"Contagens físicas de preformas e garrafas.",
   cadastros:"Funcionários, máquinas, turnos e fornecedores.",
@@ -1188,7 +1174,7 @@ function garantirAcesso(){
   if(!S.permissoes.EMBALAGENS) S.permissoes.EMBALAGENS = {...base, config:false};
   if(!S.permissoes.VENDEDORA){
     const v = {dashboard:true};
-    ["produtos","precificacao","resumo","vendas","consultar","clientes"].forEach(k=>{ v[k]=true; });
+    ["produtos","precificacao","resumo","vendas","consultar"].forEach(k=>{ v[k]=true; });
     S.permissoes.VENDEDORA = v;
   }
   ["EMBALAGENS","VENDEDORA"].forEach(p=>{ if(S.permissoes[p] && S.permissoes[p].consultar===undefined) S.permissoes[p].consultar = true; });
@@ -1324,7 +1310,6 @@ function renderDashboard(){
       ["Comercial","resumo","Resumo de vendas","Histórico por produto", money(receita)],
       ["Comercial","vendas","Vendas","Recebido → faturado → em rota → entregue, ranking e em aberto", `${S.pedidos.length} pedidos lançados`],
       ["Comercial","consultar","Consulta de clientes","Cliente 360 do Omie: cadastro, pedidos e títulos vencidos/a vencer", `${(S.clientesOmie||[]).length} clientes sincronizados`],
-      ["Comercial","clientes","Cliente × produto","Última compra por cliente", `${SEED.clienteProduto.length} pares`],
       ["Suprimentos e custos","materia","Matéria-prima","Preço-base e adotado (média de compras)", `${mpTodas().length} preformas`],
       ["Suprimentos e custos","compras","Compras","Compras de preforma lançadas", `${S.compras.length} lançamentos`],
       ["Suprimentos e custos","sugestao","Sugestão de pedidos","Preforma por estoque, produção e venda (em caixas)", `${sugCalc().totalCaixas} caixas sugeridas`],
@@ -2336,22 +2321,6 @@ function renderResumo(){
   renderPedidos();
 }
 
-function renderClientes(){
-  const q = ($("qCliente").value||"").toLowerCase();
-  const precoTabela = {}; produtosTodas().forEach((p,i)=>{ if(!(p.nome in precoTabela)) precoTabela[p.nome] = S.prodPreco[i]!==undefined?+S.prodPreco[i]:p.preco; });
-  const list = SEED.clienteProduto.filter(m=>!q || (m.cliente+" "+m.cnpj+" "+m.produto).toLowerCase().includes(q));
-  $("tbClientes").innerHTML = list.slice(0,300).map(m=>{
-    const tab = precoTabela[m.produto];
-    const dif = (tab && m.ultimoPreco!==null && m.ultimoPreco!==undefined) ? (m.ultimoPreco-tab)/tab : null;
-    return `<tr><td>${esc(m.cliente)}</td><td><small>${esc(m.cnpj)}</small></td><td>${esc(m.produto)}</td>
-      <td>${dbr(m.ultimaData)}</td><td class="num">${m.ultimoPreco===null||m.ultimoPreco===undefined?"—":num(m.ultimoPreco)}</td>
-      <td class="num">${tab===undefined?"—":num(tab)}</td>
-      <td class="num">${dif===null?"—":(dif<0?'<span class="pill bad">':dif===0?'<span class="pill grey">':'<span class="pill ok">')+pct(dif)+"</span>"}</td>
-      <td class="num">${num(m.qtd,0)}</td></tr>`;
-  }).join("") + (list.length>300 ? `<tr><td colspan="8"><small class="mut">Mostrando 300 de ${list.length} — refine a busca.</small></td></tr>` : "");
-  $("emptyClientes").hidden = list.length>0;
-}
-
 /* ---------- Vendas (etapas Omie + entrega do Embalagens) ---------- */
 const ETAPAS_VENDA = ["RECEBIDO","FATURADO","EM ROTA","ENTREGUE"];
 function etapaDe(p){
@@ -2516,8 +2485,14 @@ async function carregarVendedoresOmie(cfg){
   const map={};
   try{
     const j=await omiePost(cfg,"geral/vendedores/","ListarVendedores",[{pagina:1,registros_por_pagina:100}]);
-    const arr=j.vendedores||j.cadastro_vendedores||j.lista||j.vendedor||[];
-    (Array.isArray(arr)?arr:[]).forEach(v=>{ const cod=v.codigo||v.nCodigo||v.codigo_vendedor; const nome=v.nome||v.razao_social||v.nome_vendedor; if(cod&&nome) map[String(cod)]=nome; });
+    let arr=[];
+    if(Array.isArray(j)) arr=j;
+    else if(j){
+      for(const k of ["vendedores","cadastro_vendedores","lista","vendedor","cadastros","dados","vendedores_cadastro"]) if(Array.isArray(j[k])){ arr=j[k]; break; }
+      if(!arr.length) for(const v of Object.values(j)) if(Array.isArray(v)){ arr=v; break; }
+    }
+    arr.forEach(v=>{ const cod=v.codigo||v.nCodigo||v.codigo_vendedor||v.codigo_vendedor_omie||v.codVend; const nome=v.nome||v.nome_vendedor||v.razao_social||v.descricao; if(cod&&nome) map[String(cod)]=nome; });
+    if(S) S.vendedoresOmie={...(S.vendedoresOmie||{}), ...map};
   }catch(e){}
   return map;
 }
@@ -2573,8 +2548,12 @@ function pedidoRowsFromOmie(item, cfgNome, vendMap){
   let etapa=etapaDeCodigo(etapaCod, ETAPAS_MAP[etapaCod]||"");
   if(etapa==="RECEBIDO"&&item.infoCadastro&&item.infoCadastro.faturado==="S") etapa="FATURADO";
   const nf=cab.numero_nf||cab.numero_nota||cab.nNF||item.numero_nf||((item.lista_nfe&&item.lista_nfe[0]&&item.lista_nfe[0].numero_nfe)||"")||"";
+  const parcelasArr=(item.lista_parcelas&&Array.isArray(item.lista_parcelas.parcela))?item.lista_parcelas.parcela:[];
+  const prazosPag=parcelasArr.map(x=>brParaIso(x.data_vencimento||"")).filter(Boolean).sort();
   const base={
     empresa:cfgNome, numPedido:String(cab.numero_pedido||cab.codigo_pedido||item.codigo_pedido||""),
+    prazoPag: prazosPag.length?prazoPag[prazosPag.length-1]:"", parcelas: parcelasArr.length||(+cab.qtde_parcelas||0),
+    incluidoPor:(item.infoCadastro&&item.infoCadastro.uInc)||"",
     nf:String(nf||""), data:brParaIso((item.infoCadastro&&item.infoCadastro.dInc)||cab.data_previsao||""),
     cnpj:String(cnpj||""), razao:String(razao||""), clienteCod:String(cab.codigo_cliente||""),
     etapa, etapaCod, etapaDesc:ETAPAS_MAP[etapaCod]||"",
@@ -2637,7 +2616,8 @@ async function syncClientesOmie(cfg){
 async function syncPedidosOmie(cfg){
   await carregarEtapasOmie(cfg);
   const vendMap=await carregarVendedoresOmie(cfg);
-  const de=$("cDe")?$("cDe").value:"", ate=$("cAte")?$("cAte").value:"";
+  let de=$("cDe")?$("cDe").value:"", ate=$("cAte")?$("cAte").value:"";
+  if(!de||!ate){ const hj=new Date(); ate=ate||hj.toISOString().slice(0,10); de=de||new Date(hj.getTime()-180*864e5).toISOString().slice(0,10); }
   const itens=await omieListarTudo(cfg,"produtos/pedido/","ListarPedidos",
     p=>{ const o={pagina:p,registros_por_pagina:100,apenas_importado_api:"N",ordem_descrescente:"S"}; if(de) o.filtrar_por_data_de=isoParaBr(de); if(ate) o.filtrar_por_data_ate=isoParaBr(ate); return o; },
     j=>j.pedido_venda_produto||j.pedidos||[], 20);
@@ -2813,11 +2793,22 @@ function tituloSituacao(tt){
   if(st.includes("A VENCER")||st.includes("EM ABERTO")) return {rot:"A VENCER", cls:"grey"};
   return {rot:st, cls:"grey"};
 }
+function telWhats360(cli){
+  if(!cli) return "—";
+  const nums=[cli.tel1,cli.tel2].filter(Boolean);
+  if(!nums.length) return "—";
+  const ico=`<a class="waic" href="https://wa.me/55${""}" target="_blank" rel="noopener" title="Conversar no WhatsApp" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>`;
+  return nums.map(n=>{
+    const d=soDigC(n);
+    const cel = d.length===11 && d[2]==="9";
+    return cel ? esc(n) + ico.replace("wa.me/55", "wa.me/55" + d) : esc(n);
+  }).join(" · ");
+}
 function renderConsulta360(res){
   const box=$("consultaResultado"); if(!box) return;
   const {termo, cli, candidatos, pedidos, titulos, historico}=res;
   if(!termo){
-    box.innerHTML=`<div class="empty">Nenhuma consulta ainda. Sincronize os dados do Omie (ou busque um pedido já lançado) e digite CNPJ, razão social, pedido ou NF acima.</div>`;
+    box.innerHTML=`<div class="empty">Nenhuma consulta ainda. Digite o nome do cliente (ou CNPJ, pedido ou NF) e clique em Consultar.</div>`;
     return;
   }
   if(candidatos && candidatos.length>1 && !cli){
@@ -2826,51 +2817,59 @@ function renderConsulta360(res){
     return;
   }
   if(!cli && !pedidos.length && !titulos.length){
-    box.innerHTML=`<div class="empty"><b>Nada nos dados sincronizados para “${esc(termo)}”.</b><br>Sincronize clientes/pedidos/títulos do Omie acima ou clique em <b>Buscar no Omie agora</b>.</div>`;
+    box.innerHTML=`<div class="empty"><b>Nada nos dados sincronizados para “${esc(termo)}”.</b><br>Os dados vêm da sincronização em <b>Configurações → Sincronização do Omie</b>, ou clique em <b>Buscar no Omie agora</b>.</div>`;
     return;
   }
   const hoje=new Date().toISOString().slice(0,10);
-  const comprado=pedidos.reduce((a,p)=>a+pedidoTotal(p),0);
+  const deC=$("cDe")?$("cDe").value:"", ateC=$("cAte")?$("cAte").value:"";
+  const pedFiltrados=pedidos.filter(p=>{ if(!p.data) return true; if(deC&&p.data<deC) return false; if(ateC&&p.data>ateC) return false; return true; });
+  const comprado=pedFiltrados.reduce((a,p)=>a+pedidoTotal(p),0);
   const titAbertos=titulos.filter(tt=>tituloSituacao(tt).cls!=="ok");
   const emAberto=titAbertos.reduce((a,tt)=>a+(+tt.valor||0),0);
   const vencido=titAbertos.filter(tt=>tituloSituacao(tt).cls==="bad").reduce((a,tt)=>a+(+tt.valor||0),0);
-  const ultima=(pedidos.map(p=>p.data||"").concat(historico.map(h=>h.ultimaData||"")).filter(Boolean).sort().pop())||"";
+  const ultima=(pedFiltrados.map(p=>p.data||"").filter(Boolean).sort().pop())||"";
   const nome360=cli ? (cli.fantasia||cli.razao) : ((pedidos[0]&&pedidos[0].razao)||(titulos[0]&&titulos[0].razao)||"Cliente");
   const k360=(l,v,cls="",sub="")=>`<div class="kpi stat ${cls}"><small>${l}</small><b>${v}</b>${sub?`<span class="ksub">${sub}</span>`:""}</div>`;
   const campo360=(l,v)=>v?`<div class="fld s3"><label class="fl">${l}</label><div>${v}</div></div>`:"";
   let h=`<div class="card" style="margin-bottom:14px"><h2>${esc(nome360)}</h2><p class="sub">${esc(cli?cli.razao:"")}${cli&&cli.cnpj?` · ${esc(fmtCnpj(cli.cnpj))}`:""}${cli&&cli.cidade?` · ${esc(cli.cidade)}${cli.estado?"/"+esc(cli.estado):""}`:""}${cli&&cli.empresa?` · Omie: ${esc(cli.empresa)}`:""} ${cli&&cli.inativo==="S"?pill("INATIVO","bad"):""} ${cli&&cli.bloqueiaFat==="S"?pill("FATURAMENTO BLOQUEADO","bad"):""}</p>
    <div class="kpis">` +
-    k360("Comprado (lançado)", money(comprado), "", pedidos.length? pedidos.length+" pedido(s) aqui" : "sem pedidos lançados") +
+    k360("Comprado no período", money(comprado), "", pedFiltrados.length? pedFiltrados.length+" pedido(s) no período" : "sem pedidos no período") +
     k360("Em aberto (títulos)", money(emAberto), emAberto?"alert":"good", titAbertos.length+" título(s) do Omie") +
     k360("Vencido", money(vencido), vencido?"alert":"good", "precisa cobrar") +
     k360("A vencer", money(emAberto-vencido), "", "títulos em aberto no prazo") +
-    k360("Última compra", dbr(ultima), "", "pedidos + histórico") +
+    k360("Última compra", dbr(ultima), "", "no período filtrado") +
     k360("Limite de crédito", cli&&cli.limite? money(cli.limite) : "—", "", cli&&cli.limite?"cadastro Omie":"sem limite cadastrado") +
    `</div>
    <div class="formgrid" style="margin-bottom:0">` +
     campo360("Contato", cli?esc(cli.contato||"—"):"") +
-    campo360("Telefone", cli?esc([cli.tel1,cli.tel2].filter(Boolean).join(" · ")||"—"):"") +
+    campo360("Telefone", cli?telWhats360(cli):"") +
     campo360("E-mail", cli&&cli.email?`<a href="mailto:${esc(cli.email)}">${esc(cli.email)}</a>`:(cli?"—":"")) +
     campo360("Endereço", cli?esc([cli.endereco,cli.bairro,cli.cidade,cli.estado,cli.cep].filter(Boolean).join(" · ")||"—"):"") +
     campo360("Inscrição estadual", cli?esc(cli.ie||"—"):"") +
-    campo360("Vendedor padrão (Omie)", cli?esc(cli.vendPadrao?("cod. "+cli.vendPadrao):"—"):"") +
-   `</div><p class="sub" style="margin-top:10px">Pedidos/títulos são casados por CNPJ e empresa — se ainda aparecer zerado, amplie o período em “Pedidos de/até”, clique em <b>Atualizar tudo</b> e consulte de novo.</p></div>`;
-  const pedOrd=[...pedidos].sort((a,b)=>String(b.data||"").localeCompare(String(a.data||"")));
-  h+=`<div class="card"><h2>Pedidos do cliente</h2><p class="sub">Sincronizados do Omie e lançamentos locais. Entrega = baixa do perfil Embalagens.</p>
-   <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Produto</th><th class="num">Qtd. vend.</th><th class="num">Qtd. entr.</th><th class="num">Valor</th><th>Etapa</th><th>Entrega</th><th>Vendedor</th></tr></thead><tbody>` +
-   pedOrd.map(p=>{ const [st,cls]=pedidoStatus(p); return `<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">NF ${esc(p.nf||"—")}${p.empresa?` · ${esc(p.empresa)}`:""}</small></td><td>${dbr(p.data)}</td><td>${esc(p.produto)}</td><td class="num">${num(p.qtdVend,0)}</td><td class="num">${num(p.qtdEntr,0)}</td><td class="num">${money(pedidoTotal(p))}</td><td>${etapaPill(etapaDe(p))}</td><td>${pill(st,cls)}</td><td>${esc(p.vendedor||"—")}</td></tr>`; }).join("") +
-   `</tbody></table><div class="empty" id="empty360Ped" ${pedOrd.length?"hidden":""}>Nenhum pedido sincronizado/lançado para este cliente.</div></div></div>`;
+    campo360("Vendedor padrão", cli?esc((cli.vendPadrao&&S.vendedoresOmie&&S.vendedoresOmie[String(cli.vendPadrao)])||(cli.vendPadrao?("cod. "+cli.vendPadrao):"—")):"") +
+   `</div><p class="sub" style="margin-top:10px">Consulta universal (todas as empresas), casada por CNPJ. A entrega/data de retirada é registrada pelo perfil Embalagens em <b>Resumo de vendas</b> e aparece na tabela de pedidos abaixo.</p></div>`;
+  const pedOrd=[...pedFiltrados].sort((a,b)=>String(b.data||"").localeCompare(String(a.data||"")));
+  h+=`<div class="card"><h2>Pedidos do cliente</h2><p class="sub">Pedidos de embalagens e saneantes no período filtrado, de todas as empresas. Entrega/data de retirada = registro do perfil Embalagens em Resumo de vendas.</p>
+   <div class="tblwrap"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>NF</th><th>Data</th><th>Razão social ou fantasia</th><th>Cidade</th><th>Estado</th><th>Descrição do produto</th><th class="num">Qtd</th><th class="num">Valor unitário</th><th class="num">Desconto</th><th class="num">Valor total</th><th>Prazo de pagamento</th><th>Etapa do pedido</th><th>Entrega</th></tr></thead><tbody>` +
+   pedOrd.map(p=>{
+     const [st,cls]=pedidoStatus(p);
+     const cliRow=clienteDoCodigo(p.empresa,p.clienteCod);
+     const cidade=(cliRow&&cliRow.cidade)||(cli&&cli.cidade)||"—";
+     const estado=(cliRow&&cliRow.estado)||(cli&&cli.estado)||"—";
+     const razaoRow=p.razao||(cliRow&&(cliRow.fantasia||cliRow.razao))||(cli&&(cli.fantasia||cli.razao))||"—";
+     const liquido=pedidoTotal(p);
+     const descVal=(+p.descontoPct>0)? liquido/(1-(+p.descontoPct)/100)-liquido : 0;
+     let prazoTxt=p.prazoPag? dbr(p.prazoPag)+(p.parcelas>1?` · ${p.parcelas}x`:"") : "—";
+     if(!p.prazoPag){ const tt=titulos.filter(t=>String(t.pedido)===String(p.numPedido)); if(tt.length) prazoTxt=dbr(tt.map(t=>t.vencimento).filter(Boolean).sort().pop()||""); }
+     const entregaTxt=pill(st,cls) + (p.dataRetirada?`<br><small class="mut">${dbr(p.dataRetirada)}${p.recebidoPor?` · ${esc(p.recebidoPor)}`:""}</small>`:"") + (p.qtdEntr?`<br><small class="mut">${num(p.qtdEntr,0)}/${num(p.qtdVend,0)} un entregues</small>`:"");
+     return `<tr><td>${esc(p.empresa||"—")}</td><td><b>${esc(p.numPedido)}</b></td><td>${esc(p.nf||"—")}</td><td>${dbr(p.data)}</td><td>${esc(razaoRow)}</td><td>${esc(cidade)}</td><td>${esc(estado)}</td><td>${esc(p.produto||"—")}</td><td class="num">${num(p.qtdVend,0)}</td><td class="num">${money(+p.valorUnit||0)}</td><td class="num">${money(descVal)}</td><td class="num">${money(liquido)}</td><td>${esc(prazoTxt)}</td><td>${etapaPill(etapaDe(p))}</td><td>${entregaTxt}</td></tr>`;
+   }).join("") +
+   `</tbody></table><div class="empty" id="empty360Ped" ${pedOrd.length?"hidden":""}>Nenhum pedido deste cliente no período filtrado — amplie as datas acima e sincronize em Configurações → Sincronização do Omie.</div></div></div>`;
   const titOrd=[...titulos].sort((a,b)=>String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
   h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança.</p>
    <div class="tblwrap"><table><thead><tr><th>Documento</th><th>NF</th><th>Pedido</th><th>Emissão</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>` +
    titOrd.map(tt=>{ const sit=tituloSituacao(tt); return `<tr><td><b>${esc(tt.tituloNum||"—")}</b>${tt.parcela?`<br><small class="mut">parcela ${esc(tt.parcela)}</small>`:""}</td><td>${esc(tt.nf||"—")}</td><td>${esc(tt.pedido||"—")}</td><td>${dbr(tt.emissao)}</td><td>${dbr(tt.vencimento)}</td><td class="num">${money(tt.valor)}</td><td>${pill(sit.rot,sit.cls)}</td></tr>`; }).join("") +
    `</tbody></table><div class="empty" id="empty360Tit" ${titOrd.length?"hidden":""}>Nenhum título em aberto sincronizado para este cliente.</div></div></div>`;
-  if(historico.length){
-    h+=`<div class="card"><h2>Histórico por produto (base importada)</h2><p class="sub">Última compra registrada por produto na base histórica.</p>
-     <div class="tblwrap"><table><thead><tr><th>Produto</th><th>Última compra</th><th class="num">Último preço</th><th class="num">Qtd. total</th></tr></thead><tbody>` +
-     historico.slice(0,30).map(m=>`<tr><td>${esc(m.produto)}</td><td>${dbr(m.ultimaData)}</td><td class="num">${m.ultimoPreco===null||m.ultimoPreco===undefined?"—":num(m.ultimoPreco)}</td><td class="num">${num(m.qtd,0)}</td></tr>`).join("") +
-     `</tbody></table></div></div>`;
-  }
   box.innerHTML=h;
 }
 window.consultarCliente360 = function(){
@@ -2883,50 +2882,56 @@ window.selecionarCliente360 = function(cod){
   if($("qConsulta")) $("qConsulta").value = c ? (c.cnpj||c.razao||"") : "";
   window.consultarCliente360();
 };
+async function buscarOmieTermoEmpresa(cfg, termo){
+  const dig=soDigC(termo);
+  let achou=false;
+  await carregarEtapasOmie(cfg);
+  if(dig.length>=11){
+    let arr=[];
+    try{ const j=await omiePost(cfg,"geral/clientes/","ListarClientes",[{pagina:1,registros_por_pagina:20,clientesFiltro:{cnpj_cpf:dig}}]); arr=j.clientes_cadastro||[]; }catch(e){}
+    if(!arr.length){ try{ const cj=await omiePost(cfg,"geral/clientes/","ConsultarCliente",[{cnpj_cpf:dig}]); if(cj&&(cj.razao_social||cj.cnpj_cpf||cj.codigo_cliente_omie)) arr=[cj]; }catch(e){} }
+    arr.forEach(c=>{ upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)); achou=true; });
+    try{
+      const ts=await omieListarTudo(cfg,"financas/contareceber/","ListarContasReceber",
+        p=>({pagina:p,registros_por_pagina:100,filtrar_por_cpf_cnpj:dig,filtrar_apenas_titulos_em_aberto:"S",exibir_obs:"S",ordenar_por:"DATA_VENCIMENTO"}),
+        j=>j.conta_receber_cadastro||[], 10);
+      ts.forEach(t=>upsertTituloOmie(tituloNormDeOmie(t,cfg.nome)));
+    }catch(e){}
+  } else if(/^\d+$/.test(termo)){
+    const j=await omiePost(cfg,"produtos/pedido/","ConsultarPedido",[{codigo_pedido:parseInt(termo)}]);
+    await carregarEtapasOmie(cfg);
+    const vendMap=await carregarVendedoresOmie(cfg);
+    pedidoRowsFromOmie(j,cfg.nome,vendMap).forEach(r=>{ if(r.numPedido&&r.produto){ upsertPedidoSync(r); achou=true; } });
+    const codCli=j.cabecalho&&j.cabecalho.codigo_cliente;
+    if(codCli){ try{ const cj=await omiePost(cfg,"geral/clientes/","ConsultarCliente",[{codigo_cliente_omie:codCli}]); if(cj&&cj.razao_social) upsertClienteOmie(clienteNormDeOmie(cj,cfg.nome)); }catch(e){} }
+  } else {
+    let arr=[];
+    try{ const j=await omiePost(cfg,"geral/clientes/","ListarClientes",[{pagina:1,registros_por_pagina:20,clientesFiltro:{razao_social:termo}}]); arr=j.clientes_cadastro||[]; }catch(e){}
+    if(!arr.length){
+      const todas=await omieListarTudo(cfg,"geral/clientes/","ListarClientes",p=>({pagina:p,registros_por_pagina:100}),j=>j.clientes_cadastro||[],5);
+      todas.forEach(c=>upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)));
+      arr=todas.filter(c=>(c.razao_social||"").toUpperCase().includes(termo.toUpperCase())||(c.nome_fantasia||"").toUpperCase().includes(termo.toUpperCase()));
+    } else {
+      arr.forEach(c=>upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)));
+    }
+    if(arr.length) achou=true;
+  }
+  return achou;
+}
 window.buscarClienteOmieAgora = async function(){
   const termo=(($("qConsulta")&&$("qConsulta").value)||"").trim();
-  if(!termo){ msg("Digite CNPJ, razão social, pedido ou NF primeiro.", false); return; }
-  const {cfg}=empresaCfgConsulta();
-  if(!cfg||!cfg.appKey||!cfg.appSecret){ msg("Omie não configurado para esta empresa — preencha App Key/Secret em Configurações (com o Endpoint do proxy).", false); return; }
-  const dig=soDigC(termo);
-  try{
+  if(!termo){ msg("Digite o nome do cliente, CNPJ, pedido ou NF primeiro.", false); return; }
+  const idxs=(S.configOmie.empresas||[]).map((e,i)=>i).filter(i=>{ const e=S.configOmie.empresas[i]; return e.ativo!==false && e.appKey && e.appSecret; });
+  if(!idxs.length){ msg("Nenhuma empresa com App Key/Secret em Configurações.", false); return; }
+  let achou=false, ultimoErro="";
+  for(const i of idxs){
+    const cfg=S.configOmie.empresas[i];
     msg("Buscando “" + termo + "” no Omie (" + (cfg.nome||"empresa") + ")…", true);
-    await carregarEtapasOmie(cfg);
-    if(dig.length>=11){
-      let arr=[];
-      try{ const j=await omiePost(cfg,"geral/clientes/","ListarClientes",[{pagina:1,registros_por_pagina:20,clientesFiltro:{cnpj_cpf:dig}}]); arr=j.clientes_cadastro||[]; }catch(e){}
-      if(!arr.length){ try{ const cj=await omiePost(cfg,"geral/clientes/","ConsultarCliente",[{cnpj_cpf:dig}]); if(cj&&(cj.razao_social||cj.cnpj_cpf||cj.codigo_cliente_omie)) arr=[cj]; }catch(e){} }
-      arr.forEach(c=>upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)));
-      try{
-        const ts=await omieListarTudo(cfg,"financas/contareceber/","ListarContasReceber",
-          p=>({pagina:p,registros_por_pagina:100,filtrar_por_cpf_cnpj:dig,filtrar_apenas_titulos_em_aberto:"S",exibir_obs:"S",ordenar_por:"DATA_VENCIMENTO"}),
-          j=>j.conta_receber_cadastro||[], 10);
-        ts.forEach(t=>upsertTituloOmie(tituloNormDeOmie(t,cfg.nome)));
-      }catch(e){}
-    } else if(/^\d+$/.test(termo)){
-      const j=await omiePost(cfg,"produtos/pedido/","ConsultarPedido",[{codigo_pedido:parseInt(termo)}]);
-      await carregarEtapasOmie(cfg);
-      const vendMap=await carregarVendedoresOmie(cfg);
-      pedidoRowsFromOmie(j,cfg.nome,vendMap).forEach(r=>{ if(r.numPedido&&r.produto) upsertPedidoSync(r); });
-      const codCli=j.cabecalho&&j.cabecalho.codigo_cliente;
-      if(codCli){ try{ const cj=await omiePost(cfg,"geral/clientes/","ConsultarCliente",[{codigo_cliente_omie:codCli}]); if(cj&&cj.razao_social) upsertClienteOmie(clienteNormDeOmie(cj,cfg.nome)); }catch(e){} }
-    } else {
-      let arr=[];
-      try{ const j=await omiePost(cfg,"geral/clientes/","ListarClientes",[{pagina:1,registros_por_pagina:20,clientesFiltro:{razao_social:termo}}]); arr=j.clientes_cadastro||[]; }catch(e){}
-      if(!arr.length){
-        const todas=await omieListarTudo(cfg,"geral/clientes/","ListarClientes",p=>({pagina:p,registros_por_pagina:100}),j=>j.clientes_cadastro||[],5);
-        todas.forEach(c=>upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)));
-        arr=todas.filter(c=>(c.razao_social||"").toUpperCase().includes(termo.toUpperCase())||(c.nome_fantasia||"").toUpperCase().includes(termo.toUpperCase()));
-      } else {
-        arr.forEach(c=>upsertClienteOmie(clienteNormDeOmie(c,cfg.nome)));
-      }
-    }
-    save();
-    window.consultarCliente360();
-    msg("Busca no Omie concluída para “" + termo + "”.", true);
-  }catch(e){
-    msg("Não consegui buscar no Omie: " + e.message, false);
+    try{ if(await buscarOmieTermoEmpresa(cfg, termo)) achou=true; }catch(e){ ultimoErro=e.message; }
   }
+  save();
+  window.consultarCliente360();
+  msg(achou ? ("Busca no Omie concluída para “" + termo + "”.") : ("Não encontrei “" + termo + "” no Omie nas empresas configuradas." + (ultimoErro ? (" (" + ultimoErro + ")") : "")), achou);
 };
 function renderConsulta(){
   popularEmpresasConsulta();
@@ -2953,7 +2958,7 @@ function render(){
   const alvo = podeModulo(view) ? view : "dashboard";
   ({dashboard:renderDashboard, produtos:renderProdutos, precificacao:renderPrecificacao, materia:renderMp,
     compras:renderCompras, custos:renderCustos, producao:renderProducao, estoque:renderEstoque, resumo:renderResumo, vendas:renderVendas, consultar:renderConsulta,
-    clientes:renderClientes, avarias:renderAvarias, inventario:renderInventario, cadastros:renderCadastros, lancar:renderLancar, sugestao:renderSugestao, config:renderConfig, fechamento:renderFechamento}[alvo] || renderDashboard)();
+    avarias:renderAvarias, inventario:renderInventario, cadastros:renderCadastros, lancar:renderLancar, sugestao:renderSugestao, config:renderConfig, fechamento:renderFechamento}[alvo] || renderDashboard)();
   if(view==="dashboard") renderNav();
 }
 
