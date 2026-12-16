@@ -2676,7 +2676,7 @@ window.sincronizarOmie = async function(qual, empIdx){
     const partes=[];
     let truncou=false;
     if(qual==="clientes"||qual==="tudo"){ const r=await syncClientesOmie(cfg); partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes"); if(r.truncado) truncou=true; }
-    if(qual==="pedidos"||qual==="tudo"){ const r=await syncPedidosOmie(cfg); partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ por.pedidosDe=r.de||por.pedidosDe||""; por.pedidosAte=r.ate||por.pedidosAte||""; save(); } if(r.truncado) truncou=true; }
+    if(qual==="pedidos"||qual==="tudo"){ const r=await syncPedidosOmie(cfg); partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if(r.truncado) truncou=true; }
     if(qual==="titulos"||qual==="tudo"){ const r=await syncTitulosOmie(cfg); partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; }
     if(qual==="tudo") marcarSyncOmie(cfg,"tudo");
     renderConsulta(); renderSyncConfig();
