@@ -808,7 +808,15 @@ p{text-wrap:pretty}
    </section>
 
    <section class="view" id="view-config">
-    <div class="card"><h2>Usuários e e-mail</h2>
+    <div class="quicknav no-print" style="margin-bottom:6px">
+     <button type="button" onclick="rolarPara('cfgSecUsuarios')">Usuários e permissões</button>
+     <button type="button" onclick="rolarPara('cfgSecOmie')">Omie: empresas e sincronização</button>
+     <button type="button" onclick="rolarPara('cfgSecBanco')">Banco e backup</button>
+     <button type="button" onclick="rolarPara('cfgSecParametros')">Margens e produtos</button>
+    </div>
+    <h3 style="font-size:15px;margin:20px 0 4px">Pessoas e acesso</h3>
+
+    <div class="card" id="cfgSecUsuarios" style="scroll-margin-top:195px"><h2>Usuários e e-mail</h2>
      <p class="sub">Somente o <b>ADMINISTRADOR</b> mexe aqui. O e-mail de cada usuário é onde o sistema vai enviar relatórios e avisos quando o SMTP estiver ligado (configuração abaixo). A senha nunca fica em texto: é guardada como hash PBKDF2. Usuário desativado some da lista suspensa do login.</p>
      <div class="tblwrap" style="margin-bottom:12px"><table><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>E-mail</th><th>Ativo</th><th>Nova senha</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
      <h3 style="font-size:14px;margin:14px 0 8px">Incluir novo usuário</h3>
@@ -837,44 +845,13 @@ p{text-wrap:pretty}
       <div class="fld s2"><label class="fl" for="smtpTls">Criptografia (TLS/SSL)</label><select id="smtpTls" onchange="cfgSmtpSet('tls',this.value)"><option value="true">SIM</option><option value="false">NÃO</option></select></div>
      </div>
     </div>
-    <div class="card"><h2>Margens-alvo (%) — parâmetro do ADMINISTRADOR</h2>
-     <p class="sub">Só o ADMINISTRADOR altera (esta aba é só dele). Amarelo = editar. Mudou aqui, recalcula Produtos, Tabela de preço e status na hora.</p>
-     <div class="prem-grid" id="premGrid"></div>
-    </div>
-    <div class="card"><h2>Cadastrar novo produto/garrafa</h2>
-     <p class="sub">Cadastro novo de item (fica em Configurações porque é cadastro, não simulação). O produto entra no catálogo e já aparece em Produtos (simulador), Tabela de preço, Estoque e Lançamentos, com a preforma padrão escolhida aqui.</p>
-     <form class="inline" id="formGarrafa">
-      <div><label class="fl" for="gpNome">Nova garrafa/produto</label><input type="text" id="gpNome" required style="width:300px" placeholder="Ex.: GARRAFA PET CRISTAL 2L TESTE - UND"></div>
-      <div><label class="fl" for="gpPreforma">Preforma padrão</label><select id="gpPreforma" required></select></div>
-      <div><label class="fl" for="gpQtd">Qtd./fardo</label><input type="number" id="gpQtd" min="0" step="1" required style="width:100px"></div>
-      <div><label class="fl" for="gpTipo">Tipo</label><select id="gpTipo"><option>UNIDADE</option><option>FARDO</option></select></div>
-      <div><label class="fl" for="gpGram">Gramatura (g)</label><input type="number" id="gpGram" min="0" step="0.01" style="width:100px" placeholder="opcional"></div>
-      <div><label class="fl" for="gpPreco">Preço venda atual (R$)</label><input type="number" id="gpPreco" min="0" step="0.0001" required style="width:150px"></div>
-      <button class="btn prim" type="submit">Incluir garrafa</button>
-     </form>
-    </div>
-    <div class="card"><h2>Banco compartilhado (D1)</h2>
-     <p class="sub">Guarda o estado do sistema no banco da Cloudflare para todos os computadores usarem a mesma base (lançamentos, cadastros, pedidos sincronizados e chaves do Omie). O <b>OX_TOKEN fica só neste navegador</b> — não entra no banco nem no backup. Fluxo: no PC que já tem os dados certos, cole o token, salve/teste e clique em <b>Enviar este navegador para o banco</b>. Nos outros PCs, cole o mesmo token, salve/teste e clique em <b>Carregar do banco agora</b> (ou reabra o sistema).</p>
-     <div class="toolbar" style="margin-bottom:4px">
-      <div class="grow"><label class="fl" for="cfgApiBase">Endpoint da API (Worker)</label><input type="text" id="cfgApiBase" value="https://ox-omie-proxy.ti-eac.workers.dev/"></div>
-      <div class="grow"><label class="fl" for="cfgApiToken">Token OX_TOKEN</label><input type="password" id="cfgApiToken" autocomplete="off" placeholder="cole o token do secret OX_TOKEN"></div>
-      <div><label class="fl" for="cfgApiAtivo">Compartilhado?</label><select id="cfgApiAtivo"><option value="sim">SIM — usa o banco</option><option value="nao">NÃO — só este navegador</option></select></div>
-      <button class="btn" type="button" onclick="salvarCfgApi(false)">Salvar neste navegador</button>
-      <button class="btn" type="button" onclick="salvarCfgApi(true)">Salvar e testar</button>
-      <button class="btn prim" type="button" onclick="enviarAgoraApi()">Enviar este navegador para o banco</button>
-      <button class="btn ghost" type="button" onclick="carregarAgoraApi()">Carregar do banco agora</button>
-     </div>
-     <p class="sub" id="cfgApiStatus" style="margin:0"></p>
-    </div>
-    <div class="card"><h2>Backup e restauração</h2>
-     <p class="sub">Exportar/importar o backup completo deste navegador (dados, usuários, permissões, pedidos sincronizados e chaves do Omie) — por isso só o ADMINISTRADOR vê esta opção. Exporte antes de trocar de máquina ou de redefinir.</p>
-     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button type="button" class="btn" id="btnBackup">Exportar backup (JSON)</button>
-      <button type="button" class="btn ghost" id="btnImport">Importar backup…</button>
-      <input type="file" id="fileImport" accept="application/json" hidden>
-      <button type="button" class="btn danger" id="btnReset">Redefinir para os dados importados</button>
-     </div>
-     <p class="sub" style="margin-top:10px">Redefinir apaga todas as edições, lançamentos e sincronizações **deste navegador** e volta à base importada da planilha.</p>
+    <h3 style="font-size:15px;margin:20px 0 4px">Omie — empresas e sincronização</h3>
+
+    <div class="card" id="cfgSecOmie" style="scroll-margin-top:195px"><h2>Configurações — Integração Omie por empresa</h2>
+     <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, o Lançar pedido libera os campos para preencher na mão.</p>
+     <div class="toolbar"><div><label class="fl" for="cfgAtivaSel">Empresa padrão na busca do pedido</label><select id="cfgAtivaSel" onchange="cfgSetAtiva(this.value)"></select></div>
+     <button class="btn ghost" type="button" onclick="addEmpresa()">+ Adicionar empresa</button></div>
+     <div id="cfgEmpresas"></div>
     </div>
     <div class="card"><h2>Sincronização do Omie</h2>
      <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a **Consulta de clientes (Cliente 360)** e o módulo Vendas. Pode ser manual por aqui ou **automática** em todas as empresas configuradas: ao abrir o sistema ou de hora em hora, conforme o intervalo. Automático só roda com o sistema aberto neste navegador — aba fechada, nada sincroniza em segundo plano.</p>
@@ -889,13 +866,13 @@ p{text-wrap:pretty}
      </div>
      <p class="sub" id="cfgSyncInfo2" style="margin:0"></p>
     </div>
-    <div class="card"><h2>Proxy Omie (Cloudflare Worker) — corrige o “Failed to fetch”</h2>
+    <div class="card"><h2>Proxy Omie (Cloudflare Worker) — corrige o “Failed to fetch”</h2><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:13px">Ver código do proxy (só para reinstalar/atualizar o Worker)</summary>
      <p class="sub">Medido na Omie: a resposta traz <b>Access-Control-Allow-Origin: null</b> para origem https — ou seja, o navegador **bloqueia** a chamada direta do site (é o “Failed to fetch” do Testar conexão). A saída é um proxy minúsculo na **sua** Cloudflare que repassa a chamada e devolve o cabeçalho CORS certo. Ele não guarda nada: só repassa o corpo (com App Key/Secret) entre este navegador e a Omie. O código abaixo já foi testado ponta a ponta (preflight, repasse e erro de chave inválida em JSON).</p>
      <ol style="margin:0 0 12px;padding-left:20px;font-size:13px;line-height:1.7">
       <li>Na Cloudflare (conta souox.com): <b>Workers &amp; Pages → Create → Worker</b>, nome <b>ox-omie-proxy</b>.</li>
       <li>Clique em <b>Edit code</b>, apague o conteúdo, cole o código abaixo e clique em <b>Deploy</b>.</li>
       <li>Anote a URL do Worker (ex.: <b>https://ox-omie-proxy.seusubdominio.workers.dev/</b>).</li>
-      <li>Nas empresas abaixo, troque o <b>Endpoint base</b> pela URL do Worker (mantendo a barra no fim) e clique em <b>Testar conexão</b>.</li>
+      <li>No card de integração acima, troque o <b>Endpoint base</b> pela URL do Worker (mantendo a barra no fim) e clique em <b>Testar conexão</b>.</li>
      </ol>
      <pre id="cfgProxyCode" style="background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;font-size:11px;line-height:1.5;overflow:auto;max-height:300px;margin:0 0 10px">// Proxy Omie para o sistema OX Embalagens (Cloudflare Worker)
 const ORIGIN = "https://embalagens.souox.com";
@@ -948,13 +925,52 @@ export default {
 };</pre>
      <button class="btn" type="button" onclick="copiarProxy()">Copiar código do proxy</button>
      <p class="sub" style="margin-top:10px">Atenção: o Worker atual é a <b>v2 (proxy da Omie + banco D1)</b>, no arquivo <b>C:\txt\ox-api-worker.js</b> desta máquina — é esse código que deve ficar implantado. O código v1 acima é só o histórico do proxy antigo. Versões novas do Worker continuam manuais no painel, porque o token desta automação não tem escopo de Workers (`workers-scripts.write`).</p>
+     </details>
     </div>
-    <div class="card"><h2>Configurações — Integração Omie por empresa</h2>
-     <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, o Lançar pedido libera os campos para preencher na mão.</p>
-     <div class="toolbar"><div><label class="fl" for="cfgAtivaSel">Empresa padrão na busca do pedido</label><select id="cfgAtivaSel" onchange="cfgSetAtiva(this.value)"></select></div>
-     <button class="btn ghost" type="button" onclick="addEmpresa()">+ Adicionar empresa</button></div>
-     <div id="cfgEmpresas"></div>
+    <h3 style="font-size:15px;margin:20px 0 4px">Dados do sistema — banco e backup</h3>
+
+    <div class="card" id="cfgSecBanco" style="scroll-margin-top:195px"><h2>Banco compartilhado (D1)</h2>
+     <p class="sub">Guarda o estado do sistema no banco da Cloudflare para todos os computadores usarem a mesma base (lançamentos, cadastros, pedidos sincronizados e chaves do Omie). O <b>OX_TOKEN fica só neste navegador</b> — não entra no banco nem no backup. Fluxo: no PC que já tem os dados certos, cole o token, salve/teste e clique em <b>Enviar este navegador para o banco</b>. Nos outros PCs, cole o mesmo token, salve/teste e clique em <b>Carregar do banco agora</b> (ou reabra o sistema).</p>
+     <div class="toolbar" style="margin-bottom:4px">
+      <div class="grow"><label class="fl" for="cfgApiBase">Endpoint da API (Worker)</label><input type="text" id="cfgApiBase" value="https://ox-omie-proxy.ti-eac.workers.dev/"></div>
+      <div class="grow"><label class="fl" for="cfgApiToken">Token OX_TOKEN</label><input type="password" id="cfgApiToken" autocomplete="off" placeholder="cole o token do secret OX_TOKEN"></div>
+      <div><label class="fl" for="cfgApiAtivo">Compartilhado?</label><select id="cfgApiAtivo"><option value="sim">SIM — usa o banco</option><option value="nao">NÃO — só este navegador</option></select></div>
+      <button class="btn" type="button" onclick="salvarCfgApi(false)">Salvar neste navegador</button>
+      <button class="btn" type="button" onclick="salvarCfgApi(true)">Salvar e testar</button>
+      <button class="btn prim" type="button" onclick="enviarAgoraApi()">Enviar este navegador para o banco</button>
+      <button class="btn ghost" type="button" onclick="carregarAgoraApi()">Carregar do banco agora</button>
+     </div>
+     <p class="sub" id="cfgApiStatus" style="margin:0"></p>
     </div>
+    <div class="card"><h2>Backup e restauração</h2>
+     <p class="sub">Exportar/importar o backup completo deste navegador (dados, usuários, permissões, pedidos sincronizados e chaves do Omie) — por isso só o ADMINISTRADOR vê esta opção. Exporte antes de trocar de máquina ou de redefinir.</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn" id="btnBackup">Exportar backup (JSON)</button>
+      <button type="button" class="btn ghost" id="btnImport">Importar backup…</button>
+      <input type="file" id="fileImport" accept="application/json" hidden>
+      <button type="button" class="btn danger" id="btnReset">Redefinir para os dados importados</button>
+     </div>
+     <p class="sub" style="margin-top:10px">Redefinir apaga todas as edições, lançamentos e sincronizações **deste navegador** e volta à base importada da planilha.</p>
+    </div>
+    <h3 style="font-size:15px;margin:20px 0 4px">Parâmetros e cadastros</h3>
+
+    <div class="card" id="cfgSecParametros" style="scroll-margin-top:195px"><h2>Margens-alvo (%) — parâmetro do ADMINISTRADOR</h2>
+     <p class="sub">Só o ADMINISTRADOR altera (esta aba é só dele). Amarelo = editar. Mudou aqui, recalcula Produtos, Tabela de preço e status na hora.</p>
+     <div class="prem-grid" id="premGrid"></div>
+    </div>
+    <div class="card"><h2>Cadastrar novo produto/garrafa</h2>
+     <p class="sub">Cadastro novo de item (fica em Configurações porque é cadastro, não simulação). O produto entra no catálogo e já aparece em Produtos (simulador), Tabela de preço, Estoque e Lançamentos, com a preforma padrão escolhida aqui.</p>
+     <form class="inline" id="formGarrafa">
+      <div><label class="fl" for="gpNome">Nova garrafa/produto</label><input type="text" id="gpNome" required style="width:300px" placeholder="Ex.: GARRAFA PET CRISTAL 2L TESTE - UND"></div>
+      <div><label class="fl" for="gpPreforma">Preforma padrão</label><select id="gpPreforma" required></select></div>
+      <div><label class="fl" for="gpQtd">Qtd./fardo</label><input type="number" id="gpQtd" min="0" step="1" required style="width:100px"></div>
+      <div><label class="fl" for="gpTipo">Tipo</label><select id="gpTipo"><option>UNIDADE</option><option>FARDO</option></select></div>
+      <div><label class="fl" for="gpGram">Gramatura (g)</label><input type="number" id="gpGram" min="0" step="0.01" style="width:100px" placeholder="opcional"></div>
+      <div><label class="fl" for="gpPreco">Preço venda atual (R$)</label><input type="number" id="gpPreco" min="0" step="0.0001" required style="width:150px"></div>
+      <button class="btn prim" type="submit">Incluir garrafa</button>
+     </form>
+    </div>
+
    </section>
 
    <section class="view" id="view-fechamento">
