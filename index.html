@@ -898,7 +898,7 @@ td,th{overflow-wrap:break-word}
     </div>
     <div class="card" id="cfgCobranca">
      <h2>Cobrança por WhatsApp e e-mail</h2>
-     <p class="sub">Modelos usados nos ícones de cobrança da <b>Consulta de clientes</b> (títulos em aberto). O WhatsApp abre o WhatsApp Web/app com a mensagem pronta para o celular cadastrado do cliente; o e-mail abre o programa de e-mail com destinatário, assunto e texto prontos. Placeholders: <b>{cliente}</b>, <b>{qtd}</b>, <b>{total}</b>, <b>{documentos}</b>, <b>{hoje}</b>, <b>{remetente}</b>.</p>
+     <p class="sub">Modelos usados nos ícones de cobrança da <b>Consulta de clientes</b> (títulos em aberto). O WhatsApp abre o WhatsApp Web/app com a mensagem pronta para o celular cadastrado do cliente; o e-mail abre o programa de e-mail com destinatário, assunto e texto prontos. Placeholders: <b>{cliente}</b>, <b>{qtd}</b>, <b>{titulos}</b> (ex.: “17 títulos”), <b>{total}</b>, <b>{documentos}</b>, <b>{hoje}</b>, <b>{remetente}</b>.</p>
      <div class="formgrid">
       <div class="fld s3"><label class="fl" for="cobEmailDe">E-mail de cobrança (assinatura)</label><input type="email" id="cobEmailDe" placeholder="cobranca@empresa.com.br" onchange="cobSet('emailDe',this.value)"></div>
       <div class="fld s6"><label class="fl" for="cobAssunto">Assunto do e-mail</label><input type="text" id="cobAssunto" onchange="cobSet('assunto',this.value)"></div>
@@ -1040,11 +1040,11 @@ const USUARIOS_PADRAO = [
   {login:"vendedora", nome:"Vendedora", perfil:"VENDEDORA", email:"", salt:"ff590a93f1cb08904bb378b312c9462b", iter:100000, hash:"de3cf462be8a48f2c02d18cb15bc52ac75c56109d39281bb5f1e7d5580b03f1c", ativo:true},
 ];
 const COBRANCA_PADRAO = {
-  versao:2,
+  versao:3,
   emailDe:"",
-  assunto:"Cobrança Grupo OX · OX Embalagens — {qtd} título(s) em aberto ({total})",
-  whatsapp:"Olá, {cliente}! Aqui é o financeiro do Grupo OX (OX Embalagens). Constam {qtd} título(s) em aberto, total de {total}:\n{documentos}\nPodemos combinar a regularização? Se já pagou, envie o comprovante por aqui. Para boleto, segunda via ou negociação, é só responder.",
-  email:"Prezado(a) {cliente},\n\nPassando para lembrar dos títulos em aberto no valor total de {total} ({qtd} título(s)):\n\n{documentos}\n\nSe o pagamento já foi realizado, por favor desconsidere esta mensagem e nos envie o comprovante.\nCaso precise de boleto, segunda via ou queira negociar, responda este e-mail ou fale com a gente pelo WhatsApp.\n\nAtenciosamente,\n\nGrupo OX · OX Embalagens\nFinanceiro\nwww.souox.com · Instagram @ox.grupo\nContato: {remetente}"
+  assunto:"Cobrança Grupo OX · OX Embalagens — {titulos} em aberto ({total})",
+  whatsapp:"Olá, {cliente}! Aqui é o financeiro do Grupo OX (OX Embalagens). Constam {titulos} em aberto, total de {total}: {documentos}. Podemos combinar a regularização? Se já pagou, envie o comprovante por aqui. Para boleto, segunda via ou negociação, é só responder.",
+  email:"Prezado(a) {cliente},\n\nPassando para lembrar dos títulos em aberto no valor total de {total} ({titulos}):\n\n{documentos}\n\nSe o pagamento já foi realizado, por favor desconsidere esta mensagem e nos envie o comprovante. Caso precise de boleto, segunda via ou queira negociar, responda este e-mail ou fale com a gente pelo WhatsApp.\n\nAtenciosamente,\n\nGrupo OX · OX Embalagens\nFinanceiro\nwww.souox.com · Instagram @ox.grupo\n{remetente}"
 };
 function defaultState(){
   const mpPrecoBase = {}; SEED.mp.forEach(m => mpPrecoBase[m.chave] = m.precoBase);
@@ -3445,17 +3445,20 @@ function telWhats360(cli){
 const ICO_WA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
 const ICO_MAIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`;
 function cobrancaCfg(){ if(!S.cobranca || typeof S.cobranca!=="object") S.cobranca = JSON.parse(JSON.stringify(COBRANCA_PADRAO)); return S.cobranca; }
-function docListaCob(tits){
+function docListaCob(tits, sep){
+  const s = sep===undefined ? " · " : sep;
   const arr = tits.map(t=>`${t.tituloNum||t.codigo}${t.parcela?("/"+String(t.parcela).split("/")[0]):""} (vence ${dbr(t.vencimento)})`);
-  return arr.slice(0,25).join(" · ") + (arr.length>25 ? " · e mais " + (arr.length-25) : "");
+  const vis = arr.slice(0,25).map(x=> s===" · " ? x : "• " + x);
+  return vis.join(s) + (arr.length>25 ? s + "e mais " + (arr.length-25) : "");
 }
-function cobrancaTexto(tpl, cli, tits){
+function cobrancaTexto(tpl, cli, tits, sep){
   const total = tits.reduce((a,t)=>a+(+t.valor||0),0);
   const rep = {
     cliente: (cli && (cli.fantasia || cli.razao)) || (tits[0] && tits[0].razao) || "cliente",
-    qtd: String(tits.length), total: money(total), documentos: docListaCob(tits),
+    qtd: String(tits.length), titulos: tits.length + (tits.length===1 ? " título" : " títulos"),
+    total: money(total), documentos: docListaCob(tits, sep),
     hoje: dbr(new Date().toISOString().slice(0,10)),
-    remetente: cobrancaCfg().emailDe || "OX Embalagens"
+    remetente: cobrancaCfg().emailDe || "ox.grupo@souox.com"
   };
   return String(tpl||"").replace(/\{(\w+)\}/g, (m,k)=> rep[k]!==undefined ? rep[k] : m);
 }
@@ -3474,8 +3477,7 @@ function waLinkCob(cli, tits){
 function mailLinkCob(cli, tits){
   if(!cli || !cli.email || !tits || !tits.length) return "";
   const cfg = cobrancaCfg();
-  let corpo = cobrancaTexto(cfg.email, cli, tits);
-  if(cfg.emailDe && !corpo.includes(cfg.emailDe)) corpo += "\n" + cfg.emailDe;
+  const corpo = cobrancaTexto(cfg.email, cli, tits, "\n");
   return "mailto:" + encodeURIComponent(cli.email) + "?subject=" + encodeURIComponent(cobrancaTexto(cfg.assunto, cli, tits)) + "&body=" + encodeURIComponent(corpo);
 }
 function contatoTitulo(tt, cli){
