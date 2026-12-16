@@ -954,10 +954,10 @@ export default {
     <h3 style="font-size:15px;margin:20px 0 4px">Dados do sistema — banco e backup</h3>
 
     <div class="card" id="cfgSecBanco" style="scroll-margin-top:195px"><h2>Banco compartilhado (D1)</h2>
-     <p class="sub">Guarda o estado do sistema no banco da Cloudflare para todos os computadores usarem a mesma base (lançamentos, cadastros, pedidos sincronizados e chaves do Omie). O <b>OX_TOKEN fica só neste navegador</b> — não entra no banco nem no backup. Fluxo: no PC que já tem os dados certos, cole o token, salve/teste e clique em <b>Enviar este navegador para o banco</b>. Nos outros PCs, cole o mesmo token, salve/teste e clique em <b>Carregar do banco agora</b> (ou reabra o sistema).</p>
+     <p class="sub">Guarda o estado do sistema no banco da Cloudflare para todos os computadores usarem a mesma base (lançamentos, cadastros, pedidos sincronizados e chaves do Omie). <b>Em qualquer PC basta abrir o sistema</b> — a base da nuvem carrega sozinha e cada salvamento volta para o banco, sem configurar token por máquina. O campo de token abaixo é opcional (só para chamadas fora do navegador). Só o ADMINISTRADOR altera esta configuração.</p>
      <div class="toolbar" style="margin-bottom:4px">
       <div class="grow"><label class="fl" for="cfgApiBase">Endpoint da API (Worker)</label><input type="text" id="cfgApiBase" value="https://ox-omie-proxy.ti-eac.workers.dev/"></div>
-      <div class="grow"><label class="fl" for="cfgApiToken">Token OX_TOKEN</label><input type="password" id="cfgApiToken" autocomplete="off" placeholder="cole o token do secret OX_TOKEN"></div>
+      <div class="grow"><label class="fl" for="cfgApiToken">Token OX_TOKEN (opcional)</label><input type="password" id="cfgApiToken" autocomplete="off" placeholder="no dia a dia fica vazio"></div>
       <div><label class="fl" for="cfgApiAtivo">Compartilhado?</label><select id="cfgApiAtivo"><option value="sim">SIM — usa o banco</option><option value="nao">NÃO — só este navegador</option></select></div>
       <button class="btn" type="button" onclick="salvarCfgApi(false)">Salvar neste navegador</button>
       <button class="btn" type="button" onclick="salvarCfgApi(true)">Salvar e testar</button>
@@ -1138,7 +1138,8 @@ function completarEstado(st){
   if(!Array.isArray(st.ajustesEstoque)) st.ajustesEstoque = [];
   return st;
 }
-function apiAtiva(cfg){ cfg = cfg || apiCfg(); return !!(cfg.base && cfg.token && !cfg.desativado); }
+function apiAtiva(cfg){ cfg = cfg || apiCfg(); return !cfg.desativado; }
+function apiHeaders(cfg, base){ const h = Object.assign({}, base||{}); if(cfg && cfg.token) h["X-OX-Token"] = cfg.token; return h; }
 function apiHashAtual(){ try{ return hashStr(JSON.stringify(S)); }catch(e){ return ""; } }
 function agendarSyncApi(payload){
   const cfg = apiCfg();
@@ -1159,7 +1160,7 @@ async function enviarEstadoApi(keep){
   if(h===_apiUltimoHash && !_apiForcar) return true;
   _apiEnviando = true;
   try{
-    const resp = await fetch(apiUrl(cfg), {method:"PUT", headers:{"Content-Type":"application/json","X-OX-Token":cfg.token}, body:body, keepalive:!!keep});
+    const resp = await fetch(apiUrl(cfg), {method:"PUT", headers:apiHeaders(cfg, {"Content-Type":"application/json"}), body:body, keepalive:!!keep});
     if(!resp.ok) throw new Error("HTTP " + resp.status);
     _apiUltimoHash = h; _apiForcar = false;
     if(_apiPend===body) _apiPend = "";
@@ -1191,7 +1192,7 @@ async function carregarEstadoRemoto(forcar){
   if(!apiAtiva(cfg)) return false;
   const st = $("cfgApiStatus");
   try{
-    const resp = await fetch(apiUrl(cfg), {headers:{"X-OX-Token":cfg.token}});
+    const resp = await fetch(apiUrl(cfg), {headers:apiHeaders(cfg, {})});
     if(!resp.ok) throw new Error("HTTP " + resp.status);
     const j = await resp.json().catch(()=>null);
     const dados = j ? j.dados : null;
@@ -1239,9 +1240,9 @@ function preencherCfgApi(){
   if(tok && document.activeElement!==tok) tok.value = cfg.token || "";
   if(ativo) ativo.value = cfg.desativado ? "nao" : "sim";
   if(st && !st.textContent)
-    st.textContent = (cfg.token && !cfg.desativado)
+    st.textContent = (!cfg.desativado)
       ? ("Banco compartilhado ligado neste navegador" + (cfg.ultimoEnvio ? " — última sincronização: " + new Date(cfg.ultimoEnvio).toLocaleString("pt-BR") + "." : "."))
-      : "Banco compartilhado desligado/não configurado neste navegador — os dados ficam só aqui até colar o OX_TOKEN e salvar.";
+      : "Banco compartilhado desligado neste navegador — os dados ficam só aqui até ligar em SIM e salvar.";
 }
 function lerCfgApiForm(){
   const cfg = apiCfg();
@@ -1254,7 +1255,6 @@ function lerCfgApiForm(){
 }
 window.salvarCfgApi = async function(testar){
   const cfg = lerCfgApiForm();
-  if(!cfg.desativado && !cfg.token){ msg("Cole o OX_TOKEN para ligar o banco compartilhado neste navegador.", false); return; }
   if(cfg.desativado){ atualizarSaveState("local"); preencherCfgApi(); msg("Banco compartilhado desligado neste navegador — os dados ficam só aqui.", true); return; }
   atualizarSaveState("local");
   msg("Configuração do banco salva neste navegador.", true);
@@ -1262,10 +1262,10 @@ window.salvarCfgApi = async function(testar){
 };
 window.testarCfgApi = async function(){
   const cfg = apiCfg(); const st = $("cfgApiStatus");
-  if(!apiAtiva(cfg)){ if(st) st.textContent = "Cole o OX_TOKEN e deixe o compartilhado em SIM para testar."; return false; }
+  if(!apiAtiva(cfg)){ if(st) st.textContent = "Deixe o compartilhado em SIM para testar."; return false; }
   if(st) st.textContent = "Testando o banco compartilhado…";
   try{
-    const resp = await fetch(apiUrl(cfg), {headers:{"X-OX-Token":cfg.token}});
+    const resp = await fetch(apiUrl(cfg), {headers:apiHeaders(cfg, {})});
     if(!resp.ok) throw new Error("HTTP " + resp.status);
     const j = await resp.json().catch(()=>null);
     const vazio = !j || !j.dados || (typeof j.dados==="object" && Object.keys(j.dados).length===0);
@@ -1279,15 +1279,15 @@ window.testarCfgApi = async function(){
 };
 window.enviarAgoraApi = async function(){
   const cfg = lerCfgApiForm();
-  if(!apiAtiva(cfg)){ msg("Cole o OX_TOKEN, deixe o compartilhado em SIM e clique em Salvar antes de enviar.", false); return; }
+  if(!apiAtiva(cfg)){ msg("Deixe o compartilhado em SIM e clique em Salvar antes de enviar.", false); return; }
   const c = apiCfg(); c.publicado = true; saveApiCfg(c);
   _apiPend = JSON.stringify(S); _apiForcar = true;
   const ok = await enviarEstadoApi(false);
-  msg(ok ? "Estado deste navegador enviado para o banco compartilhado." : "Falha ao enviar para o banco — confira token/endpoint em Configurações → Banco compartilhado (D1).", ok);
+  msg(ok ? "Estado deste navegador enviado para o banco compartilhado." : "Falha ao enviar para o banco — confira o endpoint em Configurações → Banco compartilhado (D1).", ok);
 };
 window.carregarAgoraApi = async function(){
   const cfg = lerCfgApiForm();
-  if(!apiAtiva(cfg)){ msg("Cole o OX_TOKEN e deixe o compartilhado em SIM antes de carregar do banco.", false); return; }
+  if(!apiAtiva(cfg)){ msg("Deixe o compartilhado em SIM antes de carregar do banco.", false); return; }
   if(_apiPend && !confirm("Carregar do banco agora? Alterações locais ainda não enviadas deste PC serão substituídas pela versão do banco.")) return;
   _apiPend = ""; _apiUltimoHash = "";
   const c = apiCfg(); c.ultimoRemoto = ""; c.ultimoHash = ""; saveApiCfg(c);
