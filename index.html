@@ -853,6 +853,19 @@ p{text-wrap:pretty}
       <button class="btn prim" type="submit">Incluir garrafa</button>
      </form>
     </div>
+    <div class="card"><h2>Banco compartilhado (D1)</h2>
+     <p class="sub">Guarda o estado do sistema no banco da Cloudflare para todos os computadores usarem a mesma base (lançamentos, cadastros, pedidos sincronizados e chaves do Omie). O <b>OX_TOKEN fica só neste navegador</b> — não entra no banco nem no backup. Fluxo: no PC que já tem os dados certos, cole o token, salve/teste e clique em <b>Enviar este navegador para o banco</b>. Nos outros PCs, cole o mesmo token, salve/teste e clique em <b>Carregar do banco agora</b> (ou reabra o sistema).</p>
+     <div class="toolbar" style="margin-bottom:4px">
+      <div class="grow"><label class="fl" for="cfgApiBase">Endpoint da API (Worker)</label><input type="text" id="cfgApiBase" value="https://ox-omie-proxy.ti-eac.workers.dev/"></div>
+      <div class="grow"><label class="fl" for="cfgApiToken">Token OX_TOKEN</label><input type="password" id="cfgApiToken" autocomplete="off" placeholder="cole o token do secret OX_TOKEN"></div>
+      <div><label class="fl" for="cfgApiAtivo">Compartilhado?</label><select id="cfgApiAtivo"><option value="sim">SIM — usa o banco</option><option value="nao">NÃO — só este navegador</option></select></div>
+      <button class="btn" type="button" onclick="salvarCfgApi(false)">Salvar neste navegador</button>
+      <button class="btn" type="button" onclick="salvarCfgApi(true)">Salvar e testar</button>
+      <button class="btn prim" type="button" onclick="enviarAgoraApi()">Enviar este navegador para o banco</button>
+      <button class="btn ghost" type="button" onclick="carregarAgoraApi()">Carregar do banco agora</button>
+     </div>
+     <p class="sub" id="cfgApiStatus" style="margin:0"></p>
+    </div>
     <div class="card"><h2>Backup e restauração</h2>
      <p class="sub">Exportar/importar o backup completo deste navegador (dados, usuários, permissões, pedidos sincronizados e chaves do Omie) — por isso só o ADMINISTRADOR vê esta opção. Exporte antes de trocar de máquina ou de redefinir.</p>
      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -934,7 +947,7 @@ export default {
   }
 };</pre>
      <button class="btn" type="button" onclick="copiarProxy()">Copiar código do proxy</button>
-     <p class="sub" style="margin-top:10px">Mesmo código salvo no arquivo <b>C:\txt\ox-omie-proxy.js</b> desta máquina. Token desta automação não tem escopo de Workers (`workers-scripts.write`), por isso a criação é manual no painel — 2 minutos, uma vez só, e vale para as três empresas.</p>
+     <p class="sub" style="margin-top:10px">Atenção: o Worker atual é a <b>v2 (proxy da Omie + banco D1)</b>, no arquivo <b>C:\txt\ox-api-worker.js</b> desta máquina — é esse código que deve ficar implantado. O código v1 acima é só o histórico do proxy antigo. Versões novas do Worker continuam manuais no painel, porque o token desta automação não tem escopo de Workers (`workers-scripts.write`).</p>
     </div>
     <div class="card"><h2>Configurações — Integração Omie por empresa</h2>
      <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, o Lançar pedido libera os campos para preencher na mão.</p>
@@ -1032,12 +1045,216 @@ if(typeof S.saneantesKw!=="string") S.saneantesKw = "";
 if(!Array.isArray(S.ajustesEstoque)) S.ajustesEstoque = [];
 
 function save(){
-  try { localStorage.setItem(LSKEY, JSON.stringify(S)); }
+  let payload = "";
+  try { payload = JSON.stringify(S); localStorage.setItem(LSKEY, payload); }
   catch(e){ /* armazenamento cheio/bloqueado: segue em memoria */ }
   const t = new Date().toLocaleTimeString("pt-BR");
-  $("savedFlag").textContent = "Salvo " + t;
-  $("saveState").textContent = "Alterações salvas neste navegador";
+  const sf = $("savedFlag"); if(sf) sf.textContent = "Salvo " + t;
+  agendarSyncApi(payload);
 }
+
+/* ---------- banco compartilhado (D1 via Worker) ---------- */
+const APICFGKEY = "ox-embalagens-apicfg-v1";
+const API_PADRAO = "https://ox-omie-proxy.ti-eac.workers.dev";
+let _apiTimer = null, _apiPend = "", _apiEnviando = false, _apiForcar = false;
+function apiCfg(){ try{ return JSON.parse(localStorage.getItem(APICFGKEY)||"null") || {}; }catch(e){ return {}; } }
+let _apiUltimoHash = apiCfg().ultimoHash || "";
+function saveApiCfg(c){ try{ localStorage.setItem(APICFGKEY, JSON.stringify(c)); }catch(e){} }
+function apiUrl(cfg){ return String((cfg&&cfg.base)||API_PADRAO).replace(/\/+$/,"") + "/api/estado"; }
+function hashStr(s){ s = String(s||""); let h = 0x811c9dc5; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = (h*16777619)>>>0; } return s.length + ":" + h.toString(36); }
+function estadoValido(x){ return !!(x && typeof x==="object" && !Array.isArray(x) && x.premissas && x.mpPrecoBase && x.prodPreco && Array.isArray(x.compras) && Array.isArray(x.custos)); }
+function parseDbTs(v){ if(!v) return NaN; let s = String(v); if(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) s = s.replace(" ","T") + "Z"; const t = Date.parse(s); return isNaN(t) ? NaN : t; }
+function atualizarSaveState(modo){
+  const el = $("saveState"); if(!el) return;
+  el.textContent = modo==="compartilhado" ? "Salvo no banco compartilhado" : modo==="remoto" ? "Banco compartilhado carregado" : modo==="erro" ? "Salvo só neste navegador (banco falhou)" : modo==="pendente" ? "Salvando no banco compartilhado…" : "Alterações salvas neste navegador";
+}
+function completarEstado(st){
+  if(!st || typeof st!=="object") return st;
+  if(!Array.isArray(st.producao)) st.producao = [];
+  if(!Array.isArray(st.producaoDia)) st.producaoDia = [];
+  if(!Array.isArray(st.avarias)) st.avarias = (SEED.avariasLog||[]).map(x => ({...x}));
+  if(!Array.isArray(st.mpNovas)) st.mpNovas = [];
+  if(!Array.isArray(st.produtosNovas)) st.produtosNovas = [];
+  if(!st.cadastros || !Array.isArray(st.cadastros.funcionarios)) st.cadastros = JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]}));
+  if(st.logoData === undefined) st.logoData = null;
+  if(!st.sugPremissas) st.sugPremissas = {horizonte:1, minimo:0.5, meses:12, unidCx:{}};
+  if(!Array.isArray(st.pedidos)) st.pedidos = [];
+  if(!st.configOmie || !Array.isArray(st.configOmie.empresas) || !st.configOmie.empresas.length)
+    st.configOmie = {ativa:0, empresas:[
+      {nome:"OX COMÉRCIO", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
+      {nome:"OX CASTANHAL", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
+      {nome:"OX MARABÁ", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true}]};
+  if(!Array.isArray(st.usuarios) || !st.usuarios.length) st.usuarios = USUARIOS_PADRAO.map(u=>({...u}));
+  else USUARIOS_PADRAO.forEach(p=>{ if(!st.usuarios.some(u=>u.login===p.login)) st.usuarios.push({...p}); });
+  if(!st.permissoes || typeof st.permissoes!=="object") st.permissoes = {};
+  if(!st.smtp || typeof st.smtp!=="object") st.smtp = {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""};
+  if(!Array.isArray(st.clientesOmie)) st.clientesOmie = [];
+  if(!Array.isArray(st.titulosOmie)) st.titulosOmie = [];
+  if(!st.omieSync || typeof st.omieSync!=="object") st.omieSync = {};
+  if(!st.omieSyncPorEmpresa || typeof st.omieSyncPorEmpresa!=="object") st.omieSyncPorEmpresa = {};
+  if(!st.omieAuto || typeof st.omieAuto!=="object") st.omieAuto = {modo:"manual"};
+  if(!st.vendedoresOmie || typeof st.vendedoresOmie!=="object") st.vendedoresOmie = {};
+  if(typeof st.saneantesKw!=="string") st.saneantesKw = "";
+  if(!Array.isArray(st.ajustesEstoque)) st.ajustesEstoque = [];
+  return st;
+}
+function apiAtiva(cfg){ cfg = cfg || apiCfg(); return !!(cfg.base && cfg.token && !cfg.desativado); }
+function apiHashAtual(){ try{ return hashStr(JSON.stringify(S)); }catch(e){ return ""; } }
+function agendarSyncApi(payload){
+  const cfg = apiCfg();
+  if(!apiAtiva(cfg) || !cfg.publicado){ atualizarSaveState("local"); return; }
+  const body = payload || JSON.stringify(S);
+  const h = hashStr(body);
+  if(h===_apiUltimoHash && !_apiForcar){ atualizarSaveState("compartilhado"); return; }
+  _apiPend = body;
+  clearTimeout(_apiTimer);
+  atualizarSaveState("pendente");
+  _apiTimer = setTimeout(()=>{ enviarEstadoApi(false); }, 700);
+}
+async function enviarEstadoApi(keep){
+  const cfg = apiCfg();
+  if(!apiAtiva(cfg) || _apiEnviando) return false;
+  if(!_apiPend) _apiPend = JSON.stringify(S);
+  const body = _apiPend; const h = hashStr(body);
+  if(h===_apiUltimoHash && !_apiForcar) return true;
+  _apiEnviando = true;
+  try{
+    const resp = await fetch(apiUrl(cfg), {method:"PUT", headers:{"Content-Type":"application/json","X-OX-Token":cfg.token}, body:body, keepalive:!!keep});
+    if(!resp.ok) throw new Error("HTTP " + resp.status);
+    _apiUltimoHash = h; _apiForcar = false;
+    if(_apiPend===body) _apiPend = "";
+    const c = apiCfg(); c.publicado = true; c.ultimoHash = h; c.ultimoEnvio = new Date().toISOString(); c.ultimoRemoto = new Date().toISOString(); saveApiCfg(c);
+    atualizarSaveState("compartilhado");
+    const st = $("cfgApiStatus"); if(st) st.textContent = "Banco compartilhado: sincronizado às " + new Date().toLocaleTimeString("pt-BR") + ".";
+    if(_apiPend) setTimeout(()=>{ enviarEstadoApi(false); }, 300);
+    return true;
+  }catch(e){
+    atualizarSaveState("erro");
+    const st = $("cfgApiStatus"); if(st) st.textContent = "Banco compartilhado: falha ao salvar (" + e.message + ") — os dados seguem neste navegador e serão tentados de novo no próximo salvamento.";
+    return false;
+  }finally{ _apiEnviando = false; }
+}
+function adotarEstadoRemoto(dados, atualizado){
+  if(!estadoValido(dados)) return false;
+  S = completarEstado(dados);
+  try{ localStorage.setItem(LSKEY, JSON.stringify(S)); }catch(e){}
+  _apiUltimoHash = hashStr(JSON.stringify(S)); _apiPend = ""; _apiForcar = false;
+  const c = apiCfg(); c.publicado = true; c.ultimoHash = _apiUltimoHash; if(atualizado) c.ultimoRemoto = atualizado; saveApiCfg(c);
+  atualizarSaveState("remoto");
+  try{ renderLoginUsers(); }catch(e){}
+  try{ applyLogo(); }catch(e){}
+  try{ router(); }catch(e){}
+  return true;
+}
+async function carregarEstadoRemoto(forcar){
+  const cfg = apiCfg();
+  if(!apiAtiva(cfg)) return false;
+  const st = $("cfgApiStatus");
+  try{
+    const resp = await fetch(apiUrl(cfg), {headers:{"X-OX-Token":cfg.token}});
+    if(!resp.ok) throw new Error("HTTP " + resp.status);
+    const j = await resp.json().catch(()=>null);
+    const dados = j ? j.dados : null;
+    const vazio = !dados || (typeof dados==="object" && Object.keys(dados).length===0);
+    if(vazio){
+      if(st) st.textContent = "Banco compartilhado ainda vazio — neste PC, use “Enviar este navegador para o banco” para publicar a base atual.";
+      atualizarSaveState("local");
+      return false;
+    }
+    if(!estadoValido(dados)) return false;
+    const remotoHash = hashStr(JSON.stringify(dados));
+    const localHash = apiHashAtual();
+    if(remotoHash===localHash){
+      _apiUltimoHash = remotoHash;
+      const c = apiCfg(); c.publicado = true; c.ultimoHash = remotoHash; if(j.atualizado_em) c.ultimoRemoto = j.atualizado_em; saveApiCfg(c);
+      return true;
+    }
+    if(!forcar && _apiPend) return false; /* edição local em andamento nesta abertura: ela será enviada */
+    if(!forcar && cfg.publicado){
+      if(cfg.ultimoHash===remotoHash) return true;
+      const tsRemoto = parseDbTs(j.atualizado_em), tsConhecido = parseDbTs(cfg.ultimoRemoto);
+      if(!isNaN(tsRemoto) && !isNaN(tsConhecido) && tsRemoto<=tsConhecido){
+        /* remoto é o que já conhecíamos e o cache local divergiu: publica o cache local */
+        _apiPend = JSON.stringify(S); _apiForcar = true; enviarEstadoApi(false);
+        return false;
+      }
+    }
+    if(forcar) _apiPend = "";
+    if(adotarEstadoRemoto(dados, j.atualizado_em)){
+      if(st) st.textContent = "Banco compartilhado carregado (" + (j.atualizado_em||"") + ").";
+      msg("Dados carregados do banco compartilhado.", true);
+      return true;
+    }
+    return false;
+  }catch(e){
+    atualizarSaveState("erro");
+    const st2 = $("cfgApiStatus"); if(st2) st2.textContent = "Banco compartilhado indisponível (" + e.message + ") — usando os dados deste navegador.";
+    return false;
+  }
+}
+function preencherCfgApi(){
+  const cfg = apiCfg();
+  const base = $("cfgApiBase"), tok = $("cfgApiToken"), ativo = $("cfgApiAtivo"), st = $("cfgApiStatus");
+  if(base && document.activeElement!==base) base.value = cfg.base || API_PADRAO;
+  if(tok && document.activeElement!==tok) tok.value = cfg.token || "";
+  if(ativo) ativo.value = cfg.desativado ? "nao" : "sim";
+  if(st && !st.textContent)
+    st.textContent = (cfg.token && !cfg.desativado)
+      ? ("Banco compartilhado ligado neste navegador" + (cfg.ultimoEnvio ? " — última sincronização: " + new Date(cfg.ultimoEnvio).toLocaleString("pt-BR") + "." : "."))
+      : "Banco compartilhado desligado/não configurado neste navegador — os dados ficam só aqui até colar o OX_TOKEN e salvar.";
+}
+function lerCfgApiForm(){
+  const cfg = apiCfg();
+  const baseEl = $("cfgApiBase"), tokEl = $("cfgApiToken"), ativoEl = $("cfgApiAtivo");
+  cfg.base = String((baseEl && baseEl.value) || cfg.base || API_PADRAO).trim().replace(/\/+$/,"");
+  cfg.token = String((tokEl && tokEl.value) || "").trim();
+  cfg.desativado = !ativoEl || ativoEl.value!=="sim";
+  saveApiCfg(cfg);
+  return cfg;
+}
+window.salvarCfgApi = async function(testar){
+  const cfg = lerCfgApiForm();
+  if(!cfg.desativado && !cfg.token){ msg("Cole o OX_TOKEN para ligar o banco compartilhado neste navegador.", false); return; }
+  if(cfg.desativado){ atualizarSaveState("local"); preencherCfgApi(); msg("Banco compartilhado desligado neste navegador — os dados ficam só aqui.", true); return; }
+  atualizarSaveState("local");
+  msg("Configuração do banco salva neste navegador.", true);
+  if(testar) await window.testarCfgApi(); else preencherCfgApi();
+};
+window.testarCfgApi = async function(){
+  const cfg = apiCfg(); const st = $("cfgApiStatus");
+  if(!apiAtiva(cfg)){ if(st) st.textContent = "Cole o OX_TOKEN e deixe o compartilhado em SIM para testar."; return false; }
+  if(st) st.textContent = "Testando o banco compartilhado…";
+  try{
+    const resp = await fetch(apiUrl(cfg), {headers:{"X-OX-Token":cfg.token}});
+    if(!resp.ok) throw new Error("HTTP " + resp.status);
+    const j = await resp.json().catch(()=>null);
+    const vazio = !j || !j.dados || (typeof j.dados==="object" && Object.keys(j.dados).length===0);
+    if(st) st.textContent = vazio ? "Conexão OK — banco ainda vazio. Use “Enviar este navegador para o banco”." : "Conexão OK — banco compartilhado respondeu (atualizado em " + (j.atualizado_em||"") + ").";
+    return true;
+  }catch(e){
+    if(st) st.textContent = "Falha na conexão com o banco: " + e.message;
+    msg("Falha no banco compartilhado: " + e.message, false);
+    return false;
+  }
+};
+window.enviarAgoraApi = async function(){
+  const cfg = lerCfgApiForm();
+  if(!apiAtiva(cfg)){ msg("Cole o OX_TOKEN, deixe o compartilhado em SIM e clique em Salvar antes de enviar.", false); return; }
+  const c = apiCfg(); c.publicado = true; saveApiCfg(c);
+  _apiPend = JSON.stringify(S); _apiForcar = true;
+  const ok = await enviarEstadoApi(false);
+  msg(ok ? "Estado deste navegador enviado para o banco compartilhado." : "Falha ao enviar para o banco — confira token/endpoint em Configurações → Banco compartilhado (D1).", ok);
+};
+window.carregarAgoraApi = async function(){
+  const cfg = lerCfgApiForm();
+  if(!apiAtiva(cfg)){ msg("Cole o OX_TOKEN e deixe o compartilhado em SIM antes de carregar do banco.", false); return; }
+  if(_apiPend && !confirm("Carregar do banco agora? Alterações locais ainda não enviadas deste PC serão substituídas pela versão do banco.")) return;
+  _apiPend = ""; _apiUltimoHash = "";
+  const c = apiCfg(); c.ultimoRemoto = ""; c.ultimoHash = ""; saveApiCfg(c);
+  await carregarEstadoRemoto(true);
+};
+window.addEventListener("beforeunload", ()=>{ if(_apiPend) enviarEstadoApi(true); });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden" && _apiPend) enviarEstadoApi(true); });
 function msg(txt, ok){
   const m = $("msg"); m.textContent = txt; m.className = "msg " + (ok ? "ok" : "err");
   if(txt) setTimeout(()=>{ if(m.textContent===txt){ m.textContent=""; m.className="msg"; } }, 4500);
@@ -2218,7 +2435,7 @@ function renderConfig(){
      <div class="fld s2"><button class="btn danger" type="button" onclick="delEmpresa(${i})" style="width:100%;height:36px">Remover empresa</button></div>
     </div>
    </div>`).join("");
-  renderUsuarios(); renderPermissoes(); preencherSmtp(); renderSyncConfig(); preencherPremissas();
+  renderUsuarios(); renderPermissoes(); preencherSmtp(); preencherCfgApi(); renderSyncConfig(); preencherPremissas();
   const gp0=$("gpPreforma");
   if(gp0 && gp0.options.length!==mpTodas().length){
     const curG=gp0.value;
@@ -3414,24 +3631,28 @@ $("fileImport").addEventListener("change", e=>{
   f.text().then(t=>{
     try { const obj = JSON.parse(t);
       if(!obj.premissas || !Array.isArray(obj.compras)) throw new Error("formato");
-      S = obj; save(); router(); msg("Backup importado.", true);
+      const cfgApiImp = apiCfg();
+      if(apiAtiva(cfgApiImp) && cfgApiImp.publicado && !confirm("Importar este backup substituirá também o banco compartilhado (todos os PCs). Continuar?")) return;
+      S = completarEstado(obj); save(); router(); msg("Backup importado.", true);
     } catch(err){ msg("Arquivo inválido — importe um backup exportado por este sistema.", false); }
   });
   e.target.value="";
 });
 $("btnReset").addEventListener("click", ()=>{
+  const cfgApiReset = apiCfg();
+  if(apiAtiva(cfgApiReset) && cfgApiReset.publicado){ msg("Redefinir está bloqueado com o banco compartilhado ligado: isso apagaria a base de todos os PCs. Desligue em Configurações → Banco compartilhado (D1), redefina e depois religue/enviando se quiser.", false); return; }
   if(!confirm("Redefinir tudo para os dados importados da planilha? Suas edições, compras e lançamentos serão apagados deste navegador. Exporte um backup antes se quiser guardar.")) return;
   localStorage.removeItem(LSKEY); S = defaultState(); save(); router(); msg("Sistema redefinido para a base importada.", true);
 });
 
-$("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Os dados ficam só neste navegador (localStorage) — o ADMINISTRADOR deve exportar o backup regularmente em Configurações → Backup e restauração.";
+$("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Por padrão os dados ficam neste navegador (localStorage); com o banco compartilhado ligado em Configurações → Banco compartilhado (D1), todos os computadores usam a mesma base. O ADMINISTRADOR deve exportar o backup regularmente em Configurações → Backup e restauração.";
 if(!$("cData").value) $("cData").value = new Date().toISOString().slice(0,10);
 if($("dData") && !$("dData").value) $("dData").value = new Date().toISOString().slice(0,10);
 renderLoginUsers();
 if(sessao()) $("loginGate").classList.add("off");
 applyLogo();
 router();
-if(sessao()) autoSyncSePrecisar();
+carregarEstadoRemoto(false).then(()=>{ if(sessao()) autoSyncSePrecisar(); });
 </script>
 </body>
 </html>
