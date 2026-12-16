@@ -672,7 +672,7 @@ p{text-wrap:pretty}
       </div>
      </form>
     </div>
-    <div class="card"><h2>Pedidos lançados — vendido × entregue</h2><p class="sub">O que foi vendido (Omie) contra o que já foi entregue/retirado. Use “Registrar entrega” para baixar a quantidade entregue.</p>
+    <div class="card"><h2>Pedidos lançados — vendido × entregue</h2><p class="sub">O que foi vendido (Omie) contra o que já foi entregue/retirado. Use “Registrar entrega” para baixar a quantidade entregue. Buscar um pedido já lançado **atualiza** o lançamento (não duplica) e preserva a entrega baixada.</p>
      <div class="kpis" id="pedKpis"></div>
      <div class="toolbar"><div class="grow"><label class="fl" for="qPedidos">Buscar nº pedido, cliente ou produto</label><input class="search" id="qPedidos" type="text"></div></div>
      <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="num">Qtd. vend.</th><th class="num">Qtd. entr.</th><th class="num">Valor total</th><th>Tipo pag.</th><th>Etapa</th><th>Vendedor</th><th>Recebido por</th><th>Retirada</th><th>Status</th><th></th></tr></thead><tbody id="tbPedidos"></tbody></table><div class="empty" id="emptyPedidos" hidden>Nenhum pedido lançado ainda — use o formulário acima.</div></div>
@@ -2212,7 +2212,7 @@ function renderPedidos(){
     pk("Pendentes/parciais", pend, pend?"alert":"");
   $("tbPedidos").innerHTML = lista.map(p=>{
     const [st, cls] = pedidoStatus(p); const i = S.pedidos.indexOf(p);
-    return `<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">NF ${esc(p.nf||"—")}</small></td><td>${dbr(p.data)}</td>
+    return `<tr><td><b>${esc(p.numPedido)}</b><br><small class="mut">NF ${esc(p.nf||"—")}</small>${p.empresa?`<br><small class="mut">${esc(p.empresa)}</small>`:""}</td><td>${dbr(p.data)}</td>
       <td>${esc(p.razao||"—")}<br><small class="mut">${esc(p.cnpj||"")}</small></td><td>${esc(p.produto)}</td>
       <td class="num">${num(p.qtdVend,0)}</td><td class="num">${num(p.qtdEntr,0)}</td><td class="num">${money(pedidoTotal(p))}</td>
       <td>${esc(p.tipoPag||"—")}${p.formaPagOmie?`<br><small class="mut">Omie: ${esc(p.formaPagOmie)}</small>`:""}</td>
@@ -2240,6 +2240,7 @@ window.delPedido = function(i){
 $("formPedido").addEventListener("submit", e=>{
   e.preventDefault();
   const p = {
+    empresa: (()=>{ const s=$("pEmpresa"); return (s && s.selectedIndex>=0) ? s.options[s.selectedIndex].textContent.trim() : ""; })(),
     numPedido: $("pNum").value.trim(), nf: $("pNf").value.trim(), data: $("pData").value,
     cnpj: $("pCnpj").value.trim(), razao: $("pRazao").value.trim(), produto: $("pProduto").value,
     qtdVend: parseFloat($("pQtd").value), valorUnit: parseFloat($("pUnit").value),
@@ -2251,8 +2252,27 @@ $("formPedido").addEventListener("submit", e=>{
     obs: $("pObs").value.trim()
   };
   if(!p.numPedido || !p.produto || !(p.qtdVend>0) || !(p.valorUnit>=0)){ msg("Preencha nº do pedido, produto, quantidade e valor unitário.", false); return; }
-  S.pedidos.push(p); save(); renderPedidos();
-  msg("Pedido " + p.numPedido + " incluído.", true);
+  const idxEx = S.pedidos.findIndex(x=>x.numPedido===p.numPedido && (!(x.empresa) || x.empresa===p.empresa));
+  let msgTxt;
+  if(idxEx>=0){
+    const antigo = S.pedidos[idxEx];
+    /* rebusca atualiza o lançamento e preserva a baixa de entrega + campos manuais não preenchidos agora */
+    if(!p.qtdEntr) p.qtdEntr = antigo.qtdEntr||0;
+    if(!p.recebidoPor) p.recebidoPor = antigo.recebidoPor||"";
+    if(!p.dataRetirada) p.dataRetirada = antigo.dataRetirada||"";
+    if(!p.tipoPag) p.tipoPag = antigo.tipoPag||"";
+    if(!p.financeiro) p.financeiro = antigo.financeiro||"";
+    if(!p.vencimento) p.vencimento = antigo.vencimento||"";
+    if(!p.vendedor) p.vendedor = antigo.vendedor||"";
+    if(!p.empresa) p.empresa = antigo.empresa||"";
+    S.pedidos[idxEx] = p;
+    msgTxt = "Pedido " + p.numPedido + " atualizado (já estava lançado — a entrega baixada foi preservada).";
+  } else {
+    S.pedidos.push(p);
+    msgTxt = "Pedido " + p.numPedido + " incluído.";
+  }
+  save(); renderPedidos();
+  msg(msgTxt, true);
   e.target.reset();
   const _pe = $("pEmpresa"); if(_pe) _pe.value = String(S.configOmie.ativa||0);
   document.querySelectorAll(".auto-field").forEach(el=>{ el.readOnly = true; if(el.tagName==="SELECT") el.disabled = true; el.classList.add("auto"); el.classList.remove("inp-yellow"); });
