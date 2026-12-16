@@ -425,12 +425,6 @@ p{text-wrap:pretty}
     <button type="button" class="sair" id="btnSair" title="Sair do sistema"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Sair</span></button>
    </div>
    <span class="base"><span class="dot"></span><span id="saveState">Dados salvos neste navegador</span></span>
-   <div class="side-dados">
-    <button type="button" id="btnBackup">Exportar backup (JSON)</button>
-    <button type="button" id="btnImport">Importar backup…</button>
-    <input type="file" id="fileImport" accept="application/json" hidden>
-    <button type="button" id="btnReset" class="danger">Redefinir para os dados importados</button>
-   </div>
   </div>
  </aside>
  <div class="main">
@@ -844,6 +838,16 @@ p{text-wrap:pretty}
       <div class="fld s3"><label class="fl" for="smtpRemetente">E-mail remetente (de)</label><input type="email" id="smtpRemetente" placeholder="sistema@empresa.com.br" onchange="cfgSmtpSet('remetente',this.value)"></div>
       <div class="fld s2"><label class="fl" for="smtpTls">Criptografia (TLS/SSL)</label><select id="smtpTls" onchange="cfgSmtpSet('tls',this.value)"><option value="true">SIM</option><option value="false">NÃO</option></select></div>
      </div>
+    </div>
+    <div class="card"><h2>Backup e restauração</h2>
+     <p class="sub">Exportar/importar o backup completo deste navegador (dados, usuários, permissões, pedidos sincronizados e chaves do Omie) — por isso só o ADMINISTRADOR vê esta opção. Exporte antes de trocar de máquina ou de redefinir.</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn" id="btnBackup">Exportar backup (JSON)</button>
+      <button type="button" class="btn ghost" id="btnImport">Importar backup…</button>
+      <input type="file" id="fileImport" accept="application/json" hidden>
+      <button type="button" class="btn danger" id="btnReset">Redefinir para os dados importados</button>
+     </div>
+     <p class="sub" style="margin-top:10px">Redefinir apaga todas as edições, lançamentos e sincronizações **deste navegador** e volta à base importada da planilha.</p>
     </div>
     <div class="card"><h2>Proxy Omie (Cloudflare Worker) — corrige o “Failed to fetch”</h2>
      <p class="sub">Medido na Omie: a resposta traz <b>Access-Control-Allow-Origin: null</b> para origem https — ou seja, o navegador **bloqueia** a chamada direta do site (é o “Failed to fetch” do Testar conexão). A saída é um proxy minúsculo na **sua** Cloudflare que repassa a chamada e devolve o cabeçalho CORS certo. Ele não guarda nada: só repassa o corpo (com App Key/Secret) entre este navegador e a Omie. O código abaixo já foi testado ponta a ponta (preflight, repasse e erro de chave inválida em JSON).</p>
@@ -2973,7 +2977,7 @@ $("btnReset").addEventListener("click", ()=>{
   localStorage.removeItem(LSKEY); S = defaultState(); save(); router(); msg("Sistema redefinido para a base importada.", true);
 });
 
-$("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Os dados ficam só neste navegador (localStorage) — use Exportar backup regularmente.";
+$("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Os dados ficam só neste navegador (localStorage) — o ADMINISTRADOR deve exportar o backup regularmente em Configurações → Backup e restauração.";
 if(!$("cData").value) $("cData").value = new Date().toISOString().slice(0,10);
 if($("dData") && !$("dData").value) $("dData").value = new Date().toISOString().slice(0,10);
 renderLoginUsers();
