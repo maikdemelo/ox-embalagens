@@ -361,7 +361,13 @@ p{text-wrap:pretty}
  .card,.kpi,.tblwrap,.pill{border:1px solid CanvasText}
 }
 /* ajuste de visualizacao: cabe na tela sem rolagem lateral da pagina */
-html,body{overflow-x:hidden}
+body{overflow-x:clip}
+.main>*,.content,.view,.card,.tblwrap,.kpis>*,.grid2>*,.toolbar>*,.pagina>*,.bar>*{min-width:0}
+.content{width:100%}
+.card,.tblwrap{max-width:100%}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr))}
+.formgrid{grid-template-columns:repeat(12,minmax(0,1fr))}
+td,th{overflow-wrap:break-word}
 @media(max-width:1500px){
  .side{width:224px}
  .main{margin-left:224px}
