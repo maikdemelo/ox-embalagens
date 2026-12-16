@@ -1134,6 +1134,7 @@ function completarEstado(st){
   if(!st.omieSyncPorEmpresa || typeof st.omieSyncPorEmpresa!=="object") st.omieSyncPorEmpresa = {};
   if(!st.omieAuto || typeof st.omieAuto!=="object") st.omieAuto = {modo:"manual"};
   if(!st.vendedoresOmie || typeof st.vendedoresOmie!=="object") st.vendedoresOmie = {};
+  if(!st.omieSyncErros || typeof st.omieSyncErros!=="object") st.omieSyncErros = {};
   if(typeof st.saneantesKw!=="string") st.saneantesKw = "";
   if(!Array.isArray(st.ajustesEstoque)) st.ajustesEstoque = [];
   return st;
@@ -3232,7 +3233,7 @@ window.sincronizarOmie = async function(qual, empIdx){
   window.__syncOmieRodando = true;
   const partes=[], falhas=[];
   let truncou=false, okAlguma=false;
-  const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; return r; }catch(e){ falhas.push(nome + ": " + e.message); return null; } };
+  const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; try{ if(S.omieSyncErros) delete S.omieSyncErros[cfg.nome||"empresa"]; }catch(_){} return r; }catch(e){ falhas.push(nome + ": " + e.message); try{ if(!S.omieSyncErros || typeof S.omieSyncErros!=="object") S.omieSyncErros = {}; S.omieSyncErros[cfg.nome||"empresa"] = {etapa:nome, erro:String((e&&e.message)||e), quando:new Date().toISOString()}; save(); }catch(_){} return null; } };
   if(qual==="clientes"||qual==="tudo"){ const r=await etapa("clientes", ()=>syncClientesOmie(cfg)); if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes"); if(r.truncado) truncou=true; } }
   if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg)); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if(r.truncado) truncou=true; } }
   if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; } }
@@ -3315,7 +3316,9 @@ function renderSyncConfig(){
     const nc=(S.clientesOmie||[]).filter(x=>x.empresa===e.nome).length;
     const nt=(S.titulosOmie||[]).filter(x=>x.empresa===e.nome).length;
     const np=(S.pedidos||[]).filter(x=>x.empresa===e.nome).length;
-    return `${e.nome||"Empresa"}: clientes ${fmtTs(p.clientes)} (${nc}) · pedidos ${fmtTs(p.pedidos)} (${np} aqui) · títulos ${fmtTs(p.titulos)} (${nt} em aberto)`;
+    const baseTxt = `${e.nome||"Empresa"}: clientes ${fmtTs(p.clientes)} (${nc}) · pedidos ${fmtTs(p.pedidos)} (${np} aqui) · títulos ${fmtTs(p.titulos)} (${nt} em aberto)`;
+    const erSync = ((S.omieSyncErros||{})[e.nome]||null);
+    return baseTxt + (erSync ? `<br><span style="color:#be123c">Último erro em ${esc(erSync.etapa)} (${fmtTs(erSync.quando)}): ${esc(erSync.erro)}</span>` : "");
   }).join("<br>");
   if(info) info.innerHTML=linhas;
   if(infoC){
