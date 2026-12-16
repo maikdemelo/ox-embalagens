@@ -2272,8 +2272,8 @@ if($("btnPrintSug")) $("btnPrintSug").addEventListener("click", ()=>{
 
 function omieBase(cfg){ return String(cfg.endpoint || "https://app.omie.com.br/api/v1/").replace(/\/?$/, "/"); }
 async function omiePost(cfg, caminho, call, param){
-  const esperas = [6000, 15000, 30000];
-  for(let tent = 0; tent <= esperas.length; tent++){
+  const esperasPadrao = [8000, 20000, 40000, 60000, 60000];
+  for(let tent = 0; tent <= esperasPadrao.length; tent++){
     let resp;
     try{
       resp = await fetch(omieBase(cfg) + caminho, {method:"POST", headers:{"Content-Type":"application/json"},
@@ -2283,8 +2283,9 @@ async function omiePost(cfg, caminho, call, param){
     }
     const j = await resp.json().catch(()=>null);
     const fault = (j && (j.faultstring || j.error_description)) || "";
-    if(fault && /REDUNDANT|redundante/i.test(fault) && tent < esperas.length){
-      const espera = esperas[tent];
+    if(fault && /REDUNDANT|redundante/i.test(fault) && tent < esperasPadrao.length){
+      const mAsp = fault.match(/Aguarde\s+(\d+)\s+segundos/i);
+      const espera = mAsp ? ((+mAsp[1]) + 15) * 1000 : esperasPadrao[tent];
       msg("Omie pediu uma pausa (consumo redundante) — aguardando " + Math.round(espera/1000) + "s e tentando de novo…", true);
       const inf = $("cfgSyncInfo2"); if(inf) inf.textContent = "Omie pediu uma pausa (consumo redundante) — aguardando " + Math.round(espera/1000) + "s e tentando de novo…";
       await new Promise(r=>setTimeout(r, espera));
@@ -3039,6 +3040,7 @@ async function omieListarTudo(cfg, caminho, call, montarParam, extrair, maxPag){
     totalPag=j.total_de_paginas||pagina;
     msg("Buscando no Omie… página " + pagina + "/" + totalPag, true);
     const infPag = $("cfgSyncInfo2"); if(infPag) infPag.textContent = "Buscando no Omie (" + (cfg.nome||"empresa") + ")… página " + pagina + "/" + totalPag;
+    if(pagina < totalPag && pagina <= maxPag) await new Promise(r=>setTimeout(r, 600));
     pagina++;
   }
   out.truncado = pagina<=totalPag;
