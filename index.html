@@ -2256,19 +2256,30 @@ if($("btnPrintSug")) $("btnPrintSug").addEventListener("click", ()=>{
 
 function omieBase(cfg){ return String(cfg.endpoint || "https://app.omie.com.br/api/v1/").replace(/\/?$/, "/"); }
 async function omiePost(cfg, caminho, call, param){
-  let resp;
-  try{
-    resp = await fetch(omieBase(cfg) + caminho, {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({call, app_key:cfg.appKey, app_secret:cfg.appSecret, param})});
-  }catch(e){
-    throw new Error("bloqueio CORS/rede: o navegador não deixa chamar a Omie direto (a Omie responde Access-Control-Allow-Origin: null para origem https). Aponte o Endpoint base para o proxy do Cloudflare — card “Proxy Omie” logo abaixo.");
+  const esperas = [6000, 15000, 30000];
+  for(let tent = 0; tent <= esperas.length; tent++){
+    let resp;
+    try{
+      resp = await fetch(omieBase(cfg) + caminho, {method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({call, app_key:cfg.appKey, app_secret:cfg.appSecret, param})});
+    }catch(e){
+      throw new Error("bloqueio CORS/rede: o navegador não deixa chamar a Omie direto (a Omie responde Access-Control-Allow-Origin: null para origem https). Aponte o Endpoint base para o proxy do Cloudflare — card “Proxy Omie” logo abaixo.");
+    }
+    const j = await resp.json().catch(()=>null);
+    const fault = (j && (j.faultstring || j.error_description)) || "";
+    if(fault && /REDUNDANT|redundante/i.test(fault) && tent < esperas.length){
+      const espera = esperas[tent];
+      msg("Omie pediu uma pausa (consumo redundante) — aguardando " + Math.round(espera/1000) + "s e tentando de novo…", true);
+      const inf = $("cfgSyncInfo2"); if(inf) inf.textContent = "Omie pediu uma pausa (consumo redundante) — aguardando " + Math.round(espera/1000) + "s e tentando de novo…";
+      await new Promise(r=>setTimeout(r, espera));
+      continue;
+    }
+    if(j && j.faultstring) throw new Error(j.faultstring);
+    if(j && j.error_description) throw new Error(j.error_description);
+    if(j && j.message && !resp.ok) throw new Error(j.message);
+    if(!resp.ok) throw new Error("HTTP " + resp.status);
+    return j;
   }
-  const j = await resp.json().catch(()=>null);
-  if(j && j.faultstring) throw new Error(j.faultstring);
-  if(j && j.error_description) throw new Error(j.error_description);
-  if(j && j.message && !resp.ok) throw new Error(j.message);
-  if(!resp.ok) throw new Error("HTTP " + resp.status);
-  return j;
 }
 window.testarOmie = async function(i){
   const cfg = S.configOmie.empresas[i];
@@ -3011,6 +3022,7 @@ async function omieListarTudo(cfg, caminho, call, montarParam, extrair, maxPag){
     out=out.concat(extrair(j)||[]);
     totalPag=j.total_de_paginas||pagina;
     msg("Buscando no Omie… página " + pagina + "/" + totalPag, true);
+    const infPag = $("cfgSyncInfo2"); if(infPag) infPag.textContent = "Buscando no Omie (" + (cfg.nome||"empresa") + ")… página " + pagina + "/" + totalPag;
     pagina++;
   }
   out.truncado = pagina<=totalPag;
@@ -3174,20 +3186,20 @@ window.sincronizarOmie = async function(qual, empIdx){
   if(empIdx!==undefined && empIdx!==null && empIdx!=="") cfg=(S.configOmie.empresas||[])[+empIdx];
   else cfg=empresaCfgConsulta().cfg;
   if(!cfg || !cfg.appKey || !cfg.appSecret){ msg("Omie não configurado para esta empresa — preencha App Key/Secret em Configurações (com o Endpoint do proxy).", false); return false; }
-  try{
-    const partes=[];
-    let truncou=false;
-    if(qual==="clientes"||qual==="tudo"){ const r=await syncClientesOmie(cfg); partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes"); if(r.truncado) truncou=true; }
-    if(qual==="pedidos"||qual==="tudo"){ const r=await syncPedidosOmie(cfg); partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if(r.truncado) truncou=true; }
-    if(qual==="titulos"||qual==="tudo"){ const r=await syncTitulosOmie(cfg); partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; }
-    if(qual==="tudo") marcarSyncOmie(cfg,"tudo");
-    renderConsulta(); renderSyncConfig();
+  const partes=[], falhas=[];
+  let truncou=false, okAlguma=false;
+  const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; return r; }catch(e){ falhas.push(nome + ": " + e.message); return null; } };
+  if(qual==="clientes"||qual==="tudo"){ const r=await etapa("clientes", ()=>syncClientesOmie(cfg)); if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes"); if(r.truncado) truncou=true; } }
+  if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg)); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if(r.truncado) truncou=true; } }
+  if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; } }
+  if(qual==="tudo" && okAlguma) marcarSyncOmie(cfg,"tudo");
+  renderConsulta(); renderSyncConfig();
+  if(falhas.length){
+    msg("Sincronização parcial (" + (cfg.nome||"empresa") + ")" + (partes.length ? " — " + partes.join(" · ") : "") + " | Falhou: " + falhas.join(" | "), false);
+  }else{
     msg("Sincronização concluída (" + (cfg.nome||"empresa") + ") — " + partes.join(" · ") + "." + (truncou ? " Atenção: lista grande ultrapassou o limite de páginas — refine o período para trazer o restante." : ""), true);
-    return true;
-  }catch(e){
-    msg("Falha ao sincronizar (" + (cfg.nome||"empresa") + "): " + e.message, false);
-    return false;
   }
+  return okAlguma;
 };
 window.sincronizarTodasEmpresas = async function(){
   const idxs=(S.configOmie.empresas||[]).map((e,i)=>i).filter(i=>{ const e=S.configOmie.empresas[i]; return e.ativo!==false && e.appKey && e.appSecret; });
