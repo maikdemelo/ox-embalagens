@@ -3287,7 +3287,7 @@ window.sincronizarOmie = async function(qual, empIdx){
   if(qual==="clientes"||qual==="tudo"){ const r=await etapa("clientes", ()=>syncClientesOmie(cfg)); if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes"); if(r.truncado) truncou=true; } }
   if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg)); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if(r.truncado) truncou=true; } }
   if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; } }
-  if(qual==="tudo" && okAlguma) marcarSyncOmie(cfg,"tudo");
+  if(qual==="tudo" && okAlguma && !falhas.length) marcarSyncOmie(cfg,"tudo");
   renderConsulta(); renderSyncConfig();
   if(falhas.length){
     msg("Sincronização parcial (" + (cfg.nome||"empresa") + ")" + (partes.length ? " — " + partes.join(" · ") : "") + " | Falhou: " + falhas.join(" | "), false);
