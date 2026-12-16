@@ -306,6 +306,40 @@ select.auto{background:#f1f5f9!important;color:#64748b}
  .bar-quem .txt{display:none}
  .bar{padding:8px 14px;gap:8px}
 }
+/* ===== design v2 (padrao Logistica): shell corrigido, card-h/card-b, botoes, busca, tabelas ===== */
+[hidden]{display:none!important}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#22c55e;flex:0 0 6px}
+.side-pe span::before{content:none!important}
+.side-pe span{flex:initial}
+.side-pe .avatar{flex:0 0 32px}
+.side-pe .ident{flex:1 1 auto;min-width:0}
+.side-pe .base .dot{flex:0 0 6px}
+.side-pe .base #saveState{flex:1 1 auto}
+.side-nav{scrollbar-width:thin;scrollbar-color:#2b4476 transparent}
+.side-nav::-webkit-scrollbar{width:8px}
+.side-nav::-webkit-scrollbar-thumb{background:#223863;border-radius:8px}
+.side-nav::-webkit-scrollbar-track{background:transparent}
+.side-marca .logo-tools{align-self:flex-start}
+.btn{background:#fff;border:1px solid var(--bd2);color:var(--tx);box-shadow:none}
+.btn:hover{background:#f8fafc}
+.btn.prim{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 8px 16px -12px rgba(225,29,46,.95)}
+.btn.prim:hover{background:var(--red-d);border-color:var(--red-d)}
+input.search{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E") no-repeat 10px center/15px;padding-left:32px}
+.card.cardh{padding:0}
+.card.cardh>.card-h{padding:14px 18px;border-bottom:1px solid var(--bd);background:#fff;border-radius:12px 12px 0 0}
+.card.cardh>.card-b{padding:16px 18px}
+.card.cardh>.card-h .eyebrow{margin:0 0 4px}
+.card.cardh>.card-h h2{margin:0}
+.card.cardh>.card-h p.sub{margin:4px 0 0;font-size:11.5px;color:var(--mut)}
+.kpi.stat{padding:13px 15px;background:#fff;box-shadow:var(--sh)}
+.kpi.stat b{font-size:22px;margin-top:5px}
+.ksub{display:block;margin-top:3px;font-size:11px;color:var(--mut);text-transform:none;letter-spacing:0;font-weight:400}
+table{font-size:12.5px}
+td{padding:8px 10px}
+.modcard{border-radius:12px;padding:14px 16px;background:#fff;box-shadow:var(--sh)}
+.modcard:hover{border-color:#fca5a5;background:#fff;box-shadow:0 14px 28px -18px rgba(15,23,42,.4)}
+.modcard span{color:var(--red-d)}
+.msg{border-radius:10px}
 @media print{.main{margin-left:0!important}.shell{display:block}}
 @media print{
  .tblwrap{max-height:none!important;overflow:visible!important}
@@ -970,6 +1004,36 @@ function renderQuem(){
   if(ba) ba.textContent = ini;
   if(bn) bn.textContent = nome || "";
 }
+function grupoDaView(v){
+  for(const [g,it] of NAV){ if(it.some(([k])=>k===v)) return g; }
+  return "OX EMBALAGENS";
+}
+function transformarCartoes(){
+  document.querySelectorAll(".view .card:not([data-cardh])").forEach(card=>{
+    const h2 = card.querySelector(":scope > h2");
+    if(!h2) return;
+    card.dataset.cardh = "1";
+    card.classList.add("cardh");
+    const head = document.createElement("div"); head.className = "card-h";
+    const eb = document.createElement("p"); eb.className = "eyebrow"; eb.textContent = grupoDaView(view);
+    head.appendChild(eb);
+    head.appendChild(h2);
+    const sub = card.querySelector(":scope > p.sub");
+    if(sub) head.appendChild(sub);
+    card.insertBefore(head, card.firstChild);
+    const body = document.createElement("div"); body.className = "card-b";
+    while(head.nextSibling) body.appendChild(head.nextSibling);
+    card.appendChild(body);
+  });
+}
+function marcarBotoesPrimarios(){
+  document.querySelectorAll("form button[type=\"submit\"]").forEach(b=>{
+    if(!b.classList.contains("danger") && !b.classList.contains("ghost")) b.classList.add("prim");
+  });
+  document.querySelectorAll(".view .btn:not(.prim):not(.danger):not(.ghost)").forEach(b=>{
+    if(/^(incluir|registrar|salvar|buscar no omie|lançar)/i.test(b.textContent.trim())) b.classList.add("prim");
+  });
+}
 let view = "dashboard";
 const ICONS = {
   dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
@@ -1065,6 +1129,7 @@ function router(){
   document.title = TITLES[view] + " — OX Embalagens";
   renderQuem();
   renderNav(); renderSubNav(); render();
+  transformarCartoes(); marcarBotoesPrimarios();
 }
 function renderSubNav(){
   const sn = $("subNav"); if(!sn) return;
@@ -1090,20 +1155,20 @@ function renderDashboard(){
   const media = margens.length ? margens.reduce((a,b)=>a+b,0)/margens.length : null;
   const receita = SEED.resumo.reduce((a,m)=>a+(+m.receita||0),0);
   const ult = SEED.resumo.map(m=>m.ultimaData).filter(Boolean).sort().pop();
-  const k = (label, val, cls="") => `<div class="kpi ${cls}"><small>${label}</small><b>${val}</b></div>`;
+  const k = (label, val, cls="", sub="") => `<div class="kpi stat ${cls}"><small>${label}</small><b>${val}</b>${sub?`<span class="ksub">${sub}</span>`:""}</div>`;
   $("kpis").innerHTML =
-    k("Produtos", prods.length) +
-    k("Em prejuízo", c("PREJUÍZO"), c("PREJUÍZO") ? "alert" : "good") +
-    k("Abaixo da meta", c("ABAIXO DA META")) +
-    k("OK", c("OK"), "good") +
-    k("Sem custo/preço", c("SEM CUSTO/PREÇO"), c("SEM CUSTO/PREÇO") ? "alert" : "") +
-    k("Margem média", pct(media)) +
-    k("Custo produção/un", "R$ " + num(custoProdUn())) +
-    k("Receita histórica", money(receita)) +
-    k("Última venda na base", dbr(ult)) +
-    k("Sem venda na base", SEED.resumo.filter(m=>!m.vendas).length) +
-    k("Perda histórica (prod.)", pct(SEED.hist ? SEED.hist.pctPerda : null)) +
-    k("Avarias no log (un)", num((S.avarias||[]).reduce((a,x)=>a+(+x.qtd||0),0),0));
+    k("Produtos", prods.length, "", "no catálogo") +
+    k("Em prejuízo", c("PREJUÍZO"), c("PREJUÍZO") ? "alert" : "good", "preço abaixo do custo") +
+    k("Abaixo da meta", c("ABAIXO DA META"), "", "margem menor que a alvo") +
+    k("OK", c("OK"), "good", "acima da margem-alvo") +
+    k("Sem custo/preço", c("SEM CUSTO/PREÇO"), c("SEM CUSTO/PREÇO") ? "alert" : "", "conferir cadastro") +
+    k("Margem média", pct(media), "", "dos produtos com custo") +
+    k("Custo produção/un", "R$ " + num(custoProdUn()), "", "capacidade normal") +
+    k("Receita histórica", money(receita), "", "base importada") +
+    k("Última venda na base", dbr(ult), "", "foto da base") +
+    k("Sem venda na base", SEED.resumo.filter(m=>!m.vendas).length, "", "oportunidade") +
+    k("Perda histórica (prod.)", pct(SEED.hist ? SEED.hist.pctPerda : null), "", "produção histórica") +
+    k("Avarias no log (un)", num((S.avarias||[]).reduce((a,x)=>a+(+x.qtd||0),0),0), "", "perdidas + queimadas");
   const prem = [["margem","Margem-alvo geral"],["semNota","Sem nota"],["simples","Simples"],["lucroReal","Lucro Real"]];
   $("premGrid").innerHTML = prem.map(([key,label]) =>
     `<div><label class="fl" for="prem_${key}">${label} (%)</label>
