@@ -206,8 +206,10 @@ select.auto{background:#f1f5f9!important;color:#64748b}
 .side-marca small{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.16em;color:#7d8ca3}
 .side-logo{max-width:150px}
 .side-marca{justify-items:center;text-align:center}
-.side-marca .side-logo:not([hidden]){display:block;margin:0 auto;max-width:180px;width:auto;height:auto}
-.side-marca .logo-tools{justify-content:center}
+.side-marca .side-logo:not([hidden]){display:block;margin:2px auto 0;max-width:176px;max-height:84px;width:auto;height:auto;object-fit:contain}
+.logo-cfg{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.logo-prev{width:252px;min-height:110px;background:var(--side);border-radius:10px;display:flex;align-items:center;justify-content:center;padding:14px;color:#8b9bb4;font-size:12px;text-align:center}
+.logo-prev img:not([hidden]){display:block;max-width:176px;max-height:84px;width:auto;height:auto;object-fit:contain}
 .side-nav{flex:1;overflow-y:auto;padding:8px 10px 16px}
 .side-nav h4,.grupo{margin:15px 0 5px;padding:0 10px;font-size:9px;font-weight:800;letter-spacing:.17em;color:#8b9bb4;text-transform:uppercase}
 .side-nav h4:first-child{margin-top:4px}
@@ -452,11 +454,7 @@ td,th{overflow-wrap:break-word}
   <div class="brand side-marca">
    <img class="side-logo" id="sideLogoImg" alt="OX Embalagens" hidden>
    <span class="brand-text" id="brandText">OX EMBALAGENS</span>
-   <small>Painel OX · offline</small>
-   <div class="logo-tools">
-    <button type="button" id="btnLogo" class="logo-btn">Enviar logo</button>
-    <input type="file" id="inputLogo" accept="image/*" hidden>
-   </div></div>
+  </div>
   <nav class="nav side-nav" id="nav" aria-label="Principal"></nav>
   <div class="side-pe sideft">
    <div class="quem">
@@ -844,7 +842,7 @@ td,th{overflow-wrap:break-word}
     <div class="quicknav no-print" style="margin-bottom:6px">
      <button type="button" onclick="rolarPara('cfgSecUsuarios')">Usuários e permissões</button>
      <button type="button" onclick="rolarPara('cfgSecOmie')">Omie: empresas e sincronização</button>
-     <button type="button" onclick="rolarPara('cfgSecBanco')">Banco e backup</button>
+     <button type="button" onclick="rolarPara('cfgSecBanco')">Banco, logo e backup</button>
      <button type="button" onclick="rolarPara('cfgSecParametros')">Margens e produtos</button>
     </div>
     <h3 style="font-size:15px;margin:20px 0 4px">Pessoas e acesso</h3>
@@ -990,6 +988,17 @@ export default {
       <button class="btn ghost" type="button" onclick="carregarAgoraApi()">Carregar do banco agora</button>
      </div>
      <p class="sub" id="cfgApiStatus" style="margin:0"></p>
+    </div>
+    <div class="card"><h2>Logo do sistema</h2>
+     <p class="sub">Aparece no topo do menu lateral e na tela de login, para todos os computadores (fica no banco compartilhado). Ao enviar, o sistema <b>corta as bordas</b> e <b>tira o fundo chapado</b> da imagem automaticamente. Prefira PNG com fundo transparente.</p>
+     <div class="logo-cfg">
+      <div class="logo-prev" id="cfgLogoPrev"><img id="cfgLogoImg" alt="Logo atual" hidden><span id="cfgLogoVazio">Sem logo — o menu mostra “OX EMBALAGENS”.</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+       <button type="button" class="btn prim" id="btnLogo">Enviar logo</button>
+       <button type="button" class="btn ghost" id="btnLogoRemover">Remover logo</button>
+       <input type="file" id="inputLogo" accept="image/*" hidden>
+      </div>
+     </div>
     </div>
     <div class="card"><h2>Backup e restauração</h2>
      <p class="sub">Exportar/importar o backup completo deste navegador (dados, usuários, permissões, pedidos sincronizados e chaves do Omie) — por isso só o ADMINISTRADOR vê esta opção. Exporte antes de trocar de máquina ou de redefinir.</p>
@@ -1235,6 +1244,7 @@ function adotarEstadoRemoto(dados, atualizado){
   atualizarSaveState("remoto");
   try{ renderLoginUsers(); }catch(e){}
   try{ applyLogo(); }catch(e){}
+  try{ setTimeout(migrarLogo, 300); }catch(e){}
   try{ router(); }catch(e){}
   return true;
 }
@@ -3880,29 +3890,81 @@ function applyLogo(){
     if(im && has && !im.dataset.dims){ im.addEventListener("load", ()=>{ if(im.naturalWidth){ im.width = im.naturalWidth; im.height = im.naturalHeight; im.dataset.dims = "1"; } }); }
   });
   const selo = $("loginSeloWrap"); if(selo) selo.style.display = has ? "none" : "";
+  const cimg = $("cfgLogoImg"), cvz = $("cfgLogoVazio"), crm = $("btnLogoRemover");
+  if(cimg){ cimg.hidden = !has; if(has) cimg.src = S.logoData; else cimg.removeAttribute("src"); }
+  if(cvz) cvz.hidden = has;
+  if(crm) crm.disabled = !has;
 }
+/* limpa a logo: corta bordas lisas (faixas brancas, moldura) e torna transparente o fundo chapado */
+function limparLogo(im){
+  const maxW = 600, scale = Math.min(1, maxW/(im.naturalWidth||maxW));
+  const W = Math.max(1, Math.round(im.naturalWidth*scale)), H = Math.max(1, Math.round(im.naturalHeight*scale));
+  let cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  let cx = cv.getContext("2d", {willReadFrequently:true}); cx.drawImage(im, 0, 0, W, H);
+  const dist = (d,i,c)=>Math.max(Math.abs(d[i]-c[0]), Math.abs(d[i+1]-c[1]), Math.abs(d[i+2]-c[2]));
+  const cortar = (tol)=>{
+    const w = cv.width, h = cv.height, d = cx.getImageData(0,0,w,h).data;
+    const px = (x,y)=>{ const i=(y*w+x)*4; return [d[i],d[i+1],d[i+2],d[i+3]]; };
+    const igual = (ref,x,y)=>{ const i=(y*w+x)*4; return ref[3]<16 ? d[i+3]<16 : (d[i+3]>200 && dist(d,i,ref)<=tol); };
+    const linhaLisa = (ref,y)=>{ for(let x=0;x<w;x++) if(!igual(ref,x,y)) return false; return true; };
+    const colLisa = (ref,x,y0,y1)=>{ for(let y=y0;y<=y1;y++) if(!igual(ref,x,y)) return false; return true; };
+    const rT = px(0,0), rB = px(0,h-1);
+    let t=0, b=h-1; while(t<b && linhaLisa(rT,t)) t++; while(b>t && linhaLisa(rB,b)) b--;
+    const rL = px(0,t), rR = px(w-1,t);
+    let l=0, r=w-1; while(l<r && colLisa(rL,l,t,b)) l++; while(r>l && colLisa(rR,r,t,b)) r--;
+    if(l===0 && t===0 && r===w-1 && b===h-1) return false;
+    const pad = rT[3]<16 ? 2 : 0, nx = Math.max(0,l-pad), ny = Math.max(0,t-pad), nw = Math.min(w-1,r+pad)-nx+1, nh = Math.min(h-1,b+pad)-ny+1;
+    const n = document.createElement("canvas"); n.width = nw; n.height = nh;
+    const nc = n.getContext("2d", {willReadFrequently:true}); nc.drawImage(cv, nx, ny, nw, nh, 0, 0, nw, nh);
+    cv = n; cx = nc; return true;
+  };
+  for(let k=0;k<6;k++) if(!cortar(24)) break;      /* faixas/molduras em camadas */
+  /* fundo chapado: cor opaca predominante na borda (>=40%) -> vira transparente (borda suavizada) */
+  const w = cv.width, h = cv.height, img = cx.getImageData(0,0,w,h), d = img.data;
+  const borda = [];
+  for(let x=0;x<w;x++){ borda.push((0*w+x)*4, ((h-1)*w+x)*4); }
+  for(let y=1;y<h-1;y++){ borda.push((y*w+0)*4, (y*w+w-1)*4); }
+  const baldes = new Map();
+  borda.forEach(i=>{ if(d[i+3]<200) return; const k=(d[i]>>4)+"|"+(d[i+1]>>4)+"|"+(d[i+2]>>4); const v=baldes.get(k)||{n:0,r:0,g:0,b:0}; v.n++; v.r+=d[i]; v.g+=d[i+1]; v.b+=d[i+2]; baldes.set(k,v); });
+  let top = null; baldes.forEach(v=>{ if(!top || v.n>top.n) top=v; });
+  const bg = top ? [top.r/top.n, top.g/top.n, top.b/top.n] : null;
+  if(top && top.n >= borda.length*0.4){
+    const t0 = 26, t1 = 70;
+    for(let i=0;i<d.length;i+=4){
+      const dd = dist(d,i,bg);
+      if(dd<=t0) d[i+3] = 0;
+      else if(dd<t1) d[i+3] = Math.round(d[i+3]*(dd-t0)/(t1-t0));
+    }
+    cx.putImageData(img,0,0);
+    cortar(0);                                        /* tira a margem transparente que sobrou */
+  }
+  return cv.toDataURL("image/png");
+}
+function carregarImagem(src){ return new Promise((ok,erro)=>{ const im = new Image(); im.onload = ()=>ok(im); im.onerror = ()=>erro(new Error("imagem inválida")); im.src = src; }); }
 $("btnLogo").addEventListener("click", ()=>$("inputLogo").click());
 $("inputLogo").addEventListener("change", e=>{
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
   const rd = new FileReader();
-  rd.onload = ()=>{
-    const im = new Image();
-    im.onload = ()=>{
-      try{
-        const maxW = 600, scale = Math.min(1, maxW/(im.naturalWidth||maxW));
-        const cv = document.createElement("canvas");
-        cv.width = Math.max(1, Math.round(im.naturalWidth*scale));
-        cv.height = Math.max(1, Math.round(im.naturalHeight*scale));
-        cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
-        S.logoData = cv.toDataURL("image/png");
-        save(); applyLogo(); msg("Logo enviada e salva neste navegador.", true);
-      }catch(err){ msg("Não consegui guardar essa imagem (muito grande para o navegador).", false); }
-    };
-    im.onerror = ()=>msg("Não consegui ler essa imagem.", false);
-    im.src = rd.result;
+  rd.onload = async ()=>{
+    try{
+      const im = await carregarImagem(rd.result);
+      S.logoData = limparLogo(im); S.logoVersao = 2;
+      save(); applyLogo(); msg("Logo atualizada — bordas e fundo ajustados automaticamente.", true);
+    }catch(err){ msg("Não consegui usar essa imagem: " + err.message, false); }
   };
   rd.readAsDataURL(f);
 });
+$("btnLogoRemover").addEventListener("click", ()=>{
+  if(!S.logoData) return;
+  if(!confirm("Remover a logo? O menu volta a mostrar “OX EMBALAGENS”.")) return;
+  S.logoData = null; save(); applyLogo(); msg("Logo removida.", true);
+});
+/* logo enviada antes da limpeza automática: ajusta uma vez */
+async function migrarLogo(){
+  if(!S.logoData || (+S.logoVersao||0) >= 2) return;
+  try{ const im = await carregarImagem(S.logoData); S.logoData = limparLogo(im); S.logoVersao = 2; save(); applyLogo(); }catch(e){}
+}
+setTimeout(migrarLogo, 1500);
 
 /* backup / reset */
 $("btnBackup").addEventListener("click", ()=>{
