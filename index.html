@@ -1165,6 +1165,7 @@ const USUARIOS_PADRAO = [
   {login:"administrador", nome:"Administrador", perfil:"ADMINISTRADOR", email:"administrador@souox.com", salt:"965ed671da47a30ee2b897ea01af3333", iter:100000, hash:"eb5b7c43a211255676f423b06577b374495645fa201700e3d77e07e411d7e85b", ativo:true},
   {login:"embalagens", nome:"Embalagens", perfil:"EMBALAGENS", email:"embalagens@souox.com", salt:"ee28471f259a42f6577d2e02f83d6782", iter:100000, hash:"70e8d57a0652af8e0b6104c32d28056159dfcdad9d4583c40b02555df387e676", ativo:true},
   {login:"vendedora", nome:"Vendedora", perfil:"VENDEDORA", email:"vendedora@souox.com", salt:"ff590a93f1cb08904bb378b312c9462b", iter:100000, hash:"de3cf462be8a48f2c02d18cb15bc52ac75c56109d39281bb5f1e7d5580b03f1c", ativo:true},
+  {login:"ox.grupo@souox.com", nome:"OX Grupo", perfil:"ADMINISTRADOR", email:"ox.grupo@souox.com", salt:"5f69b92740a4a9192437df3731785d48", iter:100000, hash:"41f6fae41431677aabce3ede7d0a8833c71f95045bcc4df1a2623974527ab76a", ativo:true, trocarSenha:false, senhaDefinidaEm:"2026-12-17T00:00:00.000Z"},
 ];
 const COBRANCA_PADRAO = {
   versao:4,
@@ -1227,7 +1228,7 @@ if(!S.configOmie || !Array.isArray(S.configOmie.empresas) || !S.configOmie.empre
     {nome:"OX CASTANHAL", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
     {nome:"OX MARABÁ", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true}]};
 if(!Array.isArray(S.usuarios) || !S.usuarios.length) S.usuarios = USUARIOS_PADRAO.map(u=>({...u}));
-else USUARIOS_PADRAO.forEach(p=>{ if(!S.usuarios.some(u=>u.login===p.login)) S.usuarios.push({...p}); });
+else USUARIOS_PADRAO.forEach(p=>{ if(!S.usuarios.some(u=>u.login===p.login || normalizarEmailOx(u.email)===normalizarEmailOx(p.email))) S.usuarios.push({...p}); });
 /* migração login por e-mail @souox.com */
 function normalizarEmailOx(v){ return String(v||"").trim().toLowerCase(); }
 function emailOxValido(v){ v = normalizarEmailOx(v); return /^[a-z0-9._%+-]+@souox\.com$/.test(v); }
@@ -1244,8 +1245,11 @@ function emailOxValido(v){ v = normalizarEmailOx(v); return /^[a-z0-9._%+-]+@sou
     const local = (String(u.email||"").split("@")[0] || u.login || String(u.perfil||"usuario").toLowerCase()).replace(/[^a-z0-9._%+-]/g,'') || 'usuario';
     u.email = normalizarEmailOx(local + "@souox.com");
   }
-  const pad = USUARIOS_PADRAO.find(p=>p.login===u.login);
-  if(pad && !emailOxValido(u.email)) u.email = pad.email;
+  const pad = USUARIOS_PADRAO.find(p=>p.login===u.login || normalizarEmailOx(p.email)===normalizarEmailOx(u.email));
+  if(pad){
+    if(!emailOxValido(u.email)) u.email = pad.email;
+    if(normalizarEmailOx(pad.email)===normalizarEmailOx(u.email)) u.login = pad.login;
+  }
 });
 S.usuarios = (S.usuarios||[]).filter(u=>u && u.login);
 if(!S.permissoes || typeof S.permissoes!=="object") S.permissoes = {};
@@ -1328,7 +1332,7 @@ function completarEstado(st){
       {nome:"OX CASTANHAL", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
       {nome:"OX MARABÁ", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true}]};
   if(!Array.isArray(st.usuarios) || !st.usuarios.length) st.usuarios = USUARIOS_PADRAO.map(u=>({...u}));
-  else USUARIOS_PADRAO.forEach(p=>{ if(!st.usuarios.some(u=>u.login===p.login)) st.usuarios.push({...p}); });
+  else USUARIOS_PADRAO.forEach(p=>{ const _ne=v=>String(v||"").trim().toLowerCase(); if(!st.usuarios.some(u=>u.login===p.login || _ne(u.email)===_ne(p.email))) st.usuarios.push({...p}); });
   /* migração login por e-mail @souox.com */
   const _normalizarEmailOx = v => String(v||"").trim().toLowerCase();
   const _emailOxValido = v => /^[a-z0-9._%+-]+@souox\.com$/.test(_normalizarEmailOx(v));
@@ -1345,8 +1349,11 @@ function completarEstado(st){
       const local = (String(u.email||"").split("@")[0] || u.login || String(u.perfil||"usuario").toLowerCase()).replace(/[^a-z0-9._%+-]/g,'') || 'usuario';
       u.email = _normalizarEmailOx(local + "@souox.com");
     }
-    const pad = USUARIOS_PADRAO.find(p=>p.login===u.login);
-    if(pad && !_emailOxValido(u.email)) u.email = pad.email;
+    const pad = USUARIOS_PADRAO.find(p=>p.login===u.login || _normalizarEmailOx(p.email)===_normalizarEmailOx(u.email));
+    if(pad){
+      if(!_emailOxValido(u.email)) u.email = pad.email;
+      if(_normalizarEmailOx(pad.email)===_normalizarEmailOx(u.email)) u.login = pad.login;
+    }
   });
   st.usuarios = (st.usuarios||[]).filter(u=>u && u.login);
   if(!st.permissoes || typeof st.permissoes!=="object") st.permissoes = {};
