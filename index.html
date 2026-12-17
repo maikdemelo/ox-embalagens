@@ -1375,10 +1375,12 @@ async function enviarEstadoApi(keep){
     const resp = await fetch(apiUrl(cfg), {method:"PUT", headers, body:body, keepalive:!!keep});
     const jr = await resp.json().catch(()=>null);
     if(resp.status===409 && jr && jr.conflito){
-      _apiPend = ""; _apiForcar = false;
+      // mantém alterações locais; não sobrescreve. Usuário deve recarregar/mesclar manualmente.
+      _apiForcar = false;
+      _estadoRev = +jr.rev || _estadoRev;
       atualizarSaveState("conflito");
-      const st = $("cfgApiStatus"); if(st) st.textContent = "Conflito: outro PC salvou antes (rev " + (jr.rev||"?") + "). Carregue o banco antes de salvar.";
-      msg("Conflito de salvamento: outro PC atualizou o banco antes. Seus dados locais foram mantidos; clique em “Carregar do banco” para revisar.", false);
+      const st = $("cfgApiStatus"); if(st) st.textContent = "Conflito: outro PC salvou antes (rev " + (jr.rev||"?") + ", " + (jr.atualizado_em||"") + "). Suas alterações locais continuam neste navegador. Carregue o banco para revisar e depois reaplique se necessário.";
+      msg("Conflito de salvamento: o banco foi atualizado por outro PC. Suas alterações locais NÃO foram perdidas; carregue o banco para comparar antes de reenviar.", false);
       return false;
     }
     if(!resp.ok) throw new Error((jr && jr.error) || ("HTTP " + resp.status));
@@ -3458,7 +3460,16 @@ function renderVendas(){
   const sv = somaVendas(lista);
   const nPedV = new Set(lista.map(p=>(p.empresa||"")+"|"+p.numPedido)).size;
   const totEntr = lista.reduce((a,p)=>a+valorEntregue(p),0);
-  const emAbertoTit = (S.titulosOmie||[]).reduce((a,t)=>a+(+t.valor||0),0);
+  const chaveDevTit = (cnpj, razao) => { const d=soDigC(cnpj); return d?("CNPJ:"+d):("NOME:"+String(razao||"Sem cliente").toUpperCase()); };
+  const escopoNumTit = new Set((S.pedidos||[]).filter(p=>escopoOk(p,escopo)).map(p=>String(p.numPedido||"")));
+  const escopoCliTit = new Set((S.pedidos||[]).filter(p=>escopoOk(p,escopo)).map(p=>chaveDevTit(p.cnpj||"", p.razao||"")));
+  const emAbertoTit = (S.titulosOmie||[]).reduce((a,tt)=>{
+    const cc=clienteDoCodigo(tt.empresa,tt.clienteCod);
+    const rz=tt.razao||(cc&&(cc.fantasia||cc.razao))||(cc&&cc.razao)||"Sem cliente";
+    const k=chaveDevTit(tt.clienteCnpj||(cc&&cc.cnpj)||"", rz);
+    const pertence = (tt.pedido && escopoNumTit.has(String(tt.pedido))) || escopoCliTit.has(k);
+    return pertence ? a + (+tt.valor||0) : a;
+  },0);
   const vk = (l,v,cls="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b></div>`;
   $("vKpis").innerHTML =
     `<div class="kpi kpi-vendas"><small>Vendas no período · NF + recibo</small><b>${money(sv.total)}</b>${barraVendas(sv)}</div>` +
