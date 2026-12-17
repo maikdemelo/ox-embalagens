@@ -363,6 +363,17 @@ input.search{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .card.cardh>.card-h p.sub{margin:4px 0 0;font-size:11.5px;color:var(--mut)}
 .kpi.stat{padding:13px 15px;background:#fff;box-shadow:var(--sh)}
 .kpi.stat b{font-size:22px;margin-top:5px}
+.pill.nf{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.pill.rec{background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9}
+.vsplit{display:flex;height:7px;border-radius:99px;overflow:hidden;background:#e2e8f0;margin:8px 0 6px}
+.vsplit .s-nf{background:#2563eb}.vsplit .s-rec{background:#8b5cf6}
+.vleg{display:flex!important;flex-wrap:wrap;gap:4px 12px}
+.vleg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.dot.nf,.dot.rec{display:inline-block;width:8px;height:8px;border-radius:50%}
+.dot.nf{background:#2563eb}.dot.rec{background:#8b5cf6}
+#vKpis .kpi-vendas{grid-column:span 2}
+.kpi-nf b{color:#1d4ed8}.kpi-rec b{color:#6d28d9}
+@media(max-width:700px){#vKpis .kpi-vendas{grid-column:auto}}
 .ksub{display:block;margin-top:3px;font-size:11px;color:var(--mut);text-transform:none;letter-spacing:0;font-weight:400}
 table{font-size:12.5px}
 td{padding:8px 10px}
@@ -715,7 +726,7 @@ td,th{overflow-wrap:break-word}
        <div class="fld s2"><label class="fl" for="pRetirada">Data de retirada <span class="tagmini man">Manual</span></label><input type="date" id="pRetirada" class="inp-yellow"></div>
        <div class="fld s2"><label class="fl" for="pQtdEntr">Qtd. entregue <span class="tagmini man">Manual</span></label><input type="number" id="pQtdEntr" class="inp-yellow" min="0" step="1" value="0" inputmode="numeric"></div>
        <div class="fld s3"><label class="fl" for="pObs">Observações</label><input type="text" id="pObs" placeholder="opcional"></div>
-       <div class="fld s2"><label class="fl" for="pEtapa">Etapa (Omie) <span class="tagmini man">Manual</span></label><select id="pEtapa" class="inp-yellow"><option>RECEBIDO</option><option>FATURADO</option><option>EM ROTA</option><option>ENTREGUE</option></select></div>
+       <div class="fld s2"><label class="fl" for="pEtapa">Etapa (Omie) <span class="tagmini man">Manual</span></label><select id="pEtapa" class="inp-yellow"><option>RECEBIDO</option><option>RECIBO</option><option>FATURADO</option><option>EM ROTA</option><option>ENTREGUE</option></select></div>
        <div class="fld s3"><label class="fl" for="pVendedor">Vendedor <span class="tagmini man">Manual</span></label><input type="text" id="pVendedor" class="inp-yellow" list="listaVendedores" placeholder="quem vendeu"><datalist id="listaVendedores"></datalist></div>
        <div class="fld s2"><label class="fl" for="pFinanceiro">Financeiro <span class="tagmini man">Manual</span></label><select id="pFinanceiro" class="inp-yellow"><option value="">—</option><option>EM ABERTO</option><option>PAGO</option><option>VENCIDO</option></select></div>
        <div class="fld s2"><label class="fl" for="pVenc">Vencimento</label><input type="date" id="pVenc" class="inp-yellow"></div>
@@ -738,8 +749,8 @@ td,th{overflow-wrap:break-word}
 </section>
 
    <section class="view" id="view-vendas">
-    <div class="card"><h2>Vendas — recebido, faturado, em rota e entregue</h2>
-     <p class="sub">Somente pedidos de <b>embalagens e saneantes</b> (escopo no filtro abaixo). <b>Faturado</b> soma as etapas Faturado/Em Rota/Entregue; <b>Recebido</b> é o que ainda não faturou. A entrega/data de retirada é a liberação registrada pelo perfil Embalagens em Liberação de pedidos.</p>
+    <div class="card"><h2>Vendas — recibo × NF, em rota e entregue</h2>
+     <p class="sub">Somente pedidos de <b>embalagens e saneantes</b> (escopo no filtro abaixo). <b>Recibo</b> = venda fechada na etapa “Recibo” do Omie, sem nota. <b>Faturado com NF</b> = pedido faturado no Omie (Faturado, Em rota ou Entregue). <b>Recebido</b> = pedido que ainda não fechou. Cancelados ficam fora. A entrega/data de retirada é a liberação registrada pela Embalagens.</p>
      <div class="toolbar">
       <div><label class="fl" for="vMes">Mês</label><select id="vMes"><option value="">Todos</option></select></div>
       <div><label class="fl" for="vAno">Ano</label><select id="vAno"><option value="">Todos</option></select></div>
@@ -1505,7 +1516,7 @@ const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens nu
   producao:"Produção detalhada por período, máquina, turno, operador e produto.",
   estoque:"Saldos de preformas, tampas e garrafas.",
   resumo:"Uso da Embalagens: liberar a mercadoria do pedido e comprovar a saída (quem retirou, data, quantidade e pagamento) — o registro entra nos pedidos e aparece na Consulta de clientes.",
-  vendas:"Recebido, faturado, em rota e entregue — quanto vendeu, quem vendeu mais e quem está em aberto.",
+  vendas:"Vendas no recibo e faturadas com NF — quanto vendeu, quem vendeu mais e quem está em aberto.",
   consultar:"Cliente 360: cadastro, pedidos e títulos (vencidos e a vencer) do Omie, por CNPJ, razão, pedido ou NF.",
   avarias:"Garrafas perdidas e queimadas registradas na produção.",
   inventario:"Contagens físicas de preformas e garrafas.",
@@ -1757,15 +1768,16 @@ function renderDashboard(){
   const receita = SEED.resumo.reduce((a,m)=>a+(+m.receita||0),0);
   const prodPer = relTodos().filter(x=>x.d>=ini&&x.d<fim);
   const pProd = prodPer.reduce((a,x)=>a+x.prod,0), pPerd = prodPer.reduce((a,x)=>a+x.perd,0), pQueim = prodPer.reduce((a,x)=>a+x.queim,0);
-  const pedidosPer = (S.pedidos||[]).filter(p=>escopoOk(p,"embsan") && [p.data,p.dataAlt].filter(Boolean).some(dt=>dt>=ini&&dt<fim));
-  const totFat = pedidosPer.filter(p=>["FATURADO","EM ROTA","ENTREGUE"].includes(etapaDe(p))).reduce((a,p)=>a+pedidoTotal(p),0);
-  const naoFat = pedidosPer.filter(p=>etapaDe(p)==="RECEBIDO").length;
+  const pedidosPer = (S.pedidos||[]).filter(p=>escopoOk(p,"embsan") && tipoVendaDe(p)!=="CANCELADO" && (d=>d>=ini&&d<fim)(dataVendaDe(p)));
+  const sv = somaVendas(pedidosPer);
+  const nPed = new Set(pedidosPer.map(p=>(p.empresa||"")+"|"+p.numPedido)).size;
   const k = (label, val, cls="", sub="") => `<div class="kpi stat ${cls}"><small>${label}</small><b>${val}</b>${sub?`<span class="ksub">${sub}</span>`:""}</div>`;
   $("kpis").innerHTML =
     k("Produzido no mês", num(pProd,0), "", prodPer.length+" lançamento(s) no período") +
     k("Perda no mês", num(pPerd+pQueim,0), (pPerd+pQueim)>0?"alert":"", pct(pProd?(pPerd+pQueim)/pProd:null)+" do produzido") +
-    k("Faturado no mês", money(totFat), "", "embalagens + saneantes") +
-    k("Pedidos no mês", pedidosPer.length, "", naoFat+" ainda não faturados") +
+    `<div class="kpi stat kpi-vendas"><small>Vendas no mês · NF + recibo</small><b>${money(sv.total)}</b>${barraVendas(sv)}
+      <span class="ksub vleg"><span><i class="dot nf"></i>NF ${money(sv.nf)}</span><span><i class="dot rec"></i>Recibo ${money(sv.recibo)}</span></span></div>` +
+    k("Pedidos no mês", nPed, "", `${sv.pedNf.size} com NF · ${sv.pedRec.size} no recibo · ${sv.pedAb.size} em aberto`) +
     k("Custo produção/un", "R$ " + num(custoProdUn()), "", "capacidade normal") +
     k("Em prejuízo (catálogo)", c("PREJUÍZO"), c("PREJUÍZO") ? "alert" : "good", c("ABAIXO DA META")+" abaixo da meta · "+c("OK")+" OK");
   const porEmb = {};
@@ -3005,7 +3017,7 @@ window.buscarOmie = async function(){
     const _etTxt = String(j.etapa || cab.etapa || cab.status || j.status || "").toUpperCase();
     const _etSel = $("pEtapa");
     if(_etSel && _etTxt){
-      const _match = _etTxt.includes("ENTREG") ? "ENTREGUE" : _etTxt.includes("ROTA") ? "EM ROTA" : _etTxt.includes("FATUR") ? "FATURADO" : _etTxt.includes("RECEB") ? "RECEBIDO" : "";
+      const _match = _etTxt.includes("ENTREG") ? "ENTREGUE" : _etTxt.includes("ROTA") ? "EM ROTA" : _etTxt.includes("RECIBO") ? "RECIBO" : _etTxt.includes("FATURADO") ? "FATURADO" : _etTxt.includes("RECEB") ? "RECEBIDO" : (/^\d+$/.test(_etTxt) ? etapaDeCodigo(_etTxt, "") : "");
       if(_match) _etSel.value = _match;
     }
     let prodNaoCadastrado = false;
@@ -3136,15 +3148,45 @@ function renderResumo(){
 }
 
 /* ---------- Vendas (etapas Omie + entrega do Embalagens) ---------- */
-const ETAPAS_VENDA = ["RECEBIDO","FATURADO","EM ROTA","ENTREGUE"];
+const ETAPAS_VENDA = ["RECEBIDO","RECIBO","FATURADO","EM ROTA","ENTREGUE"];
+/* tipo da venda: NF (faturado com nota), RECIBO (etapa Recibo, sem nota), ABERTO (ainda não fechou) ou CANCELADO */
+function tipoVendaDe(p){
+  const e = String(p.etapa||"").toUpperCase();
+  if(String(p.cancelado)==="S" || e==="CANCELADO") return "CANCELADO";
+  if(String(p.faturado)==="S" || String(p.nf||"").trim()) return "NF";
+  if(e==="RECIBO" || normProd(p.etapaDesc).includes("RECIBO") || (String(p.etapaCod)==="50" && String(p.faturado)!=="S")) return "RECIBO";
+  if(String(p.faturado)==="N") return "ABERTO";
+  if(["FATURADO","EM ROTA","ENTREGUE"].includes(e)) return "NF";   /* pedidos antigos/manuais sem a marcação do Omie */
+  return "ABERTO";
+}
+/* data que conta a venda no mês: faturamento da NF; senão a data do pedido */
+function dataVendaDe(p){ return (tipoVendaDe(p)==="NF" && p.dFat) ? p.dFat : (p.data || p.dataAlt || ""); }
+function somaVendas(lista){
+  const r = {nf:0, recibo:0, aberto:0, pedNf:new Set(), pedRec:new Set(), pedAb:new Set()};
+  lista.forEach(p=>{
+    const tv = tipoVendaDe(p), v = pedidoTotal(p), k = (p.empresa||"")+"|"+p.numPedido;
+    if(tv==="NF"){ r.nf += v; r.pedNf.add(k); }
+    else if(tv==="RECIBO"){ r.recibo += v; r.pedRec.add(k); }
+    else if(tv==="ABERTO"){ r.aberto += v; r.pedAb.add(k); }
+  });
+  r.total = r.nf + r.recibo;
+  return r;
+}
+function barraVendas(r){
+  const pNf = r.total ? Math.round(r.nf/r.total*100) : 0;
+  return `<div class="vsplit" title="NF ${pNf}% · Recibo ${100-pNf}%"><span class="s-nf" style="width:${r.total?pNf:0}%"></span><span class="s-rec" style="width:${r.total?100-pNf:0}%"></span></div>`;
+}
 function etapaDe(p){
+  const tv = tipoVendaDe(p);
+  if(tv==="CANCELADO") return "CANCELADO";
+  if(tv==="RECIBO" && !["ENTREGUE","EM ROTA"].includes(String(p.etapa||"").toUpperCase())) return "RECIBO";
   const e = String(p.etapa||"").toUpperCase();
   if(ETAPAS_VENDA.includes(e)) return e;
   const [st] = pedidoStatus(p);
   return st==="ENTREGUE" ? "ENTREGUE" : "RECEBIDO";
 }
 function etapaPill(e){
-  const cls = e==="ENTREGUE" ? "ok" : e==="EM ROTA" ? "warn" : e==="FATURADO" ? "grey" : "warn";
+  const cls = e==="ENTREGUE" ? "ok" : e==="EM ROTA" ? "warn" : e==="FATURADO" ? "nf" : e==="RECIBO" ? "rec" : e==="CANCELADO" ? "bad" : "warn";
   return pill(e, cls);
 }
 function financeiroDe(p){
@@ -3207,24 +3249,29 @@ function renderVendas(){
   const mes = $("vMes").value, ano = $("vAno").value;
   const escopo = ($("vEscopo") && $("vEscopo").value) || "embsan";
   const q = ($("qVendas").value||"").toLowerCase();
-  const noPeriodo = p => { const ds=[p.data,p.dataAlt].filter(Boolean); if(!ds.length) return !mes&&!ano; return ds.some(dt=>(!mes||+String(dt).slice(5,7)===+mes)&&(!ano||+String(dt).slice(0,4)===+ano)); };
-  const lista = (S.pedidos||[]).filter(p=>escopoOk(p,escopo) && noPeriodo(p) &&
+  const noPeriodo = p => { const dt=dataVendaDe(p); if(!dt) return !mes&&!ano; return (!mes||+String(dt).slice(5,7)===+mes)&&(!ano||+String(dt).slice(0,4)===+ano); };
+  const lista = (S.pedidos||[]).filter(p=>escopoOk(p,escopo) && noPeriodo(p) && tipoVendaDe(p)!=="CANCELADO" &&
     (!q || (p.numPedido+" "+p.razao+" "+p.produto+" "+nomeVendedorDe(p)).toLowerCase().includes(q)));
-  const totFat = lista.filter(p=>["FATURADO","EM ROTA","ENTREGUE"].includes(etapaDe(p))).reduce((a,p)=>a+pedidoTotal(p),0);
+  const sv = somaVendas(lista);
+  const nPedV = new Set(lista.map(p=>(p.empresa||"")+"|"+p.numPedido)).size;
   const totEntr = lista.reduce((a,p)=>a+valorEntregue(p),0);
   const emAbertoTit = (S.titulosOmie||[]).reduce((a,t)=>a+(+t.valor||0),0);
-  const naoFat = lista.filter(p=>etapaDe(p)==="RECEBIDO").length;
   const vk = (l,v,cls="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b></div>`;
-  $("vKpis").innerHTML = vk("Faturado no período", money(totFat)) + vk("Pedidos no período", lista.length) +
-    vk("Entregue (R$ aprox.)", money(totEntr), "good") + vk("Ainda não faturados", naoFat, naoFat?"alert":"good") +
+  $("vKpis").innerHTML =
+    `<div class="kpi kpi-vendas"><small>Vendas no período · NF + recibo</small><b>${money(sv.total)}</b>${barraVendas(sv)}</div>` +
+    `<div class="kpi kpi-nf"><small>Faturado com NF</small><b>${money(sv.nf)}</b><span class="ksub">${sv.pedNf.size} pedido(s)</span></div>` +
+    `<div class="kpi kpi-rec"><small>Vendas no recibo</small><b>${money(sv.recibo)}</b><span class="ksub">${sv.pedRec.size} pedido(s)</span></div>` +
+    vk("Pedidos no período", nPedV) +
+    vk("Entregue (R$ aprox.)", money(totEntr), "good") + vk("Em aberto (sem NF/recibo)", sv.pedAb.size, sv.pedAb.size?"alert":"good") +
     vk("Em aberto (títulos Omie)", money(emAbertoTit), emAbertoTit?"alert":"good");
   $("tbVendasEtapas").innerHTML = ETAPAS_VENDA.map(et=>{
     const ps = lista.filter(p=>etapaDe(p)===et);
-    return `<tr><td>${etapaPill(et)}</td><td class="num">${ps.length}</td><td class="num">${money(ps.reduce((a,p)=>a+pedidoTotal(p),0))}</td><td class="num">${money(ps.reduce((a,p)=>a+valorEntregue(p),0))}</td></tr>`;
+    const nPs = new Set(ps.map(p=>(p.empresa||"")+"|"+p.numPedido)).size;
+    return `<tr><td>${etapaPill(et)}</td><td class="num">${nPs}</td><td class="num">${money(ps.reduce((a,p)=>a+pedidoTotal(p),0))}</td><td class="num">${money(ps.reduce((a,p)=>a+valorEntregue(p),0))}</td></tr>`;
   }).join("");
   const semEtapa = (S.pedidos||[]).filter(p=>!p.etapa).length;
   $("vEtapasNota").textContent = semEtapa ? `${semEtapa} pedido(s) antigo(s) sem etapa lançada são tratados como RECEBIDO (ou ENTREGUE se a entrega já foi baixada). Preencha a etapa na Liberação de pedidos.` :
-    "A etapa vem da Liberação de pedidos (busca no Omie preenche; na mão, escolha Recebido/Faturado/Em Rota/Entregue).";
+    "Recibo = etapa “Recibo” do Omie (venda fechada sem nota). Faturado/Em rota/Entregue = pedido faturado com NF. Cancelados ficam fora das somas. A venda conta no mês do faturamento da NF ou, no recibo, no mês do pedido.";
   $("tbVendas").innerHTML = lista.map(p=>{
     const [st, cls] = pedidoStatus(p);
     const cliRow = clienteDoCodigo(p.empresa,p.clienteCod);
@@ -3239,7 +3286,7 @@ function renderVendas(){
     return `<tr><td>${esc(p.empresa||"—")}</td><td><b>${esc(p.numPedido)}</b></td><td>${esc(p.nf||"—")}</td><td>${dbr(p.data)}</td><td>${esc(razaoRow)}</td><td>${esc(cidade)}</td><td>${esc(estado)}</td><td>${esc(p.produto||"—")}</td><td class="num">${num(p.qtdVend,0)}</td><td class="num">${money(+p.valorUnit||0)}</td><td class="num">${money(descVal)}</td><td class="num">${money(liquido)}</td><td>${esc(prazoTxt)}</td><td>${etapaPill(etapaDe(p))}</td><td>${entregaTxt}</td></tr>`;
   }).join("");
   $("emptyVendas").hidden = lista.length>0;
-  const oport = lista.filter(p=>etapaDe(p)==="RECEBIDO");
+  const oport = lista.filter(p=>tipoVendaDe(p)==="ABERTO");
   $("tbVendasOport").innerHTML = oport.map(p=>{
     const cc=clienteDoCodigo(p.empresa,p.clienteCod);
     const rz=p.razao||(cc&&(cc.fantasia||cc.razao))||"—";
@@ -3308,7 +3355,8 @@ function renderVendas(){
   $("tbVendasDev").innerHTML = devL.map(r=>`<tr><td>${esc(r.nome)}</td><td class="num">${r.n}</td><td class="num">${money(r.total)}</td><td>${r.venc?pill("VENCIDO","bad"):pill("EM ABERTO","warn")}</td></tr>`).join("");
   $("emptyVendasDev").hidden = devL.length>0;
   window._vendasResumoTxt = `OX EMBALAGENS — RESUMO DE VENDAS (${mes?mes+"/":""}${ano||"todos os anos"}, escopo: ${escopo})`
-    + `\nFaturado: ${money(totFat)} em ${lista.length} pedido(s) no período | Entregue: ${money(totEntr)} | Não faturados: ${naoFat} | Em aberto (títulos): ${money(emAbertoTit)}`
+    + `\nVendas: ${money(sv.total)} em ${nPedV} pedido(s) no período — com NF ${money(sv.nf)} (${sv.pedNf.size}) · no recibo ${money(sv.recibo)} (${sv.pedRec.size})`
+    + `\nEntregue: ${money(totEntr)} | Em aberto sem NF/recibo: ${sv.pedAb.size} pedido(s) | Em aberto (títulos): ${money(emAbertoTit)}`
     + `\nMaiores inadimplências: ${devL.slice(0,5).map(r=>r.nome+" "+money(r.total)).join("; ")||"nenhum"}`;
 }
 window.enviarResumoMailto = function(ev){
@@ -3356,11 +3404,30 @@ function empresaCfgConsulta(){
 }
 let ETAPAS_MAP = {};
 async function carregarEtapasOmie(cfg){
+  ETAPAS_MAP = {}; /* cada empresa tem nomes próprios (ex.: 20 = "A faturar" numa, "Em rota" na outra) */
   try{
-    const j=await omiePost(cfg,"produtos/etapafat/","ListarEtapasFaturamento",[{}]);
-    const arr=j.etapas||j.etapa_faturamento||j.lista_etapas||j.etapa||[];
-    (Array.isArray(arr)?arr:[]).forEach(e=>{ const cod=String(e.codigo||e.codigo_etapa||e.etapa||""); const desc=e.descricao||e.nome||e.descr||""; if(cod&&desc) ETAPAS_MAP[cod]=desc; });
+    const j=await omiePost(cfg,"produtos/etapafat/","ListarEtapasFaturamento",[{pagina:1,registros_por_pagina:50}]);
+    const cads=Array.isArray(j.cadastros)?j.cadastros:[];
+    const op=cads.find(c=>c&&String(c.cCodOperacao)==="11") || cads.find(c=>c&&Array.isArray(c.etapas));
+    if(op) op.etapas.forEach(e=>{ const cod=String(e.cCodigo||""); const desc=e.cDescricao||e.cDescrPadrao||""; if(cod&&desc) ETAPAS_MAP[cod]=desc; });
+    const arr=j.etapas||j.etapa_faturamento||j.lista_etapas||[];
+    (Array.isArray(arr)?arr:[]).forEach(e=>{ const cod=String(e.codigo||e.codigo_etapa||e.etapa||""); const desc=e.descricao||e.nome||e.descr||""; if(cod&&desc&&!ETAPAS_MAP[cod]) ETAPAS_MAP[cod]=desc; });
   }catch(e){}
+}
+/* NF emitidas no período: código interno do pedido -> número da NF */
+async function carregarNFsOmie(cfg, de, ate){
+  const mapa={};
+  try{
+    const lista=await omieListarTudo(cfg,"produtos/nfconsultar/","ListarNF",
+      p=>{ const o={pagina:p,registros_por_pagina:100,apenas_importado_api:"N"}; if(de) o.dEmiInicial=isoParaBr(new Date(Date.parse(de+"T12:00:00Z")-90*864e5).toISOString().slice(0,10)); if(ate) o.dEmiFinal=isoParaBr(ate); return o; },
+      j=>j.nfCadastro||[], 40);
+    lista.forEach(n=>{
+      const ide=n.ide||{}, comp=n.compl||{};
+      if(String(ide.tpNF)!=="1" || ide.dCan || String(ide.cDeneg)==="S" || !comp.nIdPedido) return;
+      mapa[String(comp.nIdPedido)]={nf:String(+ide.nNF||ide.nNF||""), dEmi:brParaIso(ide.dEmi||"")};
+    });
+  }catch(e){}
+  return mapa;
 }
 async function carregarVendedoresOmie(cfg){
   const map={};
@@ -3378,12 +3445,14 @@ async function carregarVendedoresOmie(cfg){
   return map;
 }
 function etapaDeCodigo(cod, desc){
-  const t=String(desc||ETAPAS_MAP[String(cod)]||"").toUpperCase();
+  const t=normProd(desc||ETAPAS_MAP[String(cod)]||"");
   if(t.includes("ENTREG")||t.includes("CONCLU")) return "ENTREGUE";
   if(t.includes("ROTA")) return "EM ROTA";
-  if(t.includes("FATUR")) return "FATURADO";
-  if(String(cod)==="50") return "FATURADO";
-  return "RECEBIDO";
+  if(t.includes("RECIBO")) return "RECIBO";
+  if(t.includes("FATURADO")) return "FATURADO";
+  if(t) return "RECEBIDO";                       /* Pedido de Venda, A faturar, Faturar... */
+  const c=String(cod);
+  return c==="50" ? "RECIBO" : c==="60" ? "FATURADO" : c==="70" ? "ENTREGUE" : "RECEBIDO";
 }
 async function omieListarTudo(cfg, caminho, call, montarParam, extrair, maxPag){
   let pagina=1, totalPag=1, out=[];
@@ -3426,7 +3495,7 @@ function upsertClienteOmie(cn){
   if(idx>=0){ S.clientesOmie[idx]={...S.clientesOmie[idx], ...cn}; return false; }
   S.clientesOmie.push(cn); return true;
 }
-function pedidoRowsFromOmie(item, cfgNome, vendMap){
+function pedidoRowsFromOmie(item, cfgNome, vendMap, nfMap){
   const cab=(item&&item.cabecalho)||{};
   const dets=(Array.isArray(item.det)&&item.det.length)?item.det:[{}];
   const cliCache=(S.clientesOmie||[]).find(c=>c.empresa===cfgNome && String(c.codigo)===String(cab.codigo_cliente||"")) || (S.clientesOmie||[]).find(c=>String(c.codigo)===String(cab.codigo_cliente||""));
@@ -3434,9 +3503,13 @@ function pedidoRowsFromOmie(item, cfgNome, vendMap){
   const cnpj=(item.cliente&&item.cliente.cnpj_cpf)||cab.cnpj_cpf||(cliCache&&cliCache.cnpj)||"";
   const codVend=(item.informacoes_adicionais&&item.informacoes_adicionais.codVend)||cab.codVend||"";
   const etapaCod=String(cab.etapa||"");
+  const ic=item.infoCadastro||{};
+  const faturado=String(ic.faturado||""), cancelado=String(ic.cancelado||"");
   let etapa=etapaDeCodigo(etapaCod, ETAPAS_MAP[etapaCod]||"");
-  if(etapa==="RECEBIDO"&&item.infoCadastro&&item.infoCadastro.faturado==="S") etapa="FATURADO";
-  const nf=cab.numero_nf||cab.numero_nota||cab.nNF||item.numero_nf||((item.lista_nfe&&item.lista_nfe[0]&&item.lista_nfe[0].numero_nfe)||"")||"";
+  if(faturado==="S" && (etapa==="RECEBIDO"||etapa==="RECIBO")) etapa="FATURADO";
+  if(cancelado==="S") etapa="CANCELADO";
+  const nfInfo=(nfMap&&nfMap[String(cab.codigo_pedido||"")])||null;
+  const nf=(nfInfo&&nfInfo.nf)||cab.numero_nf||cab.numero_nota||cab.nNF||item.numero_nf||((item.lista_nfe&&item.lista_nfe[0]&&item.lista_nfe[0].numero_nfe)||"")||"";
   const parcelasArr=(item.lista_parcelas&&Array.isArray(item.lista_parcelas.parcela))?item.lista_parcelas.parcela:[];
   const prazosPag=parcelasArr.map(x=>brParaIso(x.data_vencimento||"")).filter(Boolean).sort();
   const base={
@@ -3447,6 +3520,8 @@ function pedidoRowsFromOmie(item, cfgNome, vendMap){
     dataAlt:brParaIso((item.infoCadastro&&item.infoCadastro.dAlt)||""),
     cnpj:String(cnpj||""), razao:String(razao||""), clienteCod:String(cab.codigo_cliente||""),
     etapa, etapaCod, etapaDesc:ETAPAS_MAP[etapaCod]||"",
+    codigoPedido:String(cab.codigo_pedido||""), faturado, cancelado,
+    dFat:brParaIso(ic.dFat||"") || ((nfInfo&&nfInfo.dEmi)||""),
     vendedor: codVend ? ((vendMap&&vendMap[String(codVend)])||("Omie cod. "+codVend)) : "",
     formaPagOmie:cab.forma_pagamento||cab.codigo_parcela||"", financeiro:"", vencimento:""
   };
@@ -3522,13 +3597,14 @@ async function syncPedidosOmie(cfg){
     if(tentVend>=40) break; tentVend++;
     try{ const cj=await omiePost(cfg,"geral/vendedores/","ConsultarVendedor",[{codigo:+codV}]); const nomeV=cj&&(cj.nome||cj.nome_vendedor); if(nomeV){ vendMap[codV]=nomeV; if(!S.vendedoresOmie) S.vendedoresOmie={}; S.vendedoresOmie[codV]=nomeV; } }catch(e){}
   }
+  const nfMap=await carregarNFsOmie(cfg, de, ate);
   let novos=0, atualizados=0, semDetalhe=0;
   for(const item of itens){
-    let rows=pedidoRowsFromOmie(item,cfg.nome,vendMap);
+    let rows=pedidoRowsFromOmie(item,cfg.nome,vendMap,nfMap);
     if(!rows.length || !rows[0].detOk){
       const cod=item&&item.cabecalho&&item.cabecalho.codigo_pedido;
       let buscou=false;
-      if(cod){ try{ const j=await omiePost(cfg,"produtos/pedido/","ConsultarPedido",[{codigo_pedido:cod}]); rows=pedidoRowsFromOmie(j,cfg.nome,vendMap); buscou=true; }catch(e){} }
+      if(cod){ try{ const j=await omiePost(cfg,"produtos/pedido/","ConsultarPedido",[{codigo_pedido:cod}]); rows=pedidoRowsFromOmie(j,cfg.nome,vendMap,nfMap); buscou=true; }catch(e){} }
       if(!buscou || !rows.length || !rows[0].detOk){ semDetalhe++; continue; }
     }
     rows.forEach(r=>{ if(!r.numPedido||!r.produto) return; if(upsertPedidoSync(r)) atualizados++; else novos++; });
