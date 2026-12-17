@@ -55,6 +55,25 @@ input[type=text].search{width:100%}
 .formgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;align-items:end;margin-bottom:14px}
 .formgrid .fld{min-width:0}
 .formgrid select,.formgrid input{width:100%}
+.cfg-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--bd);margin:0 0 16px;position:sticky;top:64px;z-index:20;background:var(--bg,#f4f6f9);padding-top:4px}
+.cfg-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font-size:13.5px;font-weight:600;color:#475569;cursor:pointer;margin-bottom:-1px}
+.cfg-tabs button:hover{color:var(--tx)}
+.cfg-tabs button.on{color:var(--red);border-bottom-color:var(--red)}
+.cad-seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.cad-seg button{background:#fff;border:1px solid var(--bd);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:#334155;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.cad-seg button:hover{border-color:var(--bd2);background:#f8fafc}
+.cad-seg button.on{background:var(--side);border-color:var(--side);color:#fff}
+.cad-n{font-size:11px;font-weight:800;background:rgba(15,23,42,.08);border-radius:999px;padding:1px 7px;color:inherit}
+.cad-seg button.on .cad-n{background:rgba(255,255,255,.18)}
+.selmais{display:flex;gap:6px;align-items:stretch}
+.selmais select,.selmais input{flex:1;min-width:0}
+.btn-mais{flex:none;width:38px;border:1px solid var(--bd2);background:#fff;border-radius:8px;font-size:19px;font-weight:700;line-height:1;color:var(--red);cursor:pointer}
+.btn-mais:hover{background:var(--red-bg);border-color:var(--red-bd)}
+.mini-novo{border:1px dashed var(--red-bd);background:#fffafa;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:13px}
+.aviso-dup{display:block;margin-top:4px;font-size:11.5px;color:#b45309;font-weight:600}
+.s5{grid-column:span 5}
+.formgrid .fld > .btn{height:38px}
+@media(max-width:980px){.s5{grid-column:span 12}.cfg-tabs{top:0}}
 .s1{grid-column:span 1}.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:span 6}.s12{grid-column:span 12}
 @media(max-width:980px){.s2,.s3,.s4{grid-column:span 6}.s1{grid-column:span 3}.s6{grid-column:span 12}}
 .secttl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);font-weight:bold;margin:18px 0 8px}
@@ -486,12 +505,6 @@ td,th{overflow-wrap:break-word}
    <button type="button" onclick="rolarPara('relatorioProd')">Relatório detalhado</button>
    <button type="button" onclick="rolarPara('mesOpProd')">Por mês / operador</button>
   </div>
-  <div class="quicknav top-quick no-print" id="quickNavCad" style="display:none">
-   <button type="button" onclick="rolarPara('cadFunc')">Funcionários</button>
-   <button type="button" onclick="rolarPara('cadMaq')">Máquinas</button>
-   <button type="button" onclick="rolarPara('cadTurno')">Turnos</button>
-   <button type="button" onclick="rolarPara('cadForn')">Fornecedores</button>
-  </div>
   </div>
   <main class="content" id="conteudo" tabindex="-1">
    <div class="msg" id="msg" role="status"></div>
@@ -543,12 +556,7 @@ td,th{overflow-wrap:break-word}
 
    <section class="view" id="view-materia">
     <div class="card"><h2>Matéria-prima — custo de compra</h2><p class="sub">Preço-base (amarelo) é o fallback. Lançando compras em <b>Compras</b>, o preço adotado passa a ser a média ponderada delas.</p>
-     <form class="inline" id="formMpNova" style="margin-bottom:14px">
-      <div><label class="fl" for="nmChave">Nova preforma — descrição/chave</label><input type="text" id="nmChave" required style="width:290px" placeholder="Ex.: PREFORMA PCO 28 24 GR"></div>
-      <div><label class="fl" for="nmPadrao">Nome padrão</label><input type="text" id="nmPadrao" style="width:300px" placeholder="Ex.: PREFORMA PCO 28 24,00G - CRISTAL"></div>
-      <div><label class="fl" for="nmPreco">Preço-base/un (R$)</label><input type="number" id="nmPreco" min="0" step="0.0001" required style="width:140px"></div>
-      <button class="btn" type="submit">Incluir preforma</button>
-     </form>
+     <p class="sub" id="mpAtalhoCad" style="margin:0 0 12px">Preforma nova se cadastra em <a href="#config" onclick="irCfg('cadastros','preformas')">Configurações → Cadastros → Preformas</a>.</p>
      <div class="toolbar"><div class="grow"><label class="fl" for="qMp">Buscar preforma</label><input class="search" id="qMp" type="text" placeholder="Ex.: 42,8, batoque, PCO 38…"></div><span class="mut" id="mpCount" style="align-self:center"></span></div>
      <div class="tblwrap"><table><thead><tr><th>Preforma (chave)</th><th>Padrão</th><th class="num">Preço-base/un</th><th class="num">Média compras/un</th><th class="num">ADOTADO/un</th><th>Último fornecedor</th><th>Última compra</th></tr></thead><tbody id="tbMp"></tbody></table></div>
     </div>
@@ -803,64 +811,101 @@ td,th{overflow-wrap:break-word}
     <div class="card"><h2>Recebimentos inspecionados (dez/2026)</h2><p class="sub" id="invRecSub"></p><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Cor</th><th>Modelo</th><th>Lote</th><th class="num">Total un</th><th class="num">Avaria</th><th>Responsável</th></tr></thead><tbody id="tbReceb"></tbody></table></div></div>
    </section>
 
-   <section class="view" id="view-cadastros">
-    <div class="card" id="cadFunc"><h2>Funcionários</h2><p class="sub">Cadastro de operadores/funcionários — alimenta as sugestões da aba Avarias. Quem já operou máquina veio do histórico de produção.</p>
-     <form class="inline" id="formFunc" style="margin-bottom:12px">
-      <div><label class="fl" for="fNome">Nome</label><input type="text" id="fNome" required style="width:220px"></div>
-      <div><label class="fl" for="fCargo">Cargo/Função</label><input type="text" id="fCargo" style="width:180px" placeholder="Ex.: OPERADOR"></div>
-      <div><label class="fl" for="fTurno">Turno</label><select id="fTurno"><option value="">—</option><option>MANHÃ</option><option>TARDE</option><option>NOITE</option></select></div>
-      <div><label class="fl" for="fTel">Telefone</label><input type="text" id="fTel" style="width:150px"></div>
-      <button class="btn" type="submit">Incluir funcionário</button>
-     </form>
-     <div class="tblwrap"><table><thead><tr><th>Nome</th><th>Cargo/Função</th><th>Turno</th><th>Telefone</th><th>Status</th><th></th></tr></thead><tbody id="tbCadFunc"></tbody></table></div></div>
-    <div class="card" id="cadMaq"><h2>Máquinas</h2><p class="sub">As máquinas 1 a 5 vieram do histórico; ajuste o tipo/descrição conforme a máquina real.</p>
-     <form class="inline" id="formMaq" style="margin-bottom:12px">
-      <div><label class="fl" for="mqCod">Código</label><input type="text" id="mqCod" required style="width:90px" placeholder="Ex.: 6"></div>
-      <div><label class="fl" for="mqTipo">Tipo</label><select id="mqTipo"><option>MANUAL</option><option>SEMIAUTOMÁTICA</option><option>AUTOMÁTICA</option></select></div>
-      <div><label class="fl" for="mqDesc">Descrição</label><input type="text" id="mqDesc" style="width:240px" placeholder="Ex.: soprador PCO 28…"></div>
-      <button class="btn" type="submit">Incluir máquina</button>
-     </form>
-     <div class="tblwrap"><table><thead><tr><th>Código</th><th>Tipo</th><th>Descrição</th><th>Status</th><th></th></tr></thead><tbody id="tbCadMaq"></tbody></table></div></div>
-    <div class="card" id="cadTurno"><h2>Turnos</h2>
-     <form class="inline" id="formTurno" style="margin-bottom:12px">
-      <div><label class="fl" for="tNome">Turno</label><input type="text" id="tNome" required style="width:150px" placeholder="Ex.: NOITE"></div>
-      <div><label class="fl" for="tIni">Início</label><input type="time" id="tIni"></div>
-      <div><label class="fl" for="tFim">Fim</label><input type="time" id="tFim"></div>
-      <button class="btn" type="submit">Incluir turno</button>
-     </form>
-     <div class="tblwrap"><table><thead><tr><th>Turno</th><th>Início</th><th>Fim</th><th></th></tr></thead><tbody id="tbCadTurno"></tbody></table></div></div>
-    <div class="card" id="cadForn"><h2>Fornecedores</h2><p class="sub">Fornecedores da cotação de preformas já cadastrados; inclua os demais (tampas, insumos…).</p>
-     <form class="inline" id="formForn" style="margin-bottom:12px">
-      <div><label class="fl" for="foNome">Fornecedor</label><input type="text" id="foNome" required style="width:240px"></div>
-      <div><label class="fl" for="foContato">Contato</label><input type="text" id="foContato" style="width:240px"></div>
-      <button class="btn" type="submit">Incluir fornecedor</button>
-     </form>
-     <div class="tblwrap"><table><thead><tr><th>Fornecedor</th><th>Contato</th><th></th></tr></thead><tbody id="tbCadForn"></tbody></table></div></div>
-   </section>
-
    <section class="view" id="view-config">
-    <div class="quicknav no-print" style="margin-bottom:6px">
-     <button type="button" onclick="rolarPara('cfgSecUsuarios')">Usuários e permissões</button>
-     <button type="button" onclick="rolarPara('cfgSecOmie')">Omie: empresas e sincronização</button>
-     <button type="button" onclick="rolarPara('cfgSecBanco')">Banco, logo e backup</button>
-     <button type="button" onclick="rolarPara('cfgSecParametros')">Margens e produtos</button>
-    </div>
-    <h3 style="font-size:15px;margin:20px 0 4px">Pessoas e acesso</h3>
-
-    <div class="card" id="cfgSecUsuarios" style="scroll-margin-top:195px"><h2>Usuários e e-mail</h2>
+    <div class="cfg-tabs no-print" role="tablist" aria-label="Seções de Configurações"><button type="button" role="tab" data-cfgtab="cadastros" onclick="irCfg('cadastros')">Cadastros</button><button type="button" role="tab" data-cfgtab="acesso" onclick="irCfg('acesso')">Acesso e e-mail</button><button type="button" role="tab" data-cfgtab="omie" onclick="irCfg('omie')">Omie e cobrança</button><button type="button" role="tab" data-cfgtab="sistema" onclick="irCfg('sistema')">Banco, logo e backup</button><button type="button" role="tab" data-cfgtab="parametros" onclick="irCfg('parametros')">Margens</button></div>
+    <div class="cfg-pane" data-pane="cadastros">
+     <div class="cad-seg no-print" role="tablist" aria-label="Tipo de cadastro"><button type="button" role="tab" data-cadtab="preformas" onclick="irCfg('cadastros','preformas')">Preformas <span class="cad-n" id="cadN_preformas"></span></button><button type="button" role="tab" data-cadtab="garrafas" onclick="irCfg('cadastros','garrafas')">Garrafas <span class="cad-n" id="cadN_garrafas"></span></button><button type="button" role="tab" data-cadtab="funcionarios" onclick="irCfg('cadastros','funcionarios')">Funcionários <span class="cad-n" id="cadN_funcionarios"></span></button><button type="button" role="tab" data-cadtab="maquinas" onclick="irCfg('cadastros','maquinas')">Máquinas <span class="cad-n" id="cadN_maquinas"></span></button><button type="button" role="tab" data-cadtab="turnos" onclick="irCfg('cadastros','turnos')">Turnos <span class="cad-n" id="cadN_turnos"></span></button><button type="button" role="tab" data-cadtab="fornecedores" onclick="irCfg('cadastros','fornecedores')">Fornecedores <span class="cad-n" id="cadN_fornecedores"></span></button><button type="button" role="tab" data-cadtab="usuarios" onclick="irCfg('cadastros','usuarios')">Usuários <span class="cad-n" id="cadN_usuarios"></span></button></div>
+     <div class="cad-pane" data-cad="preformas">
+      <div class="card" id="cadPre"><h2>Preformas</h2><p class="sub">A preforma nova entra em Matéria-prima, Compras e Sugestão de pedidos e pode ser escolhida como preforma padrão de garrafa. O <b>modelo padrão</b> puxa os que já existem no sistema; se não tiver, use <b>+</b>.</p>
+      <form class="formgrid" id="formMpNova">
+       <div class="fld s4"><label class="fl" for="nmChave">Nova preforma — descrição/chave</label><input type="text" id="nmChave" required list="listaMpChaves" placeholder="Ex.: PREFORMA PCO 28 24 GR" autocomplete="off"><datalist id="listaMpChaves"></datalist><small class="aviso-dup" id="nmAviso" hidden></small></div>
+       <div class="fld s4"><label class="fl" for="nmPadraoSel">Modelo padrão</label><div class="selmais"><select id="nmPadraoSel"></select><input type="text" id="nmPadraoSelNovo" hidden placeholder="Ex.: PREFORMA PCO 28 24,00G - CRISTAL"><button type="button" class="btn-mais" id="nmPadraoSelMais" onclick="selMais('nmPadraoSel')" title="Incluir novo" aria-label="Incluir novo">+</button></div></div>
+       <div class="fld s2"><label class="fl" for="nmPreco">Preço-base/un (R$)</label><input type="number" id="nmPreco" min="0" step="0.0001" required></div>
+       <div class="fld s2"><button class="btn prim" type="submit" style="width:100%">Incluir preforma</button></div>
+      </form>
+      <div class="toolbar"><div class="grow"><label class="fl" for="qCadPre">Buscar preforma</label><input class="search" id="qCadPre" type="text" placeholder="Ex.: PCO 28, 42,8, batoque…"></div><span class="mut" id="cadPreCount" style="align-self:center"></span></div>
+      <div class="tblwrap"><table><thead><tr><th>Preforma (chave)</th><th>Modelo padrão</th><th class="num">Preço-base/un</th><th class="num">Adotado/un</th><th class="num">Garrafas</th><th>Origem</th><th></th></tr></thead><tbody id="tbCadPre"></tbody></table></div></div>
+     </div>
+     <div class="cad-pane" data-cad="garrafas">
+      <div class="card" id="cadProd"><h2>Garrafas / produtos</h2><p class="sub">A garrafa nova entra em Produtos (simulador), Tabela de preço, Estoque e Lançamentos. A <b>preforma padrão</b> puxa as preformas cadastradas; se não tiver, use <b>+</b> para cadastrar a preforma aqui mesmo.</p>
+      <form class="formgrid" id="formGarrafa">
+       <div class="fld s4"><label class="fl" for="gpNome">Nova garrafa/produto</label><input type="text" id="gpNome" required list="listaProdNomes" placeholder="Ex.: GARRAFA PET CRISTAL 2L - UND" autocomplete="off"><datalist id="listaProdNomes"></datalist><small class="aviso-dup" id="gpAviso" hidden></small></div>
+       <div class="fld s4"><label class="fl" for="gpPreforma">Preforma padrão</label><div class="selmais"><select id="gpPreforma"></select><input type="text" id="gpPreformaNovo" hidden placeholder=""><button type="button" class="btn-mais" id="gpPreformaMais" onclick="abrirNovaPreGarrafa()" title="Incluir novo" aria-label="Incluir novo">+</button></div></div>
+       <div class="fld s2"><label class="fl" for="gpQtd">Qtd./fardo</label><input type="number" id="gpQtd" min="0" step="1" required></div>
+       <div class="fld s2"><label class="fl" for="gpTipo">Tipo</label><select id="gpTipo"><option>UNIDADE</option><option>FARDO</option></select></div>
+       <div class="fld s2"><label class="fl" for="gpGram">Gramatura (g)</label><input type="number" id="gpGram" min="0" step="0.01" placeholder="opcional"></div>
+       <div class="fld s2"><label class="fl" for="gpPreco">Preço de venda (R$)</label><input type="number" id="gpPreco" min="0" step="0.0001" required></div>
+       <div class="fld s2"><button class="btn prim" type="submit" style="width:100%">Incluir garrafa</button></div>
+      </form>
+      <div class="mini-novo" id="gpNovaPreBox" hidden>
+       <b>Nova preforma</b> <span class="mut">— cadastra e já seleciona na garrafa</span>
+       <div class="formgrid" style="margin:8px 0 0">
+        <div class="fld s4"><label class="fl" for="gnpChave">Descrição/chave</label><input type="text" id="gnpChave" list="listaMpChaves" placeholder="Ex.: PREFORMA PCO 28 24 GR" autocomplete="off"></div>
+        <div class="fld s4"><label class="fl" for="gnpPadraoSel">Modelo padrão</label><div class="selmais"><select id="gnpPadraoSel"></select><input type="text" id="gnpPadraoSelNovo" hidden placeholder="modelo novo"><button type="button" class="btn-mais" id="gnpPadraoSelMais" onclick="selMais('gnpPadraoSel')" title="Incluir novo" aria-label="Incluir novo">+</button></div></div>
+        <div class="fld s2"><label class="fl" for="gnpPreco">Preço-base/un (R$)</label><input type="number" id="gnpPreco" min="0" step="0.0001"></div>
+        <div class="fld s2" style="display:flex;gap:6px"><button class="btn prim" type="button" onclick="salvarNovaPreGarrafa()" style="flex:1">Salvar</button><button class="btn ghost" type="button" onclick="fecharNovaPreGarrafa()">Cancelar</button></div>
+       </div>
+      </div>
+      <div class="toolbar"><div class="grow"><label class="fl" for="qCadProd">Buscar garrafa/produto</label><input class="search" id="qCadProd" type="text" placeholder="Ex.: 2L, petaloide, 330ml…"></div><span class="mut" id="cadProdCount" style="align-self:center"></span></div>
+      <div class="tblwrap"><table><thead><tr><th>Garrafa/produto</th><th>Preforma padrão</th><th class="num">Qtd./fardo</th><th>Tipo</th><th class="num">Preço de venda</th><th>Origem</th></tr></thead><tbody id="tbCadProd"></tbody></table></div></div>
+     </div>
+     <div class="cad-pane" data-cad="funcionarios">
+      <div class="card" id="cadFunc"><h2>Funcionários</h2><p class="sub">Operadores e funcionários — aparecem nos Lançamentos, Avarias e Liberação de pedidos. Cargo e turno puxam o que já existe; use <b>+</b> para um novo.</p>
+      <form class="formgrid" id="formFunc">
+       <div class="fld s3"><label class="fl" for="fNome">Nome</label><input type="text" id="fNome" required></div>
+       <div class="fld s3"><label class="fl" for="fCargo">Cargo/Função</label><input type="text" id="fCargo" list="listaCargos" placeholder="Ex.: OPERADOR"><datalist id="listaCargos"></datalist></div>
+       <div class="fld s2"><label class="fl" for="fTurno">Turno</label><div class="selmais"><select id="fTurno"></select><input type="text" id="fTurnoNovo" hidden placeholder="turno novo"><button type="button" class="btn-mais" id="fTurnoMais" onclick="selMais('fTurno')" title="Incluir novo" aria-label="Incluir novo">+</button></div></div>
+       <div class="fld s2"><label class="fl" for="fTel">Telefone</label><input type="text" id="fTel"></div>
+       <div class="fld s2"><button class="btn prim" type="submit" style="width:100%">Incluir funcionário</button></div>
+      </form>
+      <div class="tblwrap"><table><thead><tr><th>Nome</th><th>Cargo/Função</th><th>Turno</th><th>Telefone</th><th>Status</th><th></th></tr></thead><tbody id="tbCadFunc"></tbody></table></div></div>
+     </div>
+     <div class="cad-pane" data-cad="maquinas">
+      <div class="card" id="cadMaq"><h2>Máquinas</h2><p class="sub">As máquinas 1 a 5 vieram do histórico. O tipo puxa os que já existem; use <b>+</b> para um tipo novo.</p>
+      <form class="formgrid" id="formMaq">
+       <div class="fld s2"><label class="fl" for="mqCod">Código</label><input type="text" id="mqCod" required placeholder="Ex.: 6"></div>
+       <div class="fld s3"><label class="fl" for="mqTipo">Tipo</label><div class="selmais"><select id="mqTipo"></select><input type="text" id="mqTipoNovo" hidden placeholder="tipo novo"><button type="button" class="btn-mais" id="mqTipoMais" onclick="selMais('mqTipo')" title="Incluir novo" aria-label="Incluir novo">+</button></div></div>
+       <div class="fld s5"><label class="fl" for="mqDesc">Descrição</label><input type="text" id="mqDesc" placeholder="Ex.: soprador PCO 28…"></div>
+       <div class="fld s2"><button class="btn prim" type="submit" style="width:100%">Incluir máquina</button></div>
+      </form>
+      <div class="tblwrap"><table><thead><tr><th>Código</th><th>Tipo</th><th>Descrição</th><th>Status</th><th></th></tr></thead><tbody id="tbCadMaq"></tbody></table></div></div>
+     </div>
+     <div class="cad-pane" data-cad="turnos">
+      <div class="card" id="cadTurno"><h2>Turnos</h2><p class="sub">Os turnos daqui aparecem no cadastro de funcionários e nos Lançamentos.</p>
+      <form class="formgrid" id="formTurno">
+       <div class="fld s3"><label class="fl" for="tNome">Turno</label><input type="text" id="tNome" required placeholder="Ex.: NOITE"></div>
+       <div class="fld s2"><label class="fl" for="tIni">Início</label><input type="time" id="tIni"></div>
+       <div class="fld s2"><label class="fl" for="tFim">Fim</label><input type="time" id="tFim"></div>
+       <div class="fld s2"><button class="btn prim" type="submit" style="width:100%">Incluir turno</button></div>
+      </form>
+      <div class="tblwrap"><table><thead><tr><th>Turno</th><th>Início</th><th>Fim</th><th></th></tr></thead><tbody id="tbCadTurno"></tbody></table></div></div>
+     </div>
+     <div class="cad-pane" data-cad="fornecedores">
+      <div class="card" id="cadForn"><h2>Fornecedores</h2><p class="sub">Fornecedores de preformas, tampas e insumos — aparecem no lançamento de Compras.</p>
+      <form class="formgrid" id="formForn">
+       <div class="fld s4"><label class="fl" for="foNome">Fornecedor</label><input type="text" id="foNome" required></div>
+       <div class="fld s4"><label class="fl" for="foContato">Contato</label><input type="text" id="foContato"></div>
+       <div class="fld s2"><button class="btn prim" type="submit" style="width:100%">Incluir fornecedor</button></div>
+      </form>
+      <div class="tblwrap"><table><thead><tr><th>Fornecedor</th><th>Contato</th><th></th></tr></thead><tbody id="tbCadForn"></tbody></table></div></div>
+     </div>
+     <div class="cad-pane" data-cad="usuarios">
+      <div class="card" id="cfgSecUsuarios"><h2>Usuários</h2>
      <p class="sub">Somente o <b>ADMINISTRADOR</b> mexe aqui. O e-mail de cada usuário é onde o sistema vai enviar relatórios e avisos quando o SMTP estiver ligado (configuração abaixo). A senha nunca fica em texto: é guardada como hash PBKDF2. Usuário desativado some da lista suspensa do login.</p>
      <div class="tblwrap" style="margin-bottom:12px"><table><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>E-mail</th><th>Ativo</th><th>Nova senha</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
      <h3 style="font-size:14px;margin:14px 0 8px">Incluir novo usuário</h3>
      <div class="formgrid" style="margin-bottom:0">
       <div class="fld s3"><label class="fl" for="nuNome">Nome</label><input type="text" id="nuNome" placeholder="Ex.: Maria Silva"></div>
       <div class="fld s2"><label class="fl" for="nuLogin">Login</label><input type="text" id="nuLogin" placeholder="Ex.: maria"></div>
-      <div class="fld s2"><label class="fl" for="nuPerfil">Perfil</label><select id="nuPerfil"><option>VENDEDORA</option><option>EMBALAGENS</option><option>ADMINISTRADOR</option></select></div>
-      <div class="fld s2"><label class="fl" for="nuPerfilNovo">Ou perfil novo</label><input type="text" id="nuPerfilNovo" placeholder="só se for perfil novo"></div>
+      <div class="fld s3"><label class="fl" for="nuPerfil">Perfil</label><div class="selmais"><select id="nuPerfil"></select><input type="text" id="nuPerfilNovo" hidden placeholder="nome do perfil novo"><button type="button" class="btn-mais" id="nuPerfilMais" onclick="selMais('nuPerfil')" title="Incluir novo" aria-label="Incluir novo">+</button></div></div>
       <div class="fld s3"><label class="fl" for="nuEmail">E-mail</label><input type="email" id="nuEmail" placeholder="usuario@empresa.com.br"></div>
       <div class="fld s2"><label class="fl" for="nuSenha">Senha inicial</label><input type="password" id="nuSenha" autocomplete="new-password"></div>
       <div class="fld s2"><button class="btn" type="button" onclick="addUsuario()" style="width:100%">Incluir usuário</button></div>
      </div>
     </div>
+     </div>
+    </div>
+    <div class="cfg-pane" data-pane="acesso" hidden>
     <div class="card"><h2>Liberação de módulos por perfil</h2>
      <p class="sub">Marque o que cada perfil pode abrir. <b>ADMINISTRADOR</b> tem tudo (fixo) e <b>Configurações</b> é só dele; <b>Dashboard</b> é sempre liberado. O que desmarcar some do menu e a tela volta para o Dashboard se for acessada direto pelo endereço.</p>
      <div class="tblwrap"><table><thead id="cfgPermHead"><tr><th>Módulo</th></tr></thead><tbody id="tbPermissoes"></tbody></table></div>
@@ -876,9 +921,9 @@ td,th{overflow-wrap:break-word}
       <div class="fld s2"><label class="fl" for="smtpTls">Criptografia (TLS/SSL)</label><select id="smtpTls" onchange="cfgSmtpSet('tls',this.value)"><option value="true">SIM</option><option value="false">NÃO</option></select></div>
      </div>
     </div>
-    <h3 style="font-size:15px;margin:20px 0 4px">Omie — empresas e sincronização</h3>
-
-    <div class="card" id="cfgSecOmie" style="scroll-margin-top:195px"><h2>Configurações — Integração Omie por empresa</h2>
+    </div>
+    <div class="cfg-pane" data-pane="omie" hidden>
+    <div class="card" id="cfgSecOmie"><h2>Configurações — Integração Omie por empresa</h2>
      <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, a Liberação de pedidos libera os campos para preencher na mão.</p>
      <div class="toolbar"><div><label class="fl" for="cfgAtivaSel">Empresa padrão na busca do pedido</label><select id="cfgAtivaSel" onchange="cfgSetAtiva(this.value)"></select></div>
      <button class="btn ghost" type="button" onclick="addEmpresa()">+ Adicionar empresa</button></div>
@@ -974,9 +1019,9 @@ export default {
      <p class="sub" style="margin-top:10px">Atenção: o Worker atual é a <b>v2 (proxy da Omie + banco D1)</b>, no arquivo <b>C:\txt\ox-api-worker.js</b> desta máquina — é esse código que deve ficar implantado. O código v1 acima é só o histórico do proxy antigo. Versões novas do Worker continuam manuais no painel, porque o token desta automação não tem escopo de Workers (`workers-scripts.write`).</p>
      </details>
     </div>
-    <h3 style="font-size:15px;margin:20px 0 4px">Dados do sistema — banco e backup</h3>
-
-    <div class="card" id="cfgSecBanco" style="scroll-margin-top:195px"><h2>Banco compartilhado (D1)</h2>
+    </div>
+    <div class="cfg-pane" data-pane="sistema" hidden>
+    <div class="card" id="cfgSecBanco"><h2>Banco compartilhado (D1)</h2>
      <p class="sub">Guarda o estado do sistema no banco da Cloudflare para todos os computadores usarem a mesma base (lançamentos, cadastros, pedidos sincronizados e chaves do Omie). <b>Em qualquer PC basta abrir o sistema</b> — a base da nuvem carrega sozinha e cada salvamento volta para o banco, sem configurar token por máquina. O campo de token abaixo é opcional (só para chamadas fora do navegador). Só o ADMINISTRADOR altera esta configuração.</p>
      <div class="toolbar" style="margin-bottom:4px">
       <div class="grow"><label class="fl" for="cfgApiBase">Endpoint da API (Worker)</label><input type="text" id="cfgApiBase" value="https://ox-omie-proxy.ti-eac.workers.dev/"></div>
@@ -1010,25 +1055,13 @@ export default {
      </div>
      <p class="sub" style="margin-top:10px">Redefinir apaga todas as edições, lançamentos e sincronizações <b>deste navegador</b> e volta à base importada da planilha.</p>
     </div>
-    <h3 style="font-size:15px;margin:20px 0 4px">Parâmetros e cadastros</h3>
-
-    <div class="card" id="cfgSecParametros" style="scroll-margin-top:195px"><h2>Margens-alvo (%) — parâmetro do ADMINISTRADOR</h2>
+    </div>
+    <div class="cfg-pane" data-pane="parametros" hidden>
+    <div class="card" id="cfgSecParametros"><h2>Margens-alvo (%) — parâmetro do ADMINISTRADOR</h2>
      <p class="sub">Só o ADMINISTRADOR altera (esta aba é só dele). Amarelo = editar. Mudou aqui, recalcula Produtos, Tabela de preço e status na hora.</p>
      <div class="prem-grid" id="premGrid"></div>
     </div>
-    <div class="card"><h2>Cadastrar novo produto/garrafa</h2>
-     <p class="sub">Cadastro novo de item (fica em Configurações porque é cadastro, não simulação). O produto entra no catálogo e já aparece em Produtos (simulador), Tabela de preço, Estoque e Lançamentos, com a preforma padrão escolhida aqui.</p>
-     <form class="inline" id="formGarrafa">
-      <div><label class="fl" for="gpNome">Nova garrafa/produto</label><input type="text" id="gpNome" required style="width:300px" placeholder="Ex.: GARRAFA PET CRISTAL 2L TESTE - UND"></div>
-      <div><label class="fl" for="gpPreforma">Preforma padrão</label><select id="gpPreforma" required></select></div>
-      <div><label class="fl" for="gpQtd">Qtd./fardo</label><input type="number" id="gpQtd" min="0" step="1" required style="width:100px"></div>
-      <div><label class="fl" for="gpTipo">Tipo</label><select id="gpTipo"><option>UNIDADE</option><option>FARDO</option></select></div>
-      <div><label class="fl" for="gpGram">Gramatura (g)</label><input type="number" id="gpGram" min="0" step="0.01" style="width:100px" placeholder="opcional"></div>
-      <div><label class="fl" for="gpPreco">Preço venda atual (R$)</label><input type="number" id="gpPreco" min="0" step="0.0001" required style="width:150px"></div>
-      <button class="btn prim" type="submit">Incluir garrafa</button>
-     </form>
     </div>
-
    </section>
 
    <section class="view" id="view-fechamento">
@@ -1416,7 +1449,6 @@ const NAV = [
   ["Produção", [["lancar","Lançamentos"],["producao","Relatório de produção"],["avarias","Avarias"],["estoque","Estoque"],["inventario","Inventário"]]],
   ["Comercial", [["produtos","Produtos"],["precificacao","Tabela de preço"],["resumo","Liberação de pedidos"],["vendas","Vendas"],["consultar","Consulta de clientes"]]],
   ["Suprimentos e custos", [["materia","Matéria-prima"],["compras","Compras"],["sugestao","Sugestão de pedidos"],["custos","Custos fixos"]]],
-  ["Cadastros", [["cadastros","Funcionários e máquinas"]]],
   ["Sistema", [["config","Configurações"]]],
   ["Rotina", [["fechamento","Fechamento mensal"]]],
 ];
@@ -1439,7 +1471,7 @@ const SUBS = {dashboard:"Custo, produção, estoque e vendas da OX Embalagens nu
   avarias:"Garrafas perdidas e queimadas registradas na produção.",
   inventario:"Contagens físicas de preformas e garrafas.",
   cadastros:"Funcionários, máquinas, turnos e fornecedores.",
-  config:"Integração Omie por empresa — acesso somente do ADMINISTRADOR.",
+  config:"Cadastros, acesso, Omie, banco e margens do sistema — acesso somente do ADMINISTRADOR.",
   fechamento:"Checklist do fechamento mensal."};
 function iniciaisQuem(nome){
   const p = String(nome||"").trim().split(/\s+/).filter(Boolean);
@@ -1575,7 +1607,8 @@ function renderNav(){
 }
 function router(){
   const anterior = view;
-  const v = (location.hash||"#dashboard").slice(1);
+  let v = (location.hash||"#dashboard").slice(1);
+  if(v==="cadastros"){ v = "config"; cfgTab = "cadastros"; if(!["funcionarios","maquinas","turnos","fornecedores"].includes(cadTab)) cadTab = "funcionarios"; history.replaceState(null, "", "#config"); }
   view = TITLES[v] ? v : "dashboard";
   if(anterior==="produtos" && view!=="produtos") simPreforma = {}; /* saiu de Produtos: volta à preforma padrão */
   if(!podeModulo(view) && perfilAtual()){
@@ -1599,7 +1632,6 @@ function renderSubNav(){
   const crumb = $("crumbTxt");
   if(crumb) crumb.innerHTML = '<span class="pai">OX Embalagens</span>' + (grupo && grupo !== TITLES[view] ? '<span class="sep">/</span>' + esc(grupo) : '') + '<span class="sep">/</span><b>' + esc(TITLES[view]) + '</b>';
   const qn = $("quickNavProd"); if(qn) qn.style.display = (view==="producao") ? "flex" : "none";
-  const qc = $("quickNavCad"); if(qc) qc.style.display = (view==="cadastros") ? "flex" : "none";
   const visItens = itens.filter(([k])=>podeModulo(k));
   if(visItens.length>1){
     sn.classList.add("on");
@@ -1709,12 +1741,6 @@ function renderProdutos(){
     [...new Set(SEED.produtos.map(p=>p.preforma))].sort().forEach(x=>{
       const o=document.createElement("option"); o.value=x; o.textContent=x; selP.appendChild(o); });
   }
-  const selG = $("gpPreforma");
-  if(selG && selG.options.length !== mpTodas().length){
-    const curG = selG.value;
-    selG.innerHTML = mpTodas().map(m=>`<option value="${esc(m.chave)}">${esc(m.chave)}</option>`).join("");
-    if(curG) selG.value = curG;
-  }
   $("cpuLabel").textContent = "R$ " + num(custoProdUn()) + "/un";
   const list = todosProdutos().filter(p =>
     (!f || p.status===f) && (!ft || p.tipo===ft) && (!fp || p.preformaPadrao===fp) &&
@@ -1775,6 +1801,7 @@ function renderPrecificacao(){
 }
 
 function renderMp(){
+  const at = $("mpAtalhoCad"); if(at) at.hidden = !podeModulo("config");
   const q = ($("qMp") ? $("qMp").value : "").toLowerCase();
   const todasMp = mpTodas();
   const listaMp = todasMp.filter(m => !q || (m.chave+" "+m.padrao).toLowerCase().includes(q));
@@ -1797,7 +1824,7 @@ window.setPrecoBase = function(chave, val){
 
 function renderCompras(){
   const sel = $("cPreforma");
-  if(!sel.options.length) sel.innerHTML = SEED.mp.map(m=>`<option value="${esc(m.chave)}">${esc(m.chave)}</option>`).join("");
+  if(sel.options.length !== mpTodas().length){ const cur = sel.value; sel.innerHTML = mpTodas().map(m=>`<option value="${esc(m.chave)}">${esc(m.chave)}</option>`).join(""); if(cur) sel.value = cur; }
   if(!S.compras.length){ $("tbCompras").innerHTML=""; $("emptyCompras").style.display=""; $("emptyCompras").textContent="Nenhuma compra lançada ainda. Os preços adotados estão no preço-base."; return; }
   const qc = ($("qCompras") ? $("qCompras").value : "").toLowerCase();
   const ents = S.compras.map((c,i)=>({c,i})).filter(({c}) => !qc || (String(c.preforma||"")+" "+String(c.fornecedor||"")+" "+String(c.data||"")).toLowerCase().includes(qc));
@@ -2137,9 +2164,80 @@ $("formAjuste").addEventListener("submit", e=>{
   msg("Ajuste registrado: " + item + " — diferença " + (diferenca>0?"+":"") + num(diferenca,0) + " un (por " + por + "). Saldo corrigido.", true);
   e.target.reset(); popularAjusteItens();
 });
+/* ---------- Configurações: abas e cadastros centralizados ---------- */
+var cfgTab = (function(){ try{ return sessionStorage.getItem("ox_cfgtab") || "cadastros"; }catch(e){ return "cadastros"; } })();
+var cadTab = (function(){ try{ return sessionStorage.getItem("ox_cadtab") || "preformas"; }catch(e){ return "preformas"; } })();
+function aplicarCfgTabs(){
+  document.querySelectorAll("[data-cfgtab]").forEach(b=>{ const on = b.dataset.cfgtab===cfgTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+  document.querySelectorAll(".cfg-pane").forEach(p=>{ p.hidden = p.dataset.pane!==cfgTab; });
+  document.querySelectorAll("[data-cadtab]").forEach(b=>{ const on = b.dataset.cadtab===cadTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+  document.querySelectorAll(".cad-pane").forEach(p=>{ p.hidden = p.dataset.cad!==cadTab; });
+}
+window.irCfg = function(tab, cad){
+  if(tab) cfgTab = tab;
+  if(cad) cadTab = cad;
+  try{ sessionStorage.setItem("ox_cfgtab", cfgTab); sessionStorage.setItem("ox_cadtab", cadTab); }catch(e){}
+  if(view!=="config"){ location.hash = "#config"; return; }
+  aplicarCfgTabs(); renderCadastros();
+};
+
+/* lista do sistema + botão "+" para digitar um valor novo */
+window.selMais = function(id){
+  const sel = $(id), inp = $(id+"Novo"), bt = $(id+"Mais");
+  if(!sel || !inp) return;
+  const abrir = inp.hidden;
+  inp.hidden = !abrir; sel.hidden = abrir;
+  if(bt){ bt.textContent = abrir ? "×" : "+"; bt.title = abrir ? "Voltar para a lista" : "Incluir novo"; bt.setAttribute("aria-label", bt.title); }
+  if(abrir) inp.focus(); else inp.value = "";
+};
+function valSelMais(id){
+  const inp = $(id+"Novo");
+  if(inp && !inp.hidden && inp.value.trim()) return inp.value.trim();
+  return String(($(id) && $(id).value) || "").trim();
+}
+function fecharSelMais(id){ const inp = $(id+"Novo"); if(inp && !inp.hidden) selMais(id); }
+function preencherSel(id, itens, padrao){
+  const el = $(id); if(!el) return;
+  const ops = itens.map(x => Array.isArray(x) ? x : [x, x]);
+  const chave = ops.map(o=>o[0]+"\u0001"+o[1]).join("\u0002");
+  if(el.dataset.key===chave) return;
+  const cur = el.value;
+  el.innerHTML = ops.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  el.dataset.key = chave;
+  if(cur && ops.some(o=>o[0]===cur)) el.value = cur;
+  else if(padrao!==undefined && ops.some(o=>o[0]===padrao)) el.value = padrao;
+}
+function preencherLista(id, valores){
+  const el = $(id); if(!el) return;
+  const chave = valores.join("\u0001");
+  if(el.dataset.key===chave) return;
+  el.innerHTML = valores.map(v=>`<option value="${esc(v)}">`).join("");
+  el.dataset.key = chave;
+}
+const normCad = s => String(s||"").trim().toUpperCase().replace(/\s+/g," ");
+const unicos = arr => [...new Set(arr.map(x=>String(x||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+const TIPOS_MAQ_PADRAO = ["MANUAL","SEMIAUTOMÁTICA","AUTOMÁTICA"];
+const TURNOS_PADRAO = ["MANHÃ","TARDE","NOITE"];
+function turnosCadastrados(){
+  const t = unicos((S.cadastros.turnos||[]).map(x=>x.nome));
+  return t.length ? t : TURNOS_PADRAO;
+}
+function preencherSelCadastros(){
+  const padroes = unicos(mpTodas().map(m=>m.padrao));
+  preencherSel("nmPadraoSel", [["","(igual à descrição)"], ...padroes]);
+  preencherSel("gnpPadraoSel", [["","(igual à descrição)"], ...padroes]);
+  preencherSel("gpPreforma", [["","Selecione a preforma…"], ...mpTodas().map(m=>[m.chave, m.chave + " — R$ " + num(precoMp(m.chave).adotado)])]);
+  preencherSel("fTurno", [["","—"], ...unicos([...turnosCadastrados(), ...(S.cadastros.funcionarios||[]).map(f=>f.turno)])]);
+  preencherSel("mqTipo", unicos([...TIPOS_MAQ_PADRAO, ...(S.cadastros.maquinas||[]).map(m=>m.tipo)]), "MANUAL");
+  preencherSel("nuPerfil", perfisUsuarios(), "VENDEDORA");
+  preencherLista("listaMpChaves", unicos(mpTodas().map(m=>m.chave)));
+  preencherLista("listaProdNomes", unicos(produtosTodas().map(p=>p.nome)));
+  preencherLista("listaCargos", unicos((S.cadastros.funcionarios||[]).map(f=>f.cargo)));
+}
 function renderCadastros(){
+  if(!$("tbCadFunc")) return;
   const C = S.cadastros;
-  const delBtn = (t,i) => `<button type="button" class="btn danger" onclick="delCad('${t}',${i})">Apagar</button>`;
+  const delBtn = (t,i) => `<button type="button" class="btn danger sm" onclick="delCad('${t}',${i})">Apagar</button>`;
   $("tbCadFunc").innerHTML = (C.funcionarios||[]).map((f,i)=>
     `<tr><td>${esc(f.nome)}</td><td>${esc(f.cargo||"—")}</td><td>${esc(f.turno||"—")}</td><td>${esc(f.telefone||"—")}</td><td>${pill(f.status||"ATIVO","ok")}</td><td>${delBtn("funcionarios",i)}</td></tr>`).join("")
     || `<tr><td colspan="6"><div class="empty">Nenhum funcionário cadastrado.</div></td></tr>`;
@@ -2152,58 +2250,152 @@ function renderCadastros(){
   $("tbCadForn").innerHTML = (C.fornecedores||[]).map((f,i)=>
     `<tr><td>${esc(f.nome)}</td><td>${esc(f.contato||"—")}</td><td>${delBtn("fornecedores",i)}</td></tr>`).join("")
     || `<tr><td colspan="3"><div class="empty">Nenhum fornecedor cadastrado.</div></td></tr>`;
+  const cnt = {preformas: mpTodas().length, garrafas: produtosTodas().length, funcionarios: (C.funcionarios||[]).length,
+    maquinas: (C.maquinas||[]).length, turnos: (C.turnos||[]).length, fornecedores: (C.fornecedores||[]).length, usuarios: (S.usuarios||[]).length};
+  Object.keys(cnt).forEach(k=>{ const el = $("cadN_"+k); if(el) el.textContent = cnt[k]; });
+  preencherSelCadastros();
+  renderCadPre(); renderCadProd();
 }
+function renderCadPre(){
+  const tb = $("tbCadPre"); if(!tb) return;
+  const q = ($("qCadPre") ? $("qCadPre").value : "").toLowerCase();
+  const uso = {}; produtosTodas().forEach(p=>{ uso[p.preforma] = (uso[p.preforma]||0) + 1; });
+  const idxNova = new Map((S.mpNovas||[]).map((m,j)=>[m.chave, j]));
+  const todas = mpTodas();
+  const lista = todas.filter(m => !q || (m.chave+" "+(m.padrao||"")).toLowerCase().includes(q));
+  if($("cadPreCount")) $("cadPreCount").textContent = lista.length + " de " + todas.length;
+  tb.innerHTML = lista.map(m=>{
+    const inf = precoMp(m.chave), n = uso[m.chave]||0, nova = idxNova.has(m.chave);
+    const podeApagar = nova && !n && !comprasDe(m.chave).length;
+    return `<tr><td>${esc(m.chave)}</td><td><small class="mut">${esc(m.padrao||"—")}</small></td>
+      <td class="num">${num(inf.base)}</td><td class="num"><b>${num(inf.adotado)}</b></td><td class="num">${n}</td>
+      <td>${nova ? pill("CADASTRADA","ok") : pill("BASE","grey")}</td>
+      <td>${podeApagar ? `<button type="button" class="btn danger sm" onclick="delPreNova(${idxNova.get(m.chave)})">Apagar</button>` : ""}</td></tr>`;
+  }).join("") || `<tr><td colspan="7"><div class="empty">Nenhuma preforma com esse filtro.</div></td></tr>`;
+}
+function renderCadProd(){
+  const tb = $("tbCadProd"); if(!tb) return;
+  const q = ($("qCadProd") ? $("qCadProd").value : "").toLowerCase();
+  const todos = produtosTodas(), nBase = SEED.produtos.length;
+  const lista = todos.map((p,i)=>({p,i})).filter(({p}) => !q || (p.nome+" "+(p.preforma||"")).toLowerCase().includes(q));
+  if($("cadProdCount")) $("cadProdCount").textContent = lista.length + " de " + todos.length;
+  tb.innerHTML = lista.map(({p,i})=>{
+    const preco = S.prodPreco[i] !== undefined ? +S.prodPreco[i] : p.preco;
+    return `<tr><td>${esc(p.nome)}</td><td><small>${esc(p.preforma||"—")}</small></td><td class="num">${num(p.qtd,0)}</td><td>${esc(p.tipo||"—")}</td>
+      <td class="num">R$ ${num(preco)}</td><td>${i>=nBase ? pill("CADASTRADA","ok") : pill("BASE","grey")}</td></tr>`;
+  }).join("") || `<tr><td colspan="6"><div class="empty">Nenhuma garrafa com esse filtro.</div></td></tr>`;
+}
+["qCadPre","qCadProd"].forEach(id=>{ if($(id)) $(id).addEventListener("input", ()=> id==="qCadPre" ? renderCadPre() : renderCadProd()); });
+
+/* aviso de duplicado enquanto digita */
+function avisoDup(inputId, avisoId, existentes, rotulo){
+  const inp = $(inputId), av = $(avisoId); if(!inp || !av) return;
+  inp.addEventListener("input", ()=>{
+    const v = normCad(inp.value);
+    const achou = v && existentes().find(x=>normCad(x)===v);
+    av.hidden = !achou;
+    if(achou) av.textContent = rotulo + " já cadastrada: " + achou;
+  });
+}
+avisoDup("nmChave", "nmAviso", ()=>mpTodas().map(m=>m.chave), "Preforma");
+avisoDup("gpNome", "gpAviso", ()=>produtosTodas().map(p=>p.nome), "Garrafa");
+
 window.delCad = function(tipo, i){
   if(!confirm("Apagar este cadastro?")) return;
   S.cadastros[tipo].splice(i,1); save(); render(); msg("Cadastro apagado.", true);
 };
+window.delPreNova = function(j){
+  const m = (S.mpNovas||[])[j]; if(!m) return;
+  if(produtosTodas().some(p=>p.preforma===m.chave) || comprasDe(m.chave).length){ msg("Essa preforma já é usada em garrafa ou compra — não dá para apagar.", false); return; }
+  if(!confirm("Apagar a preforma " + m.chave + "?")) return;
+  S.mpNovas.splice(j,1); delete S.mpPrecoBase[m.chave];
+  save(); render(); msg("Preforma apagada.", true);
+};
+function incluirPreforma(chave, padrao, preco){
+  chave = String(chave||"").trim();
+  if(!chave || !(preco>=0)){ msg("Informe a descrição/chave e o preço-base da preforma.", false); return false; }
+  const dup = mpTodas().find(m=>normCad(m.chave)===normCad(chave));
+  if(dup){ msg("Já existe a preforma " + dup.chave + ".", false); return false; }
+  S.mpNovas.push({chave, padrao: String(padrao||"").trim() || chave, precoBase: preco});
+  S.mpPrecoBase[chave] = preco;
+  return true;
+}
+const lerNum = id => parseFloat(String(($(id) && $(id).value) || "").replace(",","."));
+
+$("formMpNova").addEventListener("submit", e=>{
+  e.preventDefault();
+  const chave = $("nmChave").value.trim();
+  if(!incluirPreforma(chave, valSelMais("nmPadraoSel"), lerNum("nmPreco"))) return;
+  save(); e.target.reset(); fecharSelMais("nmPadraoSel"); $("nmAviso").hidden = true;
+  render(); msg("Preforma " + chave + " incluída — já aparece em Matéria-prima, Compras e na lista de preforma padrão das garrafas.", true);
+});
+window.abrirNovaPreGarrafa = function(){
+  const box = $("gpNovaPreBox"); if(!box) return;
+  if(!box.hidden){ fecharNovaPreGarrafa(); return; }
+  box.hidden = false;
+  const bt = $("gpPreformaMais"); if(bt){ bt.textContent = "×"; bt.title = "Fechar nova preforma"; }
+  $("gnpChave").focus();
+};
+window.fecharNovaPreGarrafa = function(){
+  const box = $("gpNovaPreBox"); if(box) box.hidden = true;
+  ["gnpChave","gnpPreco"].forEach(id=>{ if($(id)) $(id).value = ""; });
+  fecharSelMais("gnpPadraoSel");
+  const bt = $("gpPreformaMais"); if(bt){ bt.textContent = "+"; bt.title = "Incluir novo"; }
+};
+window.salvarNovaPreGarrafa = function(){
+  const chave = $("gnpChave").value.trim();
+  if(!incluirPreforma(chave, valSelMais("gnpPadraoSel"), lerNum("gnpPreco"))) return;
+  save(); fecharNovaPreGarrafa(); render();
+  if($("gpPreforma")) $("gpPreforma").value = chave;
+  msg("Preforma " + chave + " cadastrada e selecionada na garrafa.", true);
+};
+$("formGarrafa").addEventListener("submit", e=>{
+  e.preventDefault();
+  const nome = $("gpNome").value.trim(), pre = $("gpPreforma").value;
+  const preco = lerNum("gpPreco"), qtd = parseFloat($("gpQtd").value), gram = parseFloat($("gpGram").value);
+  if(!nome || !pre || !(qtd>0) || !(preco>=0)){ msg("Preencha nome, preforma padrão, qtd./fardo e preço.", false); return; }
+  const dup = produtosTodas().find(p=>normCad(p.nome)===normCad(nome));
+  if(dup){ msg("Já existe a garrafa " + dup.nome + ".", false); return; }
+  const idx = produtosTodas().length;
+  S.produtosNovas.push({nome, preforma:pre, qtd, tipo:$("gpTipo").value, preco, gram:(isNaN(gram)?null:gram)});
+  S.prodPreco[idx] = preco;
+  save(); e.target.reset(); $("gpAviso").hidden = true;
+  render(); msg("Garrafa " + nome + " incluída — já aparece em Produtos, Tabela de preço, Estoque e Lançamentos.", true);
+});
 $("formFunc").addEventListener("submit", e=>{
   e.preventDefault();
   const nome = $("fNome").value.trim(); if(!nome) return;
-  S.cadastros.funcionarios.push({nome, cargo:$("fCargo").value.trim(), turno:$("fTurno").value, telefone:$("fTel").value.trim(), status:"ATIVO"});
-  save(); render(); msg("Funcionário incluído.", true); e.target.reset();
+  if((S.cadastros.funcionarios||[]).some(f=>normCad(f.nome)===normCad(nome))){ msg("Já existe funcionário com esse nome.", false); return; }
+  const turno = normCad(valSelMais("fTurno"));
+  if(turno && !(S.cadastros.turnos||[]).some(t=>normCad(t.nome)===turno)){
+    if(!Array.isArray(S.cadastros.turnos)) S.cadastros.turnos = [];
+    S.cadastros.turnos.push({nome:turno, inicio:"", fim:""});
+  }
+  S.cadastros.funcionarios.push({nome, cargo:normCad($("fCargo").value), turno, telefone:$("fTel").value.trim(), status:"ATIVO"});
+  save(); e.target.reset(); fecharSelMais("fTurno"); render(); msg("Funcionário " + nome + " incluído.", true);
 });
 $("formMaq").addEventListener("submit", e=>{
   e.preventDefault();
   const cod = $("mqCod").value.trim(); if(!cod) return;
-  S.cadastros.maquinas.push({codigo:cod, tipo:$("mqTipo").value, descricao:$("mqDesc").value.trim(), status:"ATIVO"});
-  save(); render(); msg("Máquina incluída.", true); e.target.reset();
+  if((S.cadastros.maquinas||[]).some(m=>normCad(m.codigo)===normCad(cod))){ msg("Já existe máquina com esse código.", false); return; }
+  S.cadastros.maquinas.push({codigo:cod, tipo:normCad(valSelMais("mqTipo")) || "MANUAL", descricao:$("mqDesc").value.trim(), status:"ATIVO"});
+  save(); e.target.reset(); fecharSelMais("mqTipo"); render(); msg("Máquina " + cod + " incluída.", true);
 });
 $("formTurno").addEventListener("submit", e=>{
   e.preventDefault();
-  const nome = $("tNome").value.trim(); if(!nome) return;
+  const nome = normCad($("tNome").value); if(!nome) return;
+  if((S.cadastros.turnos||[]).some(t=>normCad(t.nome)===nome)){ msg("Esse turno já existe.", false); return; }
   S.cadastros.turnos.push({nome, inicio:$("tIni").value, fim:$("tFim").value});
-  save(); render(); msg("Turno incluído.", true); e.target.reset();
+  save(); e.target.reset(); render(); msg("Turno " + nome + " incluído.", true);
 });
 $("formForn").addEventListener("submit", e=>{
   e.preventDefault();
   const nome = $("foNome").value.trim(); if(!nome) return;
+  if((S.cadastros.fornecedores||[]).some(f=>normCad(f.nome)===normCad(nome))){ msg("Esse fornecedor já existe.", false); return; }
   S.cadastros.fornecedores.push({nome, contato:$("foContato").value.trim()});
-  save(); render(); msg("Fornecedor incluído.", true); e.target.reset();
+  save(); e.target.reset(); render(); msg("Fornecedor " + nome + " incluído.", true);
 });
-$("formMpNova").addEventListener("submit", e=>{
-  e.preventDefault();
-  const chave = $("nmChave").value.trim();
-  const preco = parseFloat(String($("nmPreco").value).replace(",","."));
-  if(!chave || !(preco>=0)){ msg("Informe descrição e preço-base da preforma.", false); return; }
-  if(mpTodas().some(m=>m.chave===chave)){ msg("Já existe preforma com essa chave.", false); return; }
-  const padrao = $("nmPadrao").value.trim() || chave;
-  S.mpNovas.push({chave, padrao, precoBase:preco});
-  S.mpPrecoBase[chave] = preco;
-  save(); render(); msg("Preforma incluída — já aparece no simulador e nas compras.", true); e.target.reset();
-});
-$("formGarrafa").addEventListener("submit", e=>{
-  e.preventDefault();
-  const nome = $("gpNome").value.trim();
-  const preco = parseFloat(String($("gpPreco").value).replace(",","."));
-  const qtd = parseFloat($("gpQtd").value);
-  if(!nome || !$("gpPreforma").value || !(qtd>0) || !(preco>=0)){ msg("Preencha nome, preforma, qtd/fardo e preço.", false); return; }
-  const gram = parseFloat($("gpGram").value);
-  const idx = produtosTodas().length;
-  S.produtosNovas.push({nome, preforma:$("gpPreforma").value, qtd, tipo:$("gpTipo").value, preco, gram:(isNaN(gram)?null:gram)});
-  S.prodPreco[idx] = preco;
-  save(); render(); msg("Garrafa incluída — já aparece em Produtos, Precificação, Estoque e Produção.", true); e.target.reset();
-});
+
 
 function renderAnalises(){
   const tudo = relTodos();
@@ -2477,8 +2669,8 @@ window.addUsuario = async function(){
   S.usuarios.push({login, nome, perfil, email, salt, iter:100000, hash, ativo:true});
   if(!S.permissoes[perfil]) S.permissoes[perfil] = {dashboard:true};
   save(); renderConfig(); renderLoginUsers();
-  $("nuNome").value=""; $("nuLogin").value=""; $("nuEmail").value=""; $("nuSenha").value=""; $("nuPerfilNovo").value="";
-  msg("Usuário " + nome + " incluído no perfil " + perfil + " — libere os módulos dele na matriz abaixo.", true);
+  $("nuNome").value=""; $("nuLogin").value=""; $("nuEmail").value=""; $("nuSenha").value=""; if(!$("nuPerfilNovo").hidden) selMais("nuPerfil");
+  msg("Usuário " + nome + " incluído no perfil " + perfil + " — libere os módulos dele em Configurações → Acesso e e-mail.", true);
 };
 window.delUsuario = function(i){
   const u = S.usuarios[i]; if(!u) return;
@@ -2548,13 +2740,7 @@ function renderConfig(){
      <div class="fld s2"><button class="btn danger" type="button" onclick="delEmpresa(${i})" style="width:100%;height:36px">Remover empresa</button></div>
     </div>
    </div>`).join("");
-  renderUsuarios(); renderPermissoes(); preencherSmtp(); preencherCfgApi(); preencherCobranca(); renderSyncConfig(); preencherPremissas();
-  const gp0=$("gpPreforma");
-  if(gp0 && gp0.options.length!==mpTodas().length){
-    const curG=gp0.value;
-    gp0.innerHTML=mpTodas().map(m=>`<option value="${esc(m.chave)}">${esc(m.chave)} — R$ ${num(precoMp(m.chave).adotado)}</option>`).join("");
-    if(curG) gp0.value=curG;
-  }
+  aplicarCfgTabs(); renderCadastros(); renderUsuarios(); renderPermissoes(); preencherSmtp(); preencherCfgApi(); preencherCobranca(); renderSyncConfig(); preencherPremissas();
 }
 
 function chavePreforma(nome){
