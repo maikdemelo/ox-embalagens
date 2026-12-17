@@ -361,6 +361,24 @@ input.search{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .card.cardh>.card-h .eyebrow{margin:0 0 4px}
 .card.cardh>.card-h h2{margin:0}
 .card.cardh>.card-h p.sub{margin:4px 0 0;font-size:11.5px;color:var(--mut)}
+/* textos de ajuda: ocultos, aparecem em balão ao passar o mouse (ou tocar) no título */
+.card.cardh>.card-h{position:relative}
+.pagina>div:first-child{position:relative}
+.tem-dica{display:inline-block;cursor:help;outline:none}
+.tem-dica::after{content:"i";display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:8px;border-radius:50%;border:1px solid #cbd5e1;color:#94a3b8;font:700 10px/1 system-ui,sans-serif;letter-spacing:0;vertical-align:3px;transition:color .12s,border-color .12s}
+.pagina h1.tem-dica::after{vertical-align:5px}
+.tem-dica:hover::after,.tem-dica:focus-visible::after{border-color:var(--red);color:var(--red)}
+.tem-dica.dica-vazia{cursor:default}.tem-dica.dica-vazia::after{display:none}
+.card.cardh>.card-h p.sub.dica,.pagina p.dica{position:absolute;left:18px;top:calc(100% - 8px);z-index:45;margin:0;width:max-content;max-width:min(620px,calc(100% - 36px));padding:10px 13px;background:#0f172a;color:#e2e8f0;border-radius:9px;box-shadow:0 14px 30px -12px rgba(15,23,42,.6);font-size:12.5px;line-height:1.55;visibility:hidden;opacity:0;transition:opacity .12s ease,visibility 0s linear .3s}
+.pagina p.dica{left:0;top:calc(100% + 2px)}
+.card.cardh>.card-h p.sub.dica b,.pagina p.dica b{color:#fff}
+.card.cardh>.card-h p.sub.dica a{color:#93c5fd}
+.card.cardh>.card-h .tem-dica:hover~p.sub.dica,.card.cardh>.card-h .tem-dica:focus~p.sub.dica,.card.cardh>.card-h p.sub.dica:hover,
+.pagina .tem-dica:hover~p.dica,.pagina .tem-dica:focus~p.dica,.pagina p.dica:hover{visibility:visible;opacity:1;transition-delay:0s}
+.card.cardh>.card-h .tem-dica:focus,.pagina .tem-dica:focus{outline:none;box-shadow:none}
+.card.cardh>.card-h .tem-dica:focus-visible,.pagina .tem-dica:focus-visible{outline:2px solid var(--red-bd);outline-offset:3px;border-radius:4px}
+p.dica:empty{display:none!important}
+@media print{p.dica{display:none!important}.tem-dica::after{display:none}}
 .kpi.stat{padding:13px 15px;background:#fff;box-shadow:var(--sh)}
 .kpi.stat b{font-size:22px;margin-top:5px}
 .pill.nf{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
@@ -1597,7 +1615,18 @@ function grupoDaView(v){
   for(const [g,it] of NAV){ if(it.some(([k])=>k===v)) return g; }
   return "OX EMBALAGENS";
 }
+let _dicaN = 0;
+function marcarDica(titulo, texto){
+  if(!titulo || !texto || titulo.classList.contains("tem-dica")) return;
+  texto.classList.add("dica");
+  if(!texto.id) texto.id = "dica" + (++_dicaN);
+  texto.setAttribute("role", "tooltip");
+  titulo.classList.add("tem-dica");
+  titulo.tabIndex = 0;
+  titulo.setAttribute("aria-describedby", texto.id);
+}
 function transformarCartoes(){
+  marcarDica($("pageTitle"), $("pageSub"));
   document.querySelectorAll(".view .card:not([data-cardh])").forEach(card=>{
     const h2 = card.querySelector(":scope > h2");
     if(!h2) return;
@@ -1608,7 +1637,11 @@ function transformarCartoes(){
     head.appendChild(eb);
     head.appendChild(h2);
     const sub = card.querySelector(":scope > p.sub");
-    if(sub) head.appendChild(sub);
+    if(sub){
+      head.appendChild(sub);
+      /* texto de ajuda fixo vira balão no título; texto com id (contagem/status dinâmico) continua visível */
+      if(!sub.id) marcarDica(h2, sub);
+    }
     card.insertBefore(head, card.firstChild);
     const body = document.createElement("div"); body.className = "card-b";
     while(head.nextSibling) body.appendChild(head.nextSibling);
@@ -1718,6 +1751,7 @@ function router(){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on", s.id==="view-"+view));
   $("pageTitle").textContent = TITLES[view];
   const _ps = $("pageSub"); if(_ps) _ps.textContent = SUBS[view] || "";
+  $("pageTitle").classList.toggle("dica-vazia", !SUBS[view]);
   document.title = TITLES[view] + " — OX Embalagens";
   renderQuem();
   renderNav(); renderSubNav(); render();
