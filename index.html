@@ -55,6 +55,13 @@ input[type=text].search{width:100%}
 .formgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;align-items:end;margin-bottom:14px}
 .formgrid .fld{min-width:0}
 .formgrid select,.formgrid input{width:100%}
+.pgtabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 22px;border-bottom:1px solid var(--bd);background:#fff}
+.pgtabs[hidden]{display:none!important}
+.pgtabs button{background:#fff;border:1px solid var(--bd);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:#334155;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.pgtabs button:hover{border-color:var(--bd2);background:#f8fafc}
+.pgtabs button.on{background:var(--side);border-color:var(--side);color:#fff}
+.pgtabs button.on .cad-n{background:rgba(255,255,255,.18)}
+.pg-pane[hidden]{display:none!important}
 .cfg-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--bd);margin:0 0 16px;position:sticky;top:64px;z-index:20;background:var(--bg,#f4f6f9);padding-top:4px}
 .cfg-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font-size:13.5px;font-weight:600;color:#475569;cursor:pointer;margin-bottom:-1px}
 .cfg-tabs button:hover{color:var(--tx)}
@@ -62,9 +69,9 @@ input[type=text].search{width:100%}
 .cad-seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .cad-seg button{background:#fff;border:1px solid var(--bd);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:#334155;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
 .cad-seg button:hover{border-color:var(--bd2);background:#f8fafc}
-.cad-seg button.on{background:var(--side);border-color:var(--side);color:#fff}
+.cad-seg button.on{background:var(--red-bg);border-color:var(--red-bd);color:var(--red-d)}
 .cad-n{font-size:11px;font-weight:800;background:rgba(15,23,42,.08);border-radius:999px;padding:1px 7px;color:inherit}
-.cad-seg button.on .cad-n{background:rgba(255,255,255,.18)}
+.cad-seg button.on .cad-n{background:rgba(225,29,46,.12)}
 .selmais{display:flex;gap:6px;align-items:stretch}
 .selmais select,.selmais input{flex:1;min-width:0}
 .btn-mais{flex:none;width:38px;border:1px solid var(--bd2);background:#fff;border-radius:8px;font-size:19px;font-weight:700;line-height:1;color:var(--red);cursor:pointer}
@@ -500,11 +507,7 @@ td,th{overflow-wrap:break-word}
   </header>
   <div class="pagina"><div><h1 id="pageTitle">Dashboard</h1><p id="pageSub">Custo, produção, estoque e vendas da OX Embalagens num só painel.</p></div><div class="acoes" id="pageActions"></div></div>
   <nav id="subNav" class="subnav" aria-label="Submódulos"></nav>
-  <div class="quicknav top-quick no-print" id="quickNavProd" style="display:none">
-   <a class="btn ghost" href="#lancar" style="text-decoration:none;display:inline-flex;align-items:center">+ Lançar produção do dia</a>
-   <button type="button" onclick="rolarPara('relatorioProd')">Relatório detalhado</button>
-   <button type="button" onclick="rolarPara('mesOpProd')">Por mês / operador</button>
-  </div>
+  <nav id="pgTabs" class="pgtabs no-print" role="tablist" aria-label="Seções da página" hidden></nav>
   </div>
   <main class="content" id="conteudo" tabindex="-1">
    <div class="msg" id="msg" role="status"></div>
@@ -593,6 +596,7 @@ td,th{overflow-wrap:break-word}
    </section>
 
    <section class="view" id="view-custos">
+    <div class="pg-pane" data-pgpane="mensal">
     <div class="card"><h2>Custos fixos mensais</h2><p class="sub">O custo de produção/un = média do total fixo ÷ média da produção. <b id="cpuLabel2"></b></p>
      <form class="inline" id="formCusto">
       <div><label class="fl" for="mMes">Mês</label><input type="text" id="mMes" placeholder="MAR/26" required style="width:100px"></div>
@@ -606,6 +610,8 @@ td,th{overflow-wrap:break-word}
      </form>
     </div>
     <div class="card"><div class="tblwrap"><table><thead><tr><th>Mês</th><th class="num">Aluguel</th><th class="num">Funcionários</th><th class="num">Energia</th><th class="num">Internet</th><th class="num">Outras</th><th class="num">TOTAL</th><th class="num">Produção</th><th class="num">Custo/un absorvido</th><th class="num">Custo/un capac. normal</th><th class="num">Custo/un energia variável</th><th></th></tr></thead><tbody id="tbCustos"></tbody></table></div></div>
+    </div>
+    <div class="pg-pane" data-pgpane="analise">
     <div class="card"><h2>Análise do custo fixo — para saber o custo por garrafa</h2><div id="analiseCusto"></div>
      <ol style="margin:12px 0 0;padding-left:20px">
       <li><b>Separe fixo de variável:</b> energia lançada só com o valor real da conta do mês (hoje ela está igual nos 3 meses — estimativa). Energia variável deixa o custo/un mais estável.</li>
@@ -615,7 +621,8 @@ td,th{overflow-wrap:break-word}
       <li><b>Revise o mês mais fraco</b> (produção bem abaixo da média com o mesmo fixo): se for sazonal/férias, tire-o da média de preço.</li>
      </ol>
     </div>
-   </section>
+    </div>
+</section>
 
    
    <section class="view" id="view-lancar">
@@ -636,7 +643,10 @@ td,th{overflow-wrap:break-word}
     <div class="card"><h2>Lançamentos recentes (feitos nesta tela)</h2><p class="sub">O que você incluiu pelo formulário acima. O relatório completo, com filtros e análises, fica na página <a href="#producao"><b>Relatório de produção</b></a>.</p><div class="tblwrap"><table><thead><tr><th>Data</th><th>Máq.</th><th>Turno</th><th>Operador</th><th>Embalagem</th><th>Preforma</th><th class="num">Produzidas</th><th class="num">Perdidas</th><th class="num">Queimadas</th><th></th></tr></thead><tbody id="tbLancarRecentes"></tbody></table><div class="empty" id="emptyLancar" hidden>Nenhum lançamento novo ainda — use o formulário acima.</div></div><p style="margin-top:12px"><a class="btn" href="#producao" style="text-decoration:none;display:inline-flex;align-items:center">Ir para o relatório de produção</a></p></div>
    </section>
 <section class="view" id="view-producao">
+    <div class="pg-pane" data-pgpane="historico">
     <div class="card" id="historicoProd"><h2>Histórico de produção importado</h2><p class="sub" id="histProdSub"></p><div class="kpis" id="histKpis" style="margin-bottom:0"></div></div>
+    </div>
+    <div class="pg-pane" data-pgpane="relatorio">
     <div class="card" id="relatorioProd"><h2>Relatório detalhado de produção</h2><p class="sub" id="relCount">Pesquise e filtre o que foi produzido — os totais e a análise abaixo recalculam sobre o resultado filtrado.</p>
      <div class="secttl">Filtrar e analisar</div>
      <div class="formgrid" style="margin-bottom:10px">
@@ -656,6 +666,8 @@ td,th{overflow-wrap:break-word}
      <h2 style="font-size:14px;margin:14px 0 8px">Detalhamento lançamento a lançamento</h2>
      <div class="tblwrap"><table><thead><tr><th>Data</th><th>Máq.</th><th>Turno</th><th>Operador</th><th>Embalagem</th><th>Preforma</th><th class="num">Produzidas</th><th class="num">Perdidas</th><th class="num">Queimadas</th><th></th></tr></thead><tbody id="tbRelDet"></tbody></table><div class="empty" id="emptyRel" hidden>Nenhum lançamento com esses filtros.</div></div>
     </div>
+    </div>
+    <div class="pg-pane" data-pgpane="analise">
     <div class="card" id="mesOpProd"><h2>Análise por ano</h2><p class="sub">Selecione o ano e, se quiser comparar, escolha outro ano ao lado — a tabela fica mês a mês dos dois lados. Os rankings abaixo (o que mais produz, perde e queima; quem mais produz) seguem o ano selecionado.</p>
      <div class="formgrid" style="margin-bottom:10px">
       <div class="fld s2"><label class="fl" for="anoSel">Ano</label><select id="anoSel"></select></div>
@@ -669,8 +681,8 @@ td,th{overflow-wrap:break-word}
      <h2 style="font-size:14px;margin:14px 0 8px">Ranking do ano selecionado</h2>
      <div class="tblwrap"><table><thead><tr><th id="rankGrupoH">Embalagem</th><th class="num" id="rankMetricaH">Produzidas</th><th class="num">Perdas tot.</th><th class="num">% perda</th><th style="width:36%">Barras</th></tr></thead><tbody id="tbRanking"></tbody></table></div>
     </div>
-    
-   </section>
+    </div>
+</section>
 
    <section class="view" id="view-estoque">
     <div class="card"><h2>Estoque por produto vendido</h2><p class="sub">Preencha o <b>inicial</b> uma vez e <b>trave</b> o estoque do produto. Depois disso: entradas vêm <b>automaticamente da produção lançada</b> (Lançamentos) e saídas das <b>liberações registradas em Liberação de pedidos</b> (mais a base histórica desde o marco <b id="marcoLabel"></b>). Divergência? Só por <b>Inventário → Registrar ajuste/inventário</b> (fica registrado quem fez). Destravar é só do ADMINISTRADOR.</p>
@@ -681,6 +693,7 @@ td,th{overflow-wrap:break-word}
    </section>
 
    <section class="view" id="view-resumo">
+    <div class="pg-pane" data-pgpane="liberar">
     <div class="card"><h2>Liberar mercadoria do pedido</h2><p class="sub">O funcionário da <b>Embalagens</b> busca o pedido pelo número e comprova a saída: os campos <b>Omie</b> (cinza) vêm preenchidos pela integração; os <b>manuais</b> (amarelos) são o comprovante da liberação — quem retirou, data de retirada, quantidade entregue, tipo de pagamento e observações. Enquanto o Omie não responde, o botão libera os campos cinza para preencher na mão.</p><p class="sub">A liberação baixa o estoque do produto e entra nos pedidos do sistema — aparece em Vendas e na Consulta de clientes.</p>
      <form id="formPedido" style="margin-top:12px">
       <div class="formgrid">
@@ -715,11 +728,14 @@ td,th{overflow-wrap:break-word}
      <div class="toolbar"><div class="grow"><label class="fl" for="qPedidos">Buscar nº pedido, cliente ou produto</label><input class="search" id="qPedidos" type="text"></div></div>
      <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Data</th><th>Cliente</th><th>Produto</th><th class="num">Qtd. vend.</th><th class="num">Qtd. entr.</th><th class="num">Valor total</th><th>Tipo pag.</th><th>Etapa</th><th>Vendedor</th><th>Recebido por</th><th>Retirada</th><th>Status</th><th></th></tr></thead><tbody id="tbPedidos"></tbody></table><div class="empty" id="emptyPedidos" hidden>Nenhuma liberação registrada ainda — use o formulário acima.</div></div>
     </div>
+    </div>
+    <div class="pg-pane" data-pgpane="historico">
     <div class="card"><h2>Histórico de vendas importado</h2><p class="sub">Foto da base de VENDAS até <b id="ultVendaLabel"></b>. Não edita — serve de referência de último preço/cliente.</p>
      <div class="toolbar"><div class="grow"><label class="fl" for="qResumo">Buscar produto/cliente</label><input class="search" id="qResumo" type="text"></div></div>
      <div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Vendas</th><th class="num">Qtd.</th><th class="num">Receita</th><th class="num">Preço médio</th><th>Última venda</th><th class="num">Último preço</th><th>Último cliente</th></tr></thead><tbody id="tbResumo"></tbody></table></div>
     </div>
-   </section>
+    </div>
+</section>
 
    <section class="view" id="view-vendas">
     <div class="card"><h2>Vendas — recebido, faturado, em rota e entregue</h2>
@@ -735,21 +751,27 @@ td,th{overflow-wrap:break-word}
      <div class="tblwrap" style="margin-bottom:6px"><table><thead><tr><th>Etapa</th><th class="num">Pedidos</th><th class="num">Valor vendido</th><th class="num">Valor entregue</th></tr></thead><tbody id="tbVendasEtapas"></tbody></table></div>
      <p class="sub" id="vEtapasNota" style="margin-top:6px"></p>
     </div>
+    <div class="pg-pane" data-pgpane="pedidos">
     <div class="card"><h2>Pedidos no período</h2><p class="sub">Mesmo relatório de pedidos da Consulta de clientes, com o período e o escopo acima.</p>
      <div class="tblwrap"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>NF</th><th>Data</th><th>Razão social ou fantasia</th><th>Cidade</th><th>Estado</th><th>Descrição do produto</th><th class="num">Qtd</th><th class="num">Valor unitário</th><th class="num">Desconto</th><th class="num">Valor total</th><th>Prazo de pagamento</th><th>Etapa do pedido</th><th>Entrega</th></tr></thead><tbody id="tbVendas"></tbody></table><div class="empty" id="emptyVendas" hidden>Nenhum pedido neste filtro.</div></div>
     </div>
+    </div>
+    <div class="pg-pane" data-pgpane="oportunidades">
     <div class="card"><h2>Oportunidades — recebeu, ainda não faturou</h2><p class="sub">Pedidos em <b>RECEBIDO</b> no período: ligar para o cliente e empurrar o faturamento.</p>
      <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Cliente</th><th>Vendedor</th><th class="num">Valor</th></tr></thead><tbody id="tbVendasOport"></tbody></table><div class="empty" id="emptyVendasOport" hidden>Nada aguardando faturamento neste filtro.</div></div>
     </div>
-    <div class="grid2">
+    </div>
+    <div class="pg-pane" data-pgpane="semcompra">
      <div class="card"><h2>Clientes sem compra no mês</h2><p class="sub">Compraram nos <b>últimos 6 meses</b> contados do mês selecionado e <b>não compraram neste mês</b> — lista de retomada.</p>
       <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th>CNPJ</th><th>Última compra</th><th class="num">Pedidos (6m)</th></tr></thead><tbody id="tbVendasSemCompra"></tbody></table><div class="empty" id="emptyVendasSemCompra" hidden>Nenhum cliente nessa regra (comprou nos últimos 6 meses e parou neste mês).</div></div>
      </div>
+    </div>
+    <div class="pg-pane" data-pgpane="inadimplentes">
      <div class="card"><h2>Em aberto / inadimplentes — maiores valores</h2><p class="sub">Títulos em aberto do Omie (com o financeiro lançado nos pedidos somando o que ainda não virou título), <b>ranqueado do maior devedor para o menor</b>.</p>
       <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Em aberto</th><th>Situação</th></tr></thead><tbody id="tbVendasDev"></tbody></table><div class="empty" id="emptyVendasDev" hidden>Nenhum valor em aberto lançado.</div></div>
      </div>
     </div>
-   </section>
+</section>
 
    <section class="view" id="view-consultar">
     <div class="card"><h2>Consulta de clientes — Cliente 360</h2>
@@ -766,6 +788,7 @@ td,th{overflow-wrap:break-word}
    </section>
 
    <section class="view" id="view-avarias">
+    <div class="pg-pane" data-pgpane="registro">
     <div class="card"><h2>Avaria / perda registrada</h2><p class="sub">Lance cada quebra/perda ao acontecer — separando PERDIDAS de QUEIMADAS no tipo, para saber se a origem é ajuste de máquina ou temperatura. O % de perda histórico entra no custo por garrafa boa (aba Produtos, custo c/ perda).</p>
      <form class="inline" id="formAvaria">
       <div><label class="fl" for="aData">Data</label><input type="date" id="aData" required></div>
@@ -779,16 +802,20 @@ td,th{overflow-wrap:break-word}
       <button class="btn" type="submit">Registrar avaria</button>
      </form>
     </div>
+    <div class="card"><h2>Log de avarias</h2><div class="toolbar"><div class="grow"><label class="fl" for="qAvarias">Buscar produto/operador</label><input class="search" id="qAvarias" type="text"></div>
+     <div><label class="fl" for="fAvTipo">Tipo</label><select id="fAvTipo"><option value="">Todos</option><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div></div><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd.</th><th>Origem</th><th>Máq.</th><th>Operador</th><th>Destino</th><th></th></tr></thead><tbody id="tbAvarias"></tbody></table><div class="empty" id="emptyAvarias" hidden>Nenhuma avaria registrada.</div></div></div>
+    </div>
+    <div class="pg-pane" data-pgpane="analise">
     <div class="kpis" id="avKpis"></div>
     <div class="grid2">
      <div class="card"><h2>Avarias por tipo</h2><div class="tblwrap"><table><thead><tr><th>Tipo</th><th class="num">Lançamentos</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvTipo"></tbody></table></div></div>
      <div class="card"><h2>Avarias por produto (top)</h2><div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvProduto"></tbody></table></div></div>
     </div>
-    <div class="card"><h2>Log de avarias</h2><div class="toolbar"><div class="grow"><label class="fl" for="qAvarias">Buscar produto/operador</label><input class="search" id="qAvarias" type="text"></div>
-     <div><label class="fl" for="fAvTipo">Tipo</label><select id="fAvTipo"><option value="">Todos</option><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div></div><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd.</th><th>Origem</th><th>Máq.</th><th>Operador</th><th>Destino</th><th></th></tr></thead><tbody id="tbAvarias"></tbody></table><div class="empty" id="emptyAvarias" hidden>Nenhuma avaria registrada.</div></div></div>
-   </section>
+    </div>
+</section>
 
    <section class="view" id="view-inventario">
+    <div class="pg-pane" data-pgpane="ajuste">
     <div class="card"><h2>Registrar inventário / ajuste</h2><p class="sub">Contou ou detectou divergência? Registre aqui: o sistema compara com o saldo atual, grava <b>quem fez</b>, quando e a diferença — e o saldo passa a valer a contagem. Serve para inventário físico (contagem completa do item) e para ajuste manual pontual.</p>
      <form class="inline" id="formAjuste">
       <div><label class="fl" for="ajTipoItem">Item é</label><select id="ajTipoItem" onchange="popularAjusteItens()"><option value="GARRAFA">Garrafa/produto</option><option value="PREFORMA">Preforma</option></select></div>
@@ -803,17 +830,27 @@ td,th{overflow-wrap:break-word}
     <div class="card"><h2>Ajustes e inventários registrados</h2><p class="sub">Livro de ajustes: quem fez, quando, contagem × sistema e a diferença aplicada ao saldo.</p>
      <div class="tblwrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="num">Sistema</th><th class="num">Contada</th><th class="num">Diferença</th><th>Feito por</th><th>Obs.</th></tr></thead><tbody id="tbAjustes"></tbody></table><div class="empty" id="emptyAjustes" hidden>Nenhum ajuste registrado ainda.</div></div>
     </div>
+    </div>
+    <div class="pg-pane" data-pgpane="preformas tampas garrafas recebimentos">
     <div class="card"><h2>Inventário importado (Controle Geral — dez/2026)</h2><p class="sub">Foto dos estoques e recebimentos do arquivo operacional. É referência de contagem — a contagem oficial continua sendo a física; lance os movimentos novos pela planilha ou pelo backup.</p>
      <div class="toolbar" style="margin-bottom:0"><div class="grow"><label class="fl" for="qInv">Buscar no inventário (preformas, tampas, garrafas e recebimentos)</label><input class="search" id="qInv" type="text"></div></div></div>
+    </div>
+    <div class="pg-pane" data-pgpane="preformas">
     <div class="card"><h2>Estoque de preformas</h2><p class="sub" id="invPreSub"></p><div class="tblwrap"><table><thead><tr><th>Item</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">Importado</th><th class="num">+ Compras</th><th class="num">− Consumo produção</th><th class="num">Ajustes</th><th class="num">TOTAL ATUAL</th><th>Status</th></tr></thead><tbody id="tbEstPre"></tbody></table></div></div>
+    </div>
+    <div class="pg-pane" data-pgpane="tampas">
     <div class="card"><h2>Estoque de tampas / alças</h2><p class="sub" id="invTamSub"></p><div class="tblwrap"><table><thead><tr><th>Produto</th><th>PCO</th><th>Cor</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">TOTAL</th></tr></thead><tbody id="tbEstTam"></tbody></table></div></div>
+    </div>
+    <div class="pg-pane" data-pgpane="garrafas">
     <div class="card"><h2>Estoque de garrafas</h2><p class="sub" id="invGarSub"></p><div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Fardos</th><th class="num">Unid./fardo</th><th class="num">Avulsas</th><th class="num">TOTAL (un)</th></tr></thead><tbody id="tbEstGar"></tbody></table></div></div>
+    </div>
+    <div class="pg-pane" data-pgpane="recebimentos">
     <div class="card"><h2>Recebimentos inspecionados (dez/2026)</h2><p class="sub" id="invRecSub"></p><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Cor</th><th>Modelo</th><th>Lote</th><th class="num">Total un</th><th class="num">Avaria</th><th>Responsável</th></tr></thead><tbody id="tbReceb"></tbody></table></div></div>
-   </section>
+    </div>
+</section>
 
    <section class="view" id="view-config">
-    <div class="cfg-tabs no-print" role="tablist" aria-label="Seções de Configurações"><button type="button" role="tab" data-cfgtab="cadastros" onclick="irCfg('cadastros')">Cadastros</button><button type="button" role="tab" data-cfgtab="acesso" onclick="irCfg('acesso')">Acesso e e-mail</button><button type="button" role="tab" data-cfgtab="omie" onclick="irCfg('omie')">Omie e cobrança</button><button type="button" role="tab" data-cfgtab="sistema" onclick="irCfg('sistema')">Banco, logo e backup</button><button type="button" role="tab" data-cfgtab="parametros" onclick="irCfg('parametros')">Margens</button></div>
-    <div class="cfg-pane" data-pane="cadastros">
+    <div class="pg-pane" data-pgpane="cadastros">
      <div class="cad-seg no-print" role="tablist" aria-label="Tipo de cadastro"><button type="button" role="tab" data-cadtab="preformas" onclick="irCfg('cadastros','preformas')">Preformas <span class="cad-n" id="cadN_preformas"></span></button><button type="button" role="tab" data-cadtab="garrafas" onclick="irCfg('cadastros','garrafas')">Garrafas <span class="cad-n" id="cadN_garrafas"></span></button><button type="button" role="tab" data-cadtab="funcionarios" onclick="irCfg('cadastros','funcionarios')">Funcionários <span class="cad-n" id="cadN_funcionarios"></span></button><button type="button" role="tab" data-cadtab="maquinas" onclick="irCfg('cadastros','maquinas')">Máquinas <span class="cad-n" id="cadN_maquinas"></span></button><button type="button" role="tab" data-cadtab="turnos" onclick="irCfg('cadastros','turnos')">Turnos <span class="cad-n" id="cadN_turnos"></span></button><button type="button" role="tab" data-cadtab="fornecedores" onclick="irCfg('cadastros','fornecedores')">Fornecedores <span class="cad-n" id="cadN_fornecedores"></span></button><button type="button" role="tab" data-cadtab="usuarios" onclick="irCfg('cadastros','usuarios')">Usuários <span class="cad-n" id="cadN_usuarios"></span></button></div>
      <div class="cad-pane" data-cad="preformas">
       <div class="card" id="cadPre"><h2>Preformas</h2><p class="sub">A preforma nova entra em Matéria-prima, Compras e Sugestão de pedidos e pode ser escolhida como preforma padrão de garrafa. O <b>modelo padrão</b> puxa os que já existem no sistema; se não tiver, use <b>+</b>.</p>
@@ -905,7 +942,7 @@ td,th{overflow-wrap:break-word}
     </div>
      </div>
     </div>
-    <div class="cfg-pane" data-pane="acesso" hidden>
+    <div class="pg-pane" data-pgpane="acesso">
     <div class="card"><h2>Liberação de módulos por perfil</h2>
      <p class="sub">Marque o que cada perfil pode abrir. <b>ADMINISTRADOR</b> tem tudo (fixo) e <b>Configurações</b> é só dele; <b>Dashboard</b> é sempre liberado. O que desmarcar some do menu e a tela volta para o Dashboard se for acessada direto pelo endereço.</p>
      <div class="tblwrap"><table><thead id="cfgPermHead"><tr><th>Módulo</th></tr></thead><tbody id="tbPermissoes"></tbody></table></div>
@@ -922,7 +959,7 @@ td,th{overflow-wrap:break-word}
      </div>
     </div>
     </div>
-    <div class="cfg-pane" data-pane="omie" hidden>
+    <div class="pg-pane" data-pgpane="omie">
     <div class="card" id="cfgSecOmie"><h2>Configurações — Integração Omie por empresa</h2>
      <p class="sub">Cada empresa tem suas próprias credenciais do aplicativo Omie (App Key/App Secret, com acesso de administrador em <b>Meus Aplicativos</b>). Os campos salvam automaticamente neste navegador. <b>Não compartilhe o backup com as chaves preenchidas.</b> Para produção, o ideal é apontar o endpoint para um servidor proxy seu que repasse ao Omie — a chamada direta deste arquivo pode ser bloqueada pelo navegador (CORS); se acontecer, a Liberação de pedidos libera os campos para preencher na mão.</p>
      <div class="toolbar"><div><label class="fl" for="cfgAtivaSel">Empresa padrão na busca do pedido</label><select id="cfgAtivaSel" onchange="cfgSetAtiva(this.value)"></select></div>
@@ -1020,7 +1057,7 @@ export default {
      </details>
     </div>
     </div>
-    <div class="cfg-pane" data-pane="sistema" hidden>
+    <div class="pg-pane" data-pgpane="sistema">
     <div class="card" id="cfgSecBanco"><h2>Banco compartilhado (D1)</h2>
      <p class="sub">Guarda o estado do sistema no banco da Cloudflare para todos os computadores usarem a mesma base (lançamentos, cadastros, pedidos sincronizados e chaves do Omie). <b>Em qualquer PC basta abrir o sistema</b> — a base da nuvem carrega sozinha e cada salvamento volta para o banco, sem configurar token por máquina. O campo de token abaixo é opcional (só para chamadas fora do navegador). Só o ADMINISTRADOR altera esta configuração.</p>
      <div class="toolbar" style="margin-bottom:4px">
@@ -1056,7 +1093,7 @@ export default {
      <p class="sub" style="margin-top:10px">Redefinir apaga todas as edições, lançamentos e sincronizações <b>deste navegador</b> e volta à base importada da planilha.</p>
     </div>
     </div>
-    <div class="cfg-pane" data-pane="parametros" hidden>
+    <div class="pg-pane" data-pgpane="parametros">
     <div class="card" id="cfgSecParametros"><h2>Margens-alvo (%) — parâmetro do ADMINISTRADOR</h2>
      <p class="sub">Só o ADMINISTRADOR altera (esta aba é só dele). Amarelo = editar. Mudou aqui, recalcula Produtos, Tabela de preço e status na hora.</p>
      <div class="prem-grid" id="premGrid"></div>
@@ -1490,6 +1527,54 @@ function renderQuem(){
   if(ba) ba.textContent = ini;
   if(bn) bn.textContent = nome || "";
 }
+/* ---------- abas de seção (barra fixa do topo) ---------- */
+const PG_TABS = {
+  producao:[["relatorio","Relatório detalhado"],["analise","Análise por ano"],["historico","Histórico importado"]],
+  avarias:[["registro","Registrar e log"],["analise","Análise por tipo e produto"]],
+  inventario:[["ajuste","Registrar ajuste"],["preformas","Preformas"],["tampas","Tampas e alças"],["garrafas","Garrafas"],["recebimentos","Recebimentos"]],
+  custos:[["mensal","Custos mensais"],["analise","Análise do custo fixo"]],
+  resumo:[["liberar","Liberar e acompanhar"],["historico","Histórico de vendas importado"]],
+  vendas:[["pedidos","Pedidos no período"],["oportunidades","Oportunidades"],["semcompra","Clientes sem compra"],["inadimplentes","Em aberto / inadimplentes"]],
+  config:[["cadastros","Cadastros"],["acesso","Acesso e e-mail"],["omie","Omie e cobrança"],["sistema","Banco, logo e backup"],["parametros","Margens"]]
+};
+const PG_TAB_N = {
+  avarias:{registro:()=>(S.avarias||[]).length},
+  inventario:{ajuste:()=>(S.ajustesEstoque||[]).length},
+  custos:{mensal:()=>(S.custos||[]).length}
+};
+function pgTab(v){
+  const ts = PG_TABS[v]; if(!ts) return "";
+  let t = ""; try{ t = sessionStorage.getItem("ox_pgtab_" + v) || ""; }catch(e){}
+  return ts.some(x=>x[0]===t) ? t : ts[0][0];
+}
+function renderPgTabs(){
+  const nav = $("pgTabs");
+  const ts = PG_TABS[view];
+  if(nav){
+    if(!ts){ nav.hidden = true; nav.innerHTML = ""; }
+    else{
+      const cur = pgTab(view);
+      nav.hidden = false;
+      nav.innerHTML = ts.map(([k,l])=>{
+        const f = (PG_TAB_N[view]||{})[k]; let n = null; try{ n = f ? f() : null; }catch(e){}
+        const on = k===cur;
+        return `<button type="button" role="tab" class="${on?"on":""}" aria-selected="${on}" onclick="irPg('${k}')">${esc(l)}${n!==null?` <span class="cad-n">${n}</span>`:""}</button>`;
+      }).join("");
+    }
+  }
+  document.querySelectorAll(".view .pg-pane").forEach(p=>{
+    const v = p.closest(".view").id.slice(5);
+    p.hidden = !String(p.dataset.pgpane||"").split(" ").includes(pgTab(v));
+  });
+}
+window.irPg = function(tab, v){
+  v = v || view;
+  try{ sessionStorage.setItem("ox_pgtab_" + v, tab); }catch(e){}
+  if(v!==view){ location.hash = "#" + v; return; }
+  renderPgTabs();
+  if(v==="config"){ aplicarCfgTabs(); renderCadastros(); }
+  window.scrollTo({top:0});
+};
 function rolarPara(id){
   const el = document.getElementById(id); if(!el) return;
   const reduz = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1608,7 +1693,7 @@ function renderNav(){
 function router(){
   const anterior = view;
   let v = (location.hash||"#dashboard").slice(1);
-  if(v==="cadastros"){ v = "config"; cfgTab = "cadastros"; if(!["funcionarios","maquinas","turnos","fornecedores"].includes(cadTab)) cadTab = "funcionarios"; history.replaceState(null, "", "#config"); }
+  if(v==="cadastros"){ v = "config"; try{ sessionStorage.setItem("ox_pgtab_config","cadastros"); }catch(e){} if(!["funcionarios","maquinas","turnos","fornecedores"].includes(cadTab)) cadTab = "funcionarios"; history.replaceState(null, "", "#config"); }
   view = TITLES[v] ? v : "dashboard";
   if(anterior==="produtos" && view!=="produtos") simPreforma = {}; /* saiu de Produtos: volta à preforma padrão */
   if(!podeModulo(view) && perfilAtual()){
@@ -1631,7 +1716,6 @@ function renderSubNav(){
   NAV.forEach(([g,it])=>{ if(it.some(([k])=>k===view)){ grupo=g; itens=it; } });
   const crumb = $("crumbTxt");
   if(crumb) crumb.innerHTML = '<span class="pai">OX Embalagens</span>' + (grupo && grupo !== TITLES[view] ? '<span class="sep">/</span>' + esc(grupo) : '') + '<span class="sep">/</span><b>' + esc(TITLES[view]) + '</b>';
-  const qn = $("quickNavProd"); if(qn) qn.style.display = (view==="producao") ? "flex" : "none";
   const visItens = itens.filter(([k])=>podeModulo(k));
   if(visItens.length>1){
     sn.classList.add("on");
@@ -2165,20 +2249,16 @@ $("formAjuste").addEventListener("submit", e=>{
   e.target.reset(); popularAjusteItens();
 });
 /* ---------- Configurações: abas e cadastros centralizados ---------- */
-var cfgTab = (function(){ try{ return sessionStorage.getItem("ox_cfgtab") || "cadastros"; }catch(e){ return "cadastros"; } })();
 var cadTab = (function(){ try{ return sessionStorage.getItem("ox_cadtab") || "preformas"; }catch(e){ return "preformas"; } })();
 function aplicarCfgTabs(){
-  document.querySelectorAll("[data-cfgtab]").forEach(b=>{ const on = b.dataset.cfgtab===cfgTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
-  document.querySelectorAll(".cfg-pane").forEach(p=>{ p.hidden = p.dataset.pane!==cfgTab; });
   document.querySelectorAll("[data-cadtab]").forEach(b=>{ const on = b.dataset.cadtab===cadTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
   document.querySelectorAll(".cad-pane").forEach(p=>{ p.hidden = p.dataset.cad!==cadTab; });
 }
 window.irCfg = function(tab, cad){
-  if(tab) cfgTab = tab;
   if(cad) cadTab = cad;
-  try{ sessionStorage.setItem("ox_cfgtab", cfgTab); sessionStorage.setItem("ox_cadtab", cadTab); }catch(e){}
+  try{ if(tab) sessionStorage.setItem("ox_pgtab_config", tab); sessionStorage.setItem("ox_cadtab", cadTab); }catch(e){}
   if(view!=="config"){ location.hash = "#config"; return; }
-  aplicarCfgTabs(); renderCadastros();
+  renderPgTabs(); aplicarCfgTabs(); renderCadastros();
 };
 
 /* lista do sistema + botão "+" para digitar um valor novo */
@@ -3992,6 +4072,7 @@ function render(){
     compras:renderCompras, custos:renderCustos, producao:renderProducao, estoque:renderEstoque, resumo:renderResumo, vendas:renderVendas, consultar:renderConsulta,
     avarias:renderAvarias, inventario:renderInventario, cadastros:renderCadastros, lancar:renderLancar, sugestao:renderSugestao, config:renderConfig, fechamento:renderFechamento}[alvo] || renderDashboard)();
   if(view==="dashboard") renderNav();
+  renderPgTabs();
 }
 
 /* busca/filtros */
