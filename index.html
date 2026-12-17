@@ -1215,6 +1215,8 @@ function save(){
 const APICFGKEY = "ox-embalagens-apicfg-v1";
 const API_PADRAO = "https://ox-omie-proxy.ti-eac.workers.dev";
 let _apiTimer = null, _apiPend = "", _apiEnviando = false, _apiForcar = false;
+/* o banco compartilhado é a autoridade: nada sobe antes de ler o banco nesta abertura */
+let _remotoOk = false, _remotoRetry = null;
 function apiCfg(){ try{ return JSON.parse(localStorage.getItem(APICFGKEY)||"null") || {}; }catch(e){ return {}; } }
 let _apiUltimoHash = apiCfg().ultimoHash || "";
 function saveApiCfg(c){ try{ localStorage.setItem(APICFGKEY, JSON.stringify(c)); }catch(e){} }
@@ -1274,6 +1276,7 @@ function apiHashAtual(){ try{ return hashStr(JSON.stringify(S)); }catch(e){ retu
 function agendarSyncApi(payload){
   const cfg = apiCfg();
   if(!apiAtiva(cfg) || !cfg.publicado){ atualizarSaveState("local"); return; }
+  if(!_remotoOk){ atualizarSaveState("erro"); return; } /* banco ainda não lido: não publica cache local */
   const body = payload || JSON.stringify(S);
   const h = hashStr(body);
   if(h===_apiUltimoHash && !_apiForcar){ atualizarSaveState("compartilhado"); return; }
@@ -1285,6 +1288,7 @@ function agendarSyncApi(payload){
 async function enviarEstadoApi(keep){
   const cfg = apiCfg();
   if(!apiAtiva(cfg) || _apiEnviando) return false;
+  if(!_remotoOk && !_apiForcar) return false;
   if(!_apiPend) _apiPend = JSON.stringify(S);
   const body = _apiPend; const h = hashStr(body);
   if(h===_apiUltimoHash && !_apiForcar) return true;
@@ -1292,7 +1296,9 @@ async function enviarEstadoApi(keep){
   try{
     const resp = await fetch(apiUrl(cfg), {method:"PUT", headers:apiHeaders(cfg, {"Content-Type":"application/json"}), body:body, keepalive:!!keep});
     if(!resp.ok) throw new Error("HTTP " + resp.status);
+    const jr = await resp.json().catch(()=>null);
     _apiUltimoHash = h; _apiForcar = false;
+    if(jr && jr.mesclado){ _apiPend = ""; setTimeout(()=>{ carregarEstadoRemoto(true); }, 200); }
     if(_apiPend===body) _apiPend = "";
     const c = apiCfg(); c.publicado = true; c.ultimoHash = h; c.ultimoEnvio = new Date().toISOString(); c.ultimoRemoto = new Date().toISOString(); saveApiCfg(c);
     atualizarSaveState("compartilhado");
@@ -1309,7 +1315,7 @@ function adotarEstadoRemoto(dados, atualizado){
   if(!estadoValido(dados)) return false;
   S = completarEstado(dados);
   try{ localStorage.setItem(LSKEY, JSON.stringify(S)); }catch(e){}
-  _apiUltimoHash = hashStr(JSON.stringify(S)); _apiPend = ""; _apiForcar = false;
+  _apiUltimoHash = hashStr(JSON.stringify(S)); _apiPend = ""; _apiForcar = false; _remotoOk = true;
   const c = apiCfg(); c.publicado = true; c.ultimoHash = _apiUltimoHash; if(atualizado) c.ultimoRemoto = atualizado; saveApiCfg(c);
   atualizarSaveState("remoto");
   try{ renderLoginUsers(); }catch(e){}
@@ -1329,6 +1335,7 @@ async function carregarEstadoRemoto(forcar){
     const dados = j ? j.dados : null;
     const vazio = !dados || (typeof dados==="object" && Object.keys(dados).length===0);
     if(vazio){
+      _remotoOk = true;
       if(st) st.textContent = "Banco compartilhado ainda vazio — neste PC, use “Enviar este navegador para o banco” para publicar a base atual.";
       atualizarSaveState("local");
       return false;
@@ -1337,21 +1344,14 @@ async function carregarEstadoRemoto(forcar){
     const remotoHash = hashStr(JSON.stringify(dados));
     const localHash = apiHashAtual();
     if(remotoHash===localHash){
-      _apiUltimoHash = remotoHash;
+      _apiUltimoHash = remotoHash; _remotoOk = true; _apiPend = "";
       const c = apiCfg(); c.publicado = true; c.ultimoHash = remotoHash; if(j.atualizado_em) c.ultimoRemoto = j.atualizado_em; saveApiCfg(c);
+      atualizarSaveState("remoto");
+      setTimeout(migrarLogo, 300);
       return true;
     }
-    if(!forcar && _apiPend) return false; /* edição local em andamento nesta abertura: ela será enviada */
-    if(!forcar && cfg.publicado){
-      if(cfg.ultimoHash===remotoHash) return true;
-      const tsRemoto = parseDbTs(j.atualizado_em), tsConhecido = parseDbTs(cfg.ultimoRemoto);
-      if(!isNaN(tsRemoto) && !isNaN(tsConhecido) && tsRemoto<=tsConhecido){
-        /* remoto é o que já conhecíamos e o cache local divergiu: publica o cache local */
-        _apiPend = JSON.stringify(S); _apiForcar = true; enviarEstadoApi(false);
-        return false;
-      }
-    }
-    if(forcar) _apiPend = "";
+    /* banco difere do cache deste navegador: o banco vale (cache local nunca sobrescreve o banco na abertura) */
+    _apiPend = ""; clearTimeout(_apiTimer);
     if(adotarEstadoRemoto(dados, j.atualizado_em)){
       if(st) st.textContent = "Banco compartilhado carregado (" + (j.atualizado_em||"") + ").";
       msg("Dados carregados do banco compartilhado.", true);
@@ -1360,7 +1360,8 @@ async function carregarEstadoRemoto(forcar){
     return false;
   }catch(e){
     atualizarSaveState("erro");
-    const st2 = $("cfgApiStatus"); if(st2) st2.textContent = "Banco compartilhado indisponível (" + e.message + ") — usando os dados deste navegador.";
+    const st2 = $("cfgApiStatus"); if(st2) st2.textContent = "Banco compartilhado indisponível (" + e.message + ") — alterações ficam só neste navegador até o banco responder (nova tentativa em 1 minuto).";
+    if(!_remotoOk){ clearTimeout(_remotoRetry); _remotoRetry = setTimeout(()=>carregarEstadoRemoto(false), 60000); }
     return false;
   }
 }
@@ -1411,6 +1412,7 @@ window.testarCfgApi = async function(){
 window.enviarAgoraApi = async function(){
   const cfg = lerCfgApiForm();
   if(!apiAtiva(cfg)){ msg("Deixe o compartilhado em SIM e clique em Salvar antes de enviar.", false); return; }
+  if(!confirm("Isso SUBSTITUI o banco compartilhado inteiro pelos dados deste navegador (todos os PCs passam a ver esta versão). Use só para restaurar. Continuar?")) return;
   const c = apiCfg(); c.publicado = true; saveApiCfg(c);
   _apiPend = JSON.stringify(S); _apiForcar = true;
   const ok = await enviarEstadoApi(false);
@@ -4228,6 +4230,7 @@ $("btnLogoRemover").addEventListener("click", ()=>{
 });
 /* logo enviada antes da limpeza automática: ajusta uma vez */
 async function migrarLogo(){
+  if(apiAtiva() && !_remotoOk) return; /* só mexe depois de ler o banco */
   if(!S.logoData || (+S.logoVersao||0) >= 2) return;
   try{ const im = await carregarImagem(S.logoData); S.logoData = limparLogo(im); S.logoVersao = 2; save(); applyLogo(); }catch(e){}
 }
