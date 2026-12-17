@@ -824,6 +824,7 @@ td,th{overflow-wrap:break-word}
       <div><label class="fl" for="aProduto">Produto</label><input type="text" id="aProduto" list="listaProdutosAvaria" required style="width:230px" placeholder="Ex.: CABOKINHA 450ML"><datalist id="listaProdutosAvaria"></datalist><datalist id="listaFunc"></datalist><datalist id="listaMaq"></datalist></div>
       <div><label class="fl" for="aTipo">Tipo</label><select id="aTipo"><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div>
       <div><label class="fl" for="aQtd">Quantidade</label><input type="number" id="aQtd" min="0" step="1" required style="width:110px"></div>
+      <div><label class="fl" for="aCustoUnit">Custo unit. (R$)</label><input type="number" id="aCustoUnit" min="0" step="0.0001" style="width:120px" placeholder="auto catálogo"></div>
       <div><label class="fl" for="aOrigem">Origem</label><select id="aOrigem"><option>PRODUÇÃO</option><option>RECEBIMENTO</option><option>ESTOQUE</option><option>TRANSPORTE</option><option>CLIENTE</option><option>OUTRA</option></select></div>
       <div><label class="fl" for="aMaquina">Máquina</label><input type="text" id="aMaquina" list="listaMaq" style="width:80px"></div>
       <div><label class="fl" for="aOperador">Operador</label><input type="text" id="aOperador" list="listaFunc" style="width:130px"></div>
@@ -832,10 +833,11 @@ td,th{overflow-wrap:break-word}
      </form>
     </div>
     <div class="card"><h2>Log de avarias</h2><div class="toolbar"><div class="grow"><label class="fl" for="qAvarias">Buscar produto/operador</label><input class="search" id="qAvarias" type="text"></div>
-     <div><label class="fl" for="fAvTipo">Tipo</label><select id="fAvTipo"><option value="">Todos</option><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div></div><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd.</th><th>Origem</th><th>Máq.</th><th>Operador</th><th>Destino</th><th></th></tr></thead><tbody id="tbAvarias"></tbody></table><div class="empty" id="emptyAvarias" hidden>Nenhuma avaria registrada.</div></div></div>
+     <div><label class="fl" for="fAvTipo">Tipo</label><select id="fAvTipo"><option value="">Todos</option><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div></div><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd.</th><th>Origem</th><th>Máq.</th><th>Operador</th><th>Destino</th><th class="num">Custo (R$)</th><th></th></tr></thead><tbody id="tbAvarias"></table><div class="empty" id="emptyAvarias" hidden>Nenhuma avaria registrada.</div></div></div>
     </div>
     <div class="pg-pane" data-pgpane="analise">
     <div class="kpis" id="avKpis"></div>
+    <p class="sub" style="margin-top:8px">Custo estimado das avarias lançadas: <b id="avCustoTotal">R$ 0,00</b>.</p>
     <div class="grid2">
      <div class="card"><h2>Avarias por tipo</h2><div class="tblwrap"><table><thead><tr><th>Tipo</th><th class="num">Lançamentos</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvTipo"></tbody></table></div></div>
      <div class="card"><h2>Avarias por produto (top)</h2><div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvProduto"></tbody></table></div></div>
@@ -1097,8 +1099,21 @@ export default {
       <button class="btn" type="button" onclick="salvarCfgApi(true)">Salvar e testar</button>
       <button class="btn prim" type="button" onclick="enviarAgoraApi()">Enviar este navegador para o banco</button>
       <button class="btn ghost" type="button" onclick="carregarAgoraApi()">Carregar do banco agora</button>
+      <button class="btn ghost" type="button" onclick="criarBackupRemoto()">Criar backup do banco</button>
+      <button class="btn ghost" type="button" onclick="listarBackupsRemotos()">Backups / restaurar</button>
+      <button class="btn ghost" type="button" onclick="carregarAuditoria()">Auditoria</button>
+      <button class="btn ghost" type="button" onclick="carregarSyncStatus()">Status Omie</button>
      </div>
      <p class="sub" id="cfgApiStatus" style="margin:0"></p>
+     <div id="cfgBackupsBox" class="mut" style="margin-top:10px"></div>
+     <div id="cfgAuditoriaBox" class="mut" style="margin-top:10px"></div>
+     <div id="cfgSyncStatusBox" class="mut" style="margin-top:10px"></div>
+     <div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:12px">
+      <b>Auditoria local (este estado)</b>
+      <p class="sub">Últimas ações registradas neste navegador/estado (além da auditoria do servidor).</p>
+      <div class="row" style="margin-top:4px"><button class="btn ghost" type="button" onclick="renderAuditoriaLocal()">Atualizar auditoria local</button><button class="btn ghost" type="button" onclick="exportarAuditoriaLocalCsv()">Exportar CSV</button></div>
+      <div id="cfgAuditoriaLocalBox" class="mut" style="margin-top:10px"></div>
+     </div>
     </div>
     <div class="card"><h2>Logo do sistema</h2>
      <p class="sub">Aparece no topo do menu lateral e na tela de login, para todos os computadores (fica no banco compartilhado). Ao enviar, o sistema <b>corta as bordas</b> e <b>tira o fundo chapado</b> da imagem automaticamente. Prefira PNG com fundo transparente.</p>
@@ -1231,13 +1246,22 @@ if(!S.cobranca || typeof S.cobranca!=="object" || (+S.cobranca.versao||0) < (+CO
   S.cobranca = _cp;
 }
 
-function save(){
+function logAuditoria(acao, detalhe, extra){
+  try{
+    if(!Array.isArray(S.auditoria)) S.auditoria = [];
+    S.auditoria.push(Object.assign({quando:new Date().toISOString(), usuario:apiQuem(), acao:String(acao||''), detalhe:String(detalhe||'')}, extra||{}));
+    if(S.auditoria.length > 500) S.auditoria = S.auditoria.slice(-500);
+  }catch(e){}
+}
+function save(meta){
   let payload = "";
   try { payload = JSON.stringify(S); localStorage.setItem(LSKEY, payload); }
   catch(e){ /* armazenamento cheio/bloqueado: segue em memoria */ }
   const t = new Date().toLocaleTimeString("pt-BR");
   const sf = $("savedFlag"); if(sf) sf.textContent = "Salvo " + t;
   agendarSyncApi(payload);
+  // meta.audit = {acao,detalhe} opcional
+  if(meta && meta.audit) logAuditoria(meta.audit.acao, meta.audit.detalhe, meta.audit.extra);
 }
 
 /* ---------- banco compartilhado (D1 via Worker) ---------- */
@@ -1245,17 +1269,29 @@ const APICFGKEY = "ox-embalagens-apicfg-v1";
 const API_PADRAO = "https://ox-omie-proxy.ti-eac.workers.dev";
 let _apiTimer = null, _apiPend = "", _apiEnviando = false, _apiForcar = false;
 /* o banco compartilhado é a autoridade: nada sobe antes de ler o banco nesta abertura */
-let _remotoOk = false, _remotoRetry = null;
+let _remotoOk = false, _remotoRetry = null, _estadoRev = 0;
 function apiCfg(){ try{ return JSON.parse(localStorage.getItem(APICFGKEY)||"null") || {}; }catch(e){ return {}; } }
 let _apiUltimoHash = apiCfg().ultimoHash || "";
 function saveApiCfg(c){ try{ localStorage.setItem(APICFGKEY, JSON.stringify(c)); }catch(e){} }
-function apiUrl(cfg){ return String((cfg&&cfg.base)||API_PADRAO).replace(/\/+$/,"") + "/api/estado"; }
+function apiUrl(cfg, rota){ return String((cfg&&cfg.base)||API_PADRAO).replace(/\/+$/,"") + (rota || "/api/estado"); }
 function hashStr(s){ s = String(s||""); let h = 0x811c9dc5; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = (h*16777619)>>>0; } return s.length + ":" + h.toString(36); }
 function estadoValido(x){ return !!(x && typeof x==="object" && !Array.isArray(x) && x.premissas && x.mpPrecoBase && x.prodPreco && Array.isArray(x.compras) && Array.isArray(x.custos)); }
 function parseDbTs(v){ if(!v) return NaN; let s = String(v); if(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) s = s.replace(" ","T") + "Z"; const t = Date.parse(s); return isNaN(t) ? NaN : t; }
 function atualizarSaveState(modo){
   const el = $("saveState"); if(!el) return;
-  el.textContent = modo==="compartilhado" ? "Salvo no banco compartilhado" : modo==="remoto" ? "Banco compartilhado carregado" : modo==="erro" ? "Salvo só neste navegador (banco falhou)" : modo==="pendente" ? "Salvando no banco compartilhado…" : "Alterações salvas neste navegador";
+  const revTxt = _estadoRev ? " · rev " + _estadoRev : "";
+  el.textContent = modo==="compartilhado" ? "Salvo no banco compartilhado" + revTxt : modo==="remoto" ? "Banco compartilhado carregado" + revTxt : modo==="conflito" ? "Conflito: outro PC salvou antes — recarregue" + revTxt : modo==="erro" ? "Salvo só neste navegador (banco falhou)" : modo==="pendente" ? "Salvando no banco compartilhado…" : "Alterações salvas neste navegador";
+}
+function apiQuem(){ try{ const s = JSON.parse(sessionStorage.getItem("ox_sessao")||"null"); return s ? (s.nome||s.login||s.perfil||"usuario") : "usuario"; }catch(e){ return "usuario"; } }
+async function apiFetch(rota, opts){
+  const cfg = apiCfg(); if(!apiAtiva(cfg)) throw new Error("Banco compartilhado desligado neste navegador.");
+  const o = Object.assign({headers:{}}, opts||{});
+  o.headers = apiHeaders(cfg, Object.assign({"Content-Type":"application/json"}, o.headers||{}));
+  const resp = await fetch(apiUrl(cfg, rota), o);
+  const txt = await resp.text();
+  let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){ j = null; }
+  if(!resp.ok){ const err = new Error((j && j.error) || ("HTTP " + resp.status)); err.status = resp.status; err.payload = j; throw err; }
+  return j;
 }
 function completarEstado(st){
   if(!st || typeof st!=="object") return st;
@@ -1297,6 +1333,18 @@ function completarEstado(st){
   }
   if(typeof st.saneantesKw!=="string") st.saneantesKw = "";
   if(!Array.isArray(st.ajustesEstoque)) st.ajustesEstoque = [];
+  if(!Array.isArray(st.auditoria)) st.auditoria = [];
+  if(!Array.isArray(st.cobrancaFila)) st.cobrancaFila = [];
+  if(!Array.isArray(st.cobrancaHistorico)) st.cobrancaHistorico = [];
+  if(!Array.isArray(st.planejamentoProducao)) st.planejamentoProducao = [];
+  if(!st.politicaSenha || typeof st.politicaSenha!=="object") st.politicaSenha = {min:8, exigirTrocaPrimeiroAcesso:true};
+  // migra usuarios: flags de senha
+  (st.usuarios||[]).forEach(u=>{
+    if(u.senhaDefinidaEm===undefined) u.senhaDefinidaEm = u.hash ? "legado" : "";
+    if(u.trocarSenha===undefined) u.trocarSenha = false;
+    if(u.ultimoLogin===undefined) u.ultimoLogin = "";
+  });
+  if(!st.uiPrefs || typeof st.uiPrefs!=="object") st.uiPrefs = {pwa:false};
   return st;
 }
 function apiAtiva(cfg){ cfg = cfg || apiCfg(); return !cfg.desativado; }
@@ -1323,15 +1371,24 @@ async function enviarEstadoApi(keep){
   if(h===_apiUltimoHash && !_apiForcar) return true;
   _apiEnviando = true;
   try{
-    const resp = await fetch(apiUrl(cfg), {method:"PUT", headers:apiHeaders(cfg, {"Content-Type":"application/json"}), body:body, keepalive:!!keep});
-    if(!resp.ok) throw new Error("HTTP " + resp.status);
+    const headers = apiHeaders(cfg, {"Content-Type":"application/json", "X-OX-Base-Rev": String(_estadoRev||0), "X-OX-User": apiQuem(), "X-OX-Force": _apiForcar ? "1" : "0"});
+    const resp = await fetch(apiUrl(cfg), {method:"PUT", headers, body:body, keepalive:!!keep});
     const jr = await resp.json().catch(()=>null);
+    if(resp.status===409 && jr && jr.conflito){
+      _apiPend = ""; _apiForcar = false;
+      atualizarSaveState("conflito");
+      const st = $("cfgApiStatus"); if(st) st.textContent = "Conflito: outro PC salvou antes (rev " + (jr.rev||"?") + "). Carregue o banco antes de salvar.";
+      msg("Conflito de salvamento: outro PC atualizou o banco antes. Seus dados locais foram mantidos; clique em “Carregar do banco” para revisar.", false);
+      return false;
+    }
+    if(!resp.ok) throw new Error((jr && jr.error) || ("HTTP " + resp.status));
     _apiUltimoHash = h; _apiForcar = false;
+    if(jr && jr.rev!=null) _estadoRev = +jr.rev || _estadoRev;
     if(jr && jr.mesclado){ _apiPend = ""; setTimeout(()=>{ carregarEstadoRemoto(true); }, 200); }
     if(_apiPend===body) _apiPend = "";
-    const c = apiCfg(); c.publicado = true; c.ultimoHash = h; c.ultimoEnvio = new Date().toISOString(); c.ultimoRemoto = new Date().toISOString(); saveApiCfg(c);
+    const c = apiCfg(); c.publicado = true; c.ultimoHash = h; c.ultimoEnvio = new Date().toISOString(); c.ultimoRemoto = new Date().toISOString(); c.rev = _estadoRev; saveApiCfg(c);
     atualizarSaveState("compartilhado");
-    const st = $("cfgApiStatus"); if(st) st.textContent = "Banco compartilhado: sincronizado às " + new Date().toLocaleTimeString("pt-BR") + ".";
+    const st = $("cfgApiStatus"); if(st) st.textContent = "Banco compartilhado: sincronizado às " + new Date().toLocaleTimeString("pt-BR") + " (rev " + (_estadoRev||0) + ").";
     if(_apiPend) setTimeout(()=>{ enviarEstadoApi(false); }, 300);
     return true;
   }catch(e){
@@ -1340,12 +1397,13 @@ async function enviarEstadoApi(keep){
     return false;
   }finally{ _apiEnviando = false; }
 }
-function adotarEstadoRemoto(dados, atualizado){
+function adotarEstadoRemoto(dados, atualizado, rev){
   if(!estadoValido(dados)) return false;
   S = completarEstado(dados);
   try{ localStorage.setItem(LSKEY, JSON.stringify(S)); }catch(e){}
   _apiUltimoHash = hashStr(JSON.stringify(S)); _apiPend = ""; _apiForcar = false; _remotoOk = true;
-  const c = apiCfg(); c.publicado = true; c.ultimoHash = _apiUltimoHash; if(atualizado) c.ultimoRemoto = atualizado; saveApiCfg(c);
+  if(rev!=null) _estadoRev = +rev || 0;
+  const c = apiCfg(); c.publicado = true; c.ultimoHash = _apiUltimoHash; if(atualizado) c.ultimoRemoto = atualizado; c.rev = _estadoRev; saveApiCfg(c);
   atualizarSaveState("remoto");
   try{ renderLoginUsers(); }catch(e){}
   try{ applyLogo(); }catch(e){}
@@ -1364,7 +1422,7 @@ async function carregarEstadoRemoto(forcar){
     const dados = j ? j.dados : null;
     const vazio = !dados || (typeof dados==="object" && Object.keys(dados).length===0);
     if(vazio){
-      _remotoOk = true;
+      _remotoOk = true; if(j && j.rev!=null) _estadoRev = +j.rev || 0;
       if(st) st.textContent = "Banco compartilhado ainda vazio — neste PC, use “Enviar este navegador para o banco” para publicar a base atual.";
       atualizarSaveState("local");
       return false;
@@ -1373,16 +1431,16 @@ async function carregarEstadoRemoto(forcar){
     const remotoHash = hashStr(JSON.stringify(dados));
     const localHash = apiHashAtual();
     if(remotoHash===localHash){
-      _apiUltimoHash = remotoHash; _remotoOk = true; _apiPend = "";
-      const c = apiCfg(); c.publicado = true; c.ultimoHash = remotoHash; if(j.atualizado_em) c.ultimoRemoto = j.atualizado_em; saveApiCfg(c);
+      _apiUltimoHash = remotoHash; _remotoOk = true; _apiPend = ""; if(j && j.rev!=null) _estadoRev = +j.rev || _estadoRev;
+      const c = apiCfg(); c.publicado = true; c.ultimoHash = remotoHash; if(j.atualizado_em) c.ultimoRemoto = j.atualizado_em; c.rev = _estadoRev; saveApiCfg(c);
       atualizarSaveState("remoto");
       setTimeout(migrarLogo, 300);
       return true;
     }
     /* banco difere do cache deste navegador: o banco vale (cache local nunca sobrescreve o banco na abertura) */
     _apiPend = ""; clearTimeout(_apiTimer);
-    if(adotarEstadoRemoto(dados, j.atualizado_em)){
-      if(st) st.textContent = "Banco compartilhado carregado (" + (j.atualizado_em||"") + ").";
+    if(adotarEstadoRemoto(dados, j.atualizado_em, j && j.rev)){
+      if(st) st.textContent = "Banco compartilhado carregado (" + (j.atualizado_em||"") + ", rev " + (_estadoRev||0) + ").";
       msg("Dados carregados do banco compartilhado.", true);
       return true;
     }
@@ -1451,15 +1509,108 @@ window.carregarAgoraApi = async function(){
   const cfg = lerCfgApiForm();
   if(!apiAtiva(cfg)){ msg("Deixe o compartilhado em SIM antes de carregar do banco.", false); return; }
   if(_apiPend && !confirm("Carregar do banco agora? Alterações locais ainda não enviadas deste PC serão substituídas pela versão do banco.")) return;
-  _apiPend = ""; _apiUltimoHash = "";
-  const c = apiCfg(); c.ultimoRemoto = ""; c.ultimoHash = ""; saveApiCfg(c);
+  _apiPend = ""; _apiUltimoHash = ""; _estadoRev = 0;
+  const c = apiCfg(); c.ultimoRemoto = ""; c.ultimoHash = ""; c.rev = 0; saveApiCfg(c);
   await carregarEstadoRemoto(true);
+};
+window.criarBackupRemoto = async function(){
+  try{
+    const j = await apiFetch('/api/backups', {method:'POST', body: JSON.stringify({origem:'manual-ui', usuario: apiQuem()})});
+    msg(j && j.backup && j.backup.duplicado ? 'Backup já existia (sem mudança no banco).' : 'Backup do banco criado.', true);
+    await listarBackupsRemotos();
+  }catch(e){ msg('Falha ao criar backup: ' + e.message, false); }
+};
+window.listarBackupsRemotos = async function(){
+  const box = $('cfgBackupsBox'); if(box) box.innerHTML = 'Carregando backups…';
+  try{
+    const j = await apiFetch('/api/backups');
+    const itens = (j && j.itens) || [];
+    if(!box) return;
+    if(!itens.length){ box.innerHTML = '<div class="mut">Nenhum backup ainda.</div>'; return; }
+    box.innerHTML = '<div class="card" style="padding:10px"><b>Backups do banco (D1)</b><div class="mut" style="margin:6px 0">Restaurar substitui o estado compartilhado. Use com cuidado.</div>' +
+      '<div style="overflow:auto"><table class="tabela" style="min-width:520px"><thead><tr><th>ID</th><th>Quando</th><th>Origem</th><th>Tamanho</th><th></th></tr></thead><tbody>' +
+      itens.map(it=>`<tr><td>${it.id}</td><td>${esc(String(it.atualizado_em||''))}</td><td>${esc(String(it.origem||''))}</td><td>${Math.round((+it.bytes||0)/1024)} KB</td><td><button class="btn ghost" type="button" onclick="restaurarBackupRemoto(${+it.id})">Restaurar</button></td></tr>`).join('') +
+      '</tbody></table></div></div>';
+  }catch(e){ if(box) box.innerHTML = '<div class="bad">Falha ao listar backups: ' + esc(e.message) + '</div>'; }
+};
+window.restaurarBackupRemoto = async function(id){
+  if(!confirm('Restaurar o backup #' + id + ' no banco compartilhado? Isso substitui o estado atual para todos os PCs.')) return;
+  try{
+    const j = await apiFetch('/api/backups/' + id + '/restore', {method:'POST', body: JSON.stringify({usuario: apiQuem()})});
+    msg('Backup #' + id + ' restaurado (rev ' + ((j&&j.rev)||'?') + '). Recarregando…', true);
+    await carregarEstadoRemoto(true);
+    await listarBackupsRemotos();
+  }catch(e){ msg('Falha ao restaurar backup: ' + e.message, false); }
+};
+window.carregarAuditoria = async function(){
+  const box = $('cfgAuditoriaBox'); if(box) box.innerHTML = 'Carregando auditoria…';
+  try{
+    const j = await apiFetch('/api/auditoria?limite=80');
+    const itens = (j && j.itens) || [];
+    if(!box) return;
+    if(!itens.length){ box.innerHTML = '<div class="mut">Nenhum evento de auditoria ainda.</div>'; return; }
+    box.innerHTML = '<div class="card" style="padding:10px"><b>Auditoria recente</b><div style="overflow:auto;margin-top:8px"><table class="tabela" style="min-width:620px"><thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Detalhe</th></tr></thead><tbody>' +
+      itens.map(it=>`<tr><td>${esc(String(it.criado_em||''))}</td><td>${esc(String(it.usuario||''))}</td><td>${esc(String(it.acao||''))}</td><td>${esc(String(it.detalhe||''))}</td></tr>`).join('') +
+      '</tbody></table></div></div>';
+  }catch(e){ if(box) box.innerHTML = '<div class="bad">Falha ao carregar auditoria: ' + esc(e.message) + '</div>'; }
+};
+window.carregarSyncStatus = async function(){
+  const box = $('cfgSyncStatusBox'); if(box) box.innerHTML = 'Carregando status da sincronização…';
+  try{
+    const j = await apiFetch('/api/sync-status');
+    if(!box) return;
+    const empresas = (j && j.porEmpresa) || [];
+    const erros = (j && j.erros) || {};
+    const renderTbl = () => '<div class="card" style="padding:10px"><b>Status da sincronização Omie</b>' +
+      '<div class="mut" style="margin:6px 0">Clientes: '+((j&&j.totais&&j.totais.clientes)||0)+' · Pedidos: '+((j&&j.totais&&j.totais.pedidos)||0)+' · Títulos: '+((j&&j.totais&&j.totais.titulos)||0)+' · Rev: '+(_estadoRev||0)+'</div>' +
+      '<div style="overflow:auto"><table class="tabela" style="min-width:700px"><thead><tr><th>Empresa</th><th>Clientes</th><th>Pedidos</th><th>Títulos</th><th>Erros</th><th>Saúde</th></tr></thead><tbody>' +
+      empresas.map(e=>{
+        const err = erros[e.nome] ? Object.entries(erros[e.nome]).map(([k,v])=>k+': '+((v&&v.erro)||v)).join(' | ') : '';
+        const s = e.sync||{};
+        const idades = ['clientes','pedidos','titulos'].map(k=>s[k]?((Date.now()-new Date(s[k]).getTime())/3600000):null).filter(v=>v!=null);
+        const maxH = idades.length?Math.max(...idades):null;
+        const saude = err ? '<span class="pill bad">ERRO</span>' : (maxH==null ? '<span class="pill warn">SEM SYNC</span>' : (maxH>8 ? '<span class="pill warn">ATRASADO</span>' : '<span class="pill ok">OK</span>'));
+        return `<tr><td>${esc(e.nome)}</td><td>${esc(String(s.clientes||'—'))}</td><td>${esc(String(s.pedidos||'—'))}</td><td>${esc(String(s.titulos||'—'))}</td><td>${esc(err||'—')}</td><td>${saude}</td></tr>`;
+      }).join('') + '</tbody></table></div></div>';
+    box.innerHTML = renderTbl();
+    const inline = $('cfgSyncStatusInline'); if(inline) inline.innerHTML = renderTbl();
+  }catch(e){ if(box) box.innerHTML = '<div class="bad">Falha ao carregar status Omie: ' + esc(e.message) + '</div>'; }
+};
+
+window.renderAuditoriaLocal = function(){
+  const box = $('cfgAuditoriaLocalBox'); if(!box) return;
+  const itens = (S.auditoria||[]).slice().reverse().slice(0,120);
+  if(!itens.length){ box.innerHTML = '<div class="mut">Sem eventos locais ainda.</div>'; return; }
+  box.innerHTML = '<div style="overflow:auto"><table class="tabela" style="min-width:620px"><thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Detalhe</th></tr></thead><tbody>' +
+    itens.map(it=>`<tr><td>${esc(new Date(it.quando||Date.now()).toLocaleString('pt-BR'))}</td><td>${esc(it.usuario||'')}</td><td>${esc(it.acao||'')}</td><td>${esc(it.detalhe||'')}</td></tr>`).join('') +
+    '</tbody></table></div>';
+};
+window.exportarAuditoriaLocalCsv = function(){
+  const rows = [['quando','usuario','acao','detalhe']].concat((S.auditoria||[]).map(a=>[a.quando||'',a.usuario||'',a.acao||'',a.detalhe||'']));
+  baixarCsv('auditoria-local.csv', rows);
 };
 window.addEventListener("beforeunload", ()=>{ if(_apiPend) enviarEstadoApi(true); });
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden" && _apiPend) enviarEstadoApi(true); });
 function msg(txt, ok){
   const m = $("msg"); m.textContent = txt; m.className = "msg " + (ok ? "ok" : "err");
   if(txt) setTimeout(()=>{ if(m.textContent===txt){ m.textContent=""; m.className="msg"; } }, 4500);
+}
+function baixarCsv(nome, rows){
+  const escCsv = v => {
+    const s = String(v ?? "");
+    return /[;"\n,]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  };
+  const csv = rows.map(r => r.map(escCsv).join(';')).join('\n');
+  const blob = new Blob(["\uFEFF" + csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+  URL.revokeObjectURL(a.href);
+}
+function copiarTexto(txt, okMsg){
+  try{ navigator.clipboard.writeText(txt).then(()=>msg(okMsg||'Copiado.', true)); return; }catch(e){}
+  const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); msg(okMsg||'Copiado.', true); }catch(_){ msg('Não foi possível copiar.', false); }
+  ta.remove();
 }
 
 /* ---------- calculos ---------- */
@@ -2179,9 +2330,12 @@ function renderAvarias(){
   $("tbAvarias").innerHTML = entsAv.map(({x,i})=>
     `<tr><td>${dbr(x.data)}</td><td>${esc(x.produto)}</td><td>${esc(x.tipo)}</td><td class="num">${num(x.qtd,0)}</td>
      <td>${esc(x.origem||"—")}</td><td>${esc(x.maquina||"—")}</td><td>${esc(x.operador||"—")}</td><td>${esc(x.destino||"—")}</td>
+     <td class="num">${money((+x.custoUnit||0) * (+x.qtd||0))}</td>
      <td><button type="button" class="btn danger" onclick="delAvaria(${i})">Apagar</button></td></tr>`).join("");
   $("emptyAvarias").hidden = entsAv.length>0;
   $("emptyAvarias").textContent = S.avarias.length ? "Nenhuma avaria com esse filtro." : "Nenhuma avaria registrada.";
+  const custoTotal = S.avarias.reduce((a,x)=>a+((+x.custoUnit||0)*(+x.qtd||0)),0);
+  const elC = $("avCustoTotal"); if(elC) elC.textContent = money(custoTotal);
 }
 window.delAvaria = function(i){
   if(!confirm("Apagar este lançamento de avaria?")) return;
@@ -2189,12 +2343,21 @@ window.delAvaria = function(i){
 };
 $("formAvaria").addEventListener("submit", e=>{
   e.preventDefault();
-  const x = {data:$("aData").value, produto:$("aProduto").value.trim(), tipo:$("aTipo").value,
-             qtd:parseFloat($("aQtd").value), origem:$("aOrigem").value, maquina:$("aMaquina").value.trim(),
-             operador:$("aOperador").value.trim(), responsavel:"", destino:$("aDestino").value.trim(), obs:""};
-  if(!x.data || !x.produto || !(x.qtd>=0)){ msg("Preencha data, produto e quantidade.", false); return; }
-  S.avarias.push(x); save(); render(); msg("Avaria registrada.", true);
-  $("aQtd").value=""; $("aProduto").value="";
+  const produto = $("aProduto").value.trim();
+  const qtd = parseFloat($("aQtd").value);
+  let custoUnit = parseFloat(String(($("aCustoUnit")&&$("aCustoUnit").value)||"").replace(",", "."));
+  if(isNaN(custoUnit) || custoUnit < 0){
+    const p = produtosTodas().find(z=>normProd(z.nome)===normProd(produto));
+    if(p){ const calc = produtoCalc(produtosTodas().indexOf(p)); custoUnit = +calc.custo||0; }
+    else custoUnit = 0;
+  }
+  const x = {data:$("aData").value, produto, tipo:$("aTipo").value,
+             qtd, origem:$("aOrigem").value, maquina:$("aMaquina").value.trim(),
+             operador:$("aOperador").value.trim(), responsavel:"", destino:$("aDestino").value.trim(), obs:"", custoUnit};
+  if(!x.data || !x.produto || !(x.qtd>0)){ msg("Preencha data, produto e quantidade da avaria.", false); return; }
+  S.avarias.push(x); logAuditoria('avaria-registrada', `${x.produto} · ${x.qtd} un · ${x.tipo} · ${money((+x.custoUnit||0)*x.qtd)}`);
+  save(); e.target.reset(); $("aData").value = hoje();
+  render(); msg("Avaria registrada.", true);
 });
 
 function renderInventario(){
@@ -2776,9 +2939,13 @@ function saltNovo(){
 window.trocarSenhaUsuario = async function(i){
   const u = S.usuarios[i]; const inp = $("ns"+i);
   const v = inp ? inp.value : "";
-  if(!v || v.length<4){ msg("Digite a nova senha (mínimo 4 caracteres) no campo ao lado.", false); return; }
+  const err = senhaForteOk(v);
+  if(err){ msg(err, false); return; }
   u.salt = saltNovo(); u.iter = 100000;
   u.hash = await hashPw(v, u.salt, u.iter);
+  u.senhaDefinidaEm = new Date().toISOString();
+  u.trocarSenha = !!$("nsForcar"+i)?.checked;
+  logAuditoria('senha-redefinida', 'Senha redefinida para ' + (u.login||u.nome||'usuário'));
   save(); if(inp) inp.value="";
   msg("Senha de " + (u.nome||u.perfil) + " atualizada.", true);
 };
@@ -2790,14 +2957,16 @@ window.addUsuario = async function(){
   const email = $("nuEmail").value.trim();
   const senha = $("nuSenha").value;
   if(!nome || !login){ msg("Preencha nome e login do novo usuário.", false); return; }
-  if(!senha || senha.length<4){ msg("Defina a senha inicial (mínimo 4 caracteres).", false); return; }
+  const err = senhaForteOk(senha);
+  if(err){ msg(err, false); return; }
   if((S.usuarios||[]).some(u=>u.login===login)){ msg("Já existe usuário com esse login.", false); return; }
   const salt = saltNovo();
   const hash = await hashPw(senha, salt, 100000);
-  S.usuarios.push({login, nome, perfil, email, salt, iter:100000, hash, ativo:true});
+  S.usuarios.push({login, nome, perfil, email, salt, iter:100000, hash, ativo:true, senhaDefinidaEm:"", trocarSenha:true, ultimoLogin:""});
   if(!S.permissoes[perfil]) S.permissoes[perfil] = {dashboard:true};
+  logAuditoria('usuario-criado', 'Usuário criado: ' + login + ' (' + perfil + ')');
   save(); renderConfig(); renderLoginUsers();
-  $("nuNome").value=""; $("nuLogin").value=""; $("nuEmail").value=""; $("nuSenha").value=""; if(!$("nuPerfilNovo").hidden) selMais("nuPerfil");
+  $("nuNome").value=""; $("nuLogin").value=""; $("nuEmail").value=""; $("nuSenha").value=""; if($("nuPerfilNovo")) $("nuPerfilNovo").value="";
   msg("Usuário " + nome + " incluído no perfil " + perfil + " — libere os módulos dele em Configurações → Acesso e e-mail.", true);
 };
 window.delUsuario = function(i){
@@ -4219,6 +4388,13 @@ async function hashPw(pw, saltHex, iter){
   const bits = await crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt, iterations:iter}, key, 256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
+function senhaForteOk(v){
+  const min = +((S.politicaSenha && S.politicaSenha.min) || 8);
+  const s = String(v||"");
+  if(s.length < min) return "A senha deve ter pelo menos " + min + " caracteres.";
+  if(!/[A-Za-z]/.test(s) || !/\d/.test(s)) return "A senha deve ter letra e número.";
+  return "";
+}
 $("formLogin").addEventListener("submit", async e=>{
   e.preventDefault();
   const loginTxt = $("lgLogin").value;
@@ -4229,10 +4405,17 @@ $("formLogin").addEventListener("submit", async e=>{
   if(!user){ erro.textContent = "Selecione o usuário e confira a senha."; erro.style.display = "block"; return; }
   const h = await hashPw(senha, user.salt, user.iter||100000);
   if(h !== user.hash){ erro.textContent = "Login ou senha inválidos."; erro.style.display = "block"; return; }
-  sessionStorage.setItem("ox_sessao", JSON.stringify({login:user.login, nome:user.nome||user.perfil, perfil:user.perfil, ts:Date.now()}));
+  user.ultimoLogin = new Date().toISOString();
+  save();
+  sessionStorage.setItem("ox_sessao", JSON.stringify({login:user.login, nome:user.nome||user.perfil, perfil:user.perfil, ts:Date.now(), trocarSenha:!!user.trocarSenha}));
   $("loginGate").classList.add("off");
   router();
-  msg("Bem-vindo, " + user.perfil + ".", true);
+  if(user.trocarSenha || (S.politicaSenha && S.politicaSenha.exigirTrocaPrimeiroAcesso && !user.senhaDefinidaEm)){
+    msg("Troque sua senha agora (primeiro acesso / redefinição).", false);
+    setTimeout(()=>{ if(podeModulo('config')) irCfg('acesso'); else alert('Sua senha precisa ser trocada. Peça ao ADMINISTRADOR.'); }, 200);
+  } else {
+    msg("Bem-vindo, " + (user.nome||user.perfil) + ".", true);
+  }
   autoSyncSePrecisar();
 });
 window.alternarSenhaLogin = function(btn){
