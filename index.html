@@ -302,6 +302,8 @@ select.auto{background:#f1f5f9!important;color:#64748b}
 .login-nota{margin:0;text-align:center}
 .campo{display:grid;gap:4px}
 .campo>span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--mut2)}
+.campo input,.campo select{height:38px;border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;font:inherit;font-size:14px;color:var(--tx);background:#fff;width:100%;outline:none}
+.campo input:focus,.campo select:focus{border-color:#94a3b8;box-shadow:0 0 0 3px rgba(185,28,28,.08)}
 .senha{position:relative}
 .senha input{padding-right:38px}
 .olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:none;color:var(--mut);cursor:pointer;display:grid;place-items:center;border-radius:6px;padding:0}
@@ -487,9 +489,9 @@ td,th{overflow-wrap:break-word}
    <form class="login-card" id="formLogin">
     <div class="login-topo"><span class="login-selo sm">OX</span><div><strong>OX Embalagens</strong><small>PAINEL OX · OFFLINE</small></div></div>
     <h2>Acessar o sistema</h2>
-    <p class="login-sub">Entre com o usuário e a senha do seu perfil.</p>
-    <label class="campo"><span>Usuário</span>
-     <select id="lgLogin" required></select>
+        <p class="login-sub">Entre com seu e-mail do Grupo OX (@souox.com) e senha.</p>
+    <label class="campo"><span>E-mail</span>
+     <input type="email" id="lgLogin" required autocomplete="username" placeholder="nome@souox.com" autocapitalize="off" spellcheck="false">
     </label>
     <label class="campo"><span>Senha</span>
      <span class="senha">
@@ -960,13 +962,13 @@ td,th{overflow-wrap:break-word}
      <div class="cad-pane" data-cad="usuarios">
       <div class="card" id="cfgSecUsuarios"><h2>Usuários</h2>
      <p class="sub">Somente o <b>ADMINISTRADOR</b> mexe aqui. O e-mail de cada usuário é onde o sistema vai enviar relatórios e avisos quando o SMTP estiver ligado (configuração abaixo). A senha nunca fica em texto: é guardada como hash PBKDF2. Usuário desativado some da lista suspensa do login.</p>
-     <div class="tblwrap" style="margin-bottom:12px"><table><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>E-mail</th><th>Ativo</th><th>Nova senha</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
+     <div class="tblwrap" style="margin-bottom:12px"><table><thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil</th><th>E-mail</th><th>Ativo</th><th>Nova senha</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
      <h3 style="font-size:14px;margin:14px 0 8px">Incluir novo usuário</h3>
      <div class="formgrid" style="margin-bottom:0">
       <div class="fld s3"><label class="fl" for="nuNome">Nome</label><input type="text" id="nuNome" placeholder="Ex.: Maria Silva"></div>
-      <div class="fld s2"><label class="fl" for="nuLogin">Login</label><input type="text" id="nuLogin" placeholder="Ex.: maria"></div>
+      <div class="fld s3"><label class="fl" for="nuEmail">E-mail (login)</label><input type="email" id="nuEmail" placeholder="nome@souox.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <input type="hidden" id="nuLogin" value="">
       <div class="fld s3"><label class="fl" for="nuPerfil">Perfil</label><div class="selmais"><select id="nuPerfil"></select><input type="text" id="nuPerfilNovo" hidden placeholder="nome do perfil novo"><button type="button" class="btn-mais" id="nuPerfilMais" onclick="selMais('nuPerfil')" title="Incluir novo" aria-label="Incluir novo">+</button></div></div>
-      <div class="fld s3"><label class="fl" for="nuEmail">E-mail</label><input type="email" id="nuEmail" placeholder="usuario@empresa.com.br"></div>
       <div class="fld s2"><label class="fl" for="nuSenha">Senha inicial</label><input type="password" id="nuSenha" autocomplete="new-password"></div>
       <div class="fld s2"><button class="btn" type="button" onclick="addUsuario()" style="width:100%">Incluir usuário</button></div>
      </div>
@@ -1164,9 +1166,9 @@ const dbr = iso => { if(!iso) return "—"; const p=iso.split("-"); return p.len
 const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const USUARIOS_PADRAO = [
-  {login:"administrador", nome:"Administrador", perfil:"ADMINISTRADOR", email:"", salt:"965ed671da47a30ee2b897ea01af3333", iter:100000, hash:"eb5b7c43a211255676f423b06577b374495645fa201700e3d77e07e411d7e85b", ativo:true},
-  {login:"embalagens", nome:"Embalagens", perfil:"EMBALAGENS", email:"", salt:"ee28471f259a42f6577d2e02f83d6782", iter:100000, hash:"70e8d57a0652af8e0b6104c32d28056159dfcdad9d4583c40b02555df387e676", ativo:true},
-  {login:"vendedora", nome:"Vendedora", perfil:"VENDEDORA", email:"", salt:"ff590a93f1cb08904bb378b312c9462b", iter:100000, hash:"de3cf462be8a48f2c02d18cb15bc52ac75c56109d39281bb5f1e7d5580b03f1c", ativo:true},
+  {login:"administrador", nome:"Administrador", perfil:"ADMINISTRADOR", email:"administrador@souox.com", salt:"965ed671da47a30ee2b897ea01af3333", iter:100000, hash:"eb5b7c43a211255676f423b06577b374495645fa201700e3d77e07e411d7e85b", ativo:true},
+  {login:"embalagens", nome:"Embalagens", perfil:"EMBALAGENS", email:"embalagens@souox.com", salt:"ee28471f259a42f6577d2e02f83d6782", iter:100000, hash:"70e8d57a0652af8e0b6104c32d28056159dfcdad9d4583c40b02555df387e676", ativo:true},
+  {login:"vendedora", nome:"Vendedora", perfil:"VENDEDORA", email:"vendedora@souox.com", salt:"ff590a93f1cb08904bb378b312c9462b", iter:100000, hash:"de3cf462be8a48f2c02d18cb15bc52ac75c56109d39281bb5f1e7d5580b03f1c", ativo:true},
 ];
 const COBRANCA_PADRAO = {
   versao:4,
@@ -1230,6 +1232,26 @@ if(!S.configOmie || !Array.isArray(S.configOmie.empresas) || !S.configOmie.empre
     {nome:"OX MARABÁ", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true}]};
 if(!Array.isArray(S.usuarios) || !S.usuarios.length) S.usuarios = USUARIOS_PADRAO.map(u=>({...u}));
 else USUARIOS_PADRAO.forEach(p=>{ if(!S.usuarios.some(u=>u.login===p.login)) S.usuarios.push({...p}); });
+/* migração login por e-mail @souox.com */
+function normalizarEmailOx(v){ return String(v||"").trim().toLowerCase(); }
+function emailOxValido(v){ v = normalizarEmailOx(v); return /^[a-z0-9._%+-]+@souox\.com$/.test(v); }
+(S.usuarios||[]).forEach(u=>{
+  if(!u || typeof u!=="object") return;
+  u.login = String(u.login||"").trim().toLowerCase();
+  u.email = normalizarEmailOx(u.email);
+  if(!u.email){
+    const base = u.login && u.login.includes("@") ? u.login : (u.login || String(u.perfil||"usuario").toLowerCase());
+    u.email = base.includes("@") ? normalizarEmailOx(base) : normalizarEmailOx(base + "@souox.com");
+  }
+  // política: login por e-mail do Grupo OX (@souox.com)
+  if(!emailOxValido(u.email)){
+    const local = (String(u.email||"").split("@")[0] || u.login || String(u.perfil||"usuario").toLowerCase()).replace(/[^a-z0-9._%+-]/g,'') || 'usuario';
+    u.email = normalizarEmailOx(local + "@souox.com");
+  }
+  const pad = USUARIOS_PADRAO.find(p=>p.login===u.login);
+  if(pad && !emailOxValido(u.email)) u.email = pad.email;
+});
+S.usuarios = (S.usuarios||[]).filter(u=>u && u.login);
 if(!S.permissoes || typeof S.permissoes!=="object") S.permissoes = {};
 if(!S.smtp || typeof S.smtp!=="object") S.smtp = {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""};
 if(!Array.isArray(S.clientesOmie)) S.clientesOmie = [];
@@ -1311,6 +1333,26 @@ function completarEstado(st){
       {nome:"OX MARABÁ", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true}]};
   if(!Array.isArray(st.usuarios) || !st.usuarios.length) st.usuarios = USUARIOS_PADRAO.map(u=>({...u}));
   else USUARIOS_PADRAO.forEach(p=>{ if(!st.usuarios.some(u=>u.login===p.login)) st.usuarios.push({...p}); });
+  /* migração login por e-mail @souox.com */
+  const _normalizarEmailOx = v => String(v||"").trim().toLowerCase();
+  const _emailOxValido = v => /^[a-z0-9._%+-]+@souox\.com$/.test(_normalizarEmailOx(v));
+  (st.usuarios||[]).forEach(u=>{
+    if(!u || typeof u!=="object") return;
+    u.login = String(u.login||"").trim().toLowerCase();
+    u.email = _normalizarEmailOx(u.email);
+    if(!u.email){
+      const base = u.login && u.login.includes("@") ? u.login : (u.login || String(u.perfil||"usuario").toLowerCase());
+      u.email = base.includes("@") ? _normalizarEmailOx(base) : _normalizarEmailOx(base + "@souox.com");
+    }
+    // política: login por e-mail do Grupo OX (@souox.com)
+    if(!_emailOxValido(u.email)){
+      const local = (String(u.email||"").split("@")[0] || u.login || String(u.perfil||"usuario").toLowerCase()).replace(/[^a-z0-9._%+-]/g,'') || 'usuario';
+      u.email = _normalizarEmailOx(local + "@souox.com");
+    }
+    const pad = USUARIOS_PADRAO.find(p=>p.login===u.login);
+    if(pad && !_emailOxValido(u.email)) u.email = pad.email;
+  });
+  st.usuarios = (st.usuarios||[]).filter(u=>u && u.login);
   if(!st.permissoes || typeof st.permissoes!=="object") st.permissoes = {};
   if(!st.smtp || typeof st.smtp!=="object") st.smtp = {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""};
   if(!Array.isArray(st.clientesOmie)) st.clientesOmie = [];
@@ -2909,20 +2951,31 @@ window.delEmpresa = function(i){
   save(); renderConfig();
 };
 function renderLoginUsers(){
-  const sel = $("lgLogin"); if(!sel) return;
-  const cur = sel.value;
-  const list = (S.usuarios||[]).filter(u=>u.ativo!==false);
-  sel.innerHTML = list.map(u=>`<option value="${esc(u.login)}">${esc(u.perfil)}${u.nome && u.nome!==u.perfil ? " — " + esc(u.nome) : ""}</option>`).join("");
-  if(cur && list.some(u=>u.login===cur)) sel.value = cur;
+  const el = $("lgLogin"); if(!el) return;
+  // login agora é por e-mail (@souox.com): não popular select.
+  if(el.tagName === 'SELECT'){
+    const cur = el.value;
+    const list = (S.usuarios||[]).filter(u=>u.ativo!==false);
+    el.innerHTML = list.map(u=>`<option value="${esc(u.email||u.login)}">${esc(u.email||u.login)}${u.nome ? " — " + esc(u.nome) : ""}</option>`).join("");
+    if(cur && list.some(u=>(u.email||u.login)===cur)) el.value = cur;
+  } else {
+    // mantém o valor digitado; sugere o último e-mail usado nesta sessão/navegador
+    if(!el.value){
+      try{ const last = localStorage.getItem('ox_last_email'); if(last) el.value = last; }catch(e){}
+    }
+    el.placeholder = 'nome@souox.com';
+    el.type = 'email';
+    el.autocomplete = 'username';
+  }
 }
 function renderUsuarios(){
   const tb = $("tbUsuarios"); if(!tb) return;
   const sNow = sessao();
   tb.innerHTML = (S.usuarios||[]).map((u,i)=>`<tr>
     <td><input type="text" value="${esc(u.nome||"")}" onchange="userSet(${i},'nome',this.value)" aria-label="Nome"></td>
-    <td><b>${esc(u.login)}</b></td>
+    <td><b>${esc(u.email||u.login||"")}</b><div class="mini mut">${esc(u.login||"")}</div></td>
     <td>${pill(u.perfil, u.perfil==="ADMINISTRADOR"?"ok":u.perfil==="VENDEDORA"?"warn":"grey")}</td>
-    <td><input type="email" value="${esc(u.email||"")}" placeholder="usuario@empresa.com.br" onchange="userSet(${i},'email',this.value)" aria-label="E-mail"></td>
+    <td><input type="email" value="${esc(u.email||"")}" placeholder="nome@souox.com" onchange="userSet(${i},'email',this.value)" aria-label="E-mail (login)"></td>
     <td><select onchange="userSet(${i},'ativo',this.value)" aria-label="Ativo"><option value="true" ${u.ativo!==false?"selected":""}>SIM</option><option value="false" ${u.ativo===false?"selected":""}>NÃO</option></select></td>
     <td><input type="password" id="ns${i}" placeholder="nova senha" autocomplete="new-password" style="width:130px" aria-label="Nova senha"></td>
     <td style="white-space:nowrap"><button type="button" class="btn ghost" onclick="trocarSenhaUsuario(${i})">Definir senha</button>
@@ -2931,7 +2984,15 @@ function renderUsuarios(){
 }
 window.userSet = function(i, campo, val){
   const u = S.usuarios[i]; if(!u) return;
-  u[campo] = (campo==="ativo") ? (val===true || val==="true") : val;
+  if(campo==="email"){
+    const email = normalizarEmailOx(val);
+    if(email && !emailOxValido(email)){ msg('Use e-mail do Grupo OX: nome@souox.com', false); renderUsuarios(); return; }
+    u.email = email;
+    // mantém login alinhado ao e-mail (login interno)
+    if(email) u.login = email;
+  } else {
+    u[campo] = (campo==="ativo") ? (val===true || val==="true") : val;
+  }
   save(); renderUsuarios(); renderLoginUsers();
 };
 function saltNovo(){
@@ -2953,23 +3014,24 @@ window.trocarSenhaUsuario = async function(i){
 };
 window.addUsuario = async function(){
   const nome = $("nuNome").value.trim();
-  let login = $("nuLogin").value.trim().toLowerCase().replace(/\s+/g,"");
+  const email = normalizarEmailOx($("nuEmail").value);
+  let login = email || $("nuLogin").value.trim().toLowerCase().replace(/\s+/g,"");
   const perfilNovo = $("nuPerfilNovo").value.trim().toUpperCase();
   const perfil = perfilNovo || $("nuPerfil").value;
-  const email = $("nuEmail").value.trim();
   const senha = $("nuSenha").value;
-  if(!nome || !login){ msg("Preencha nome e login do novo usuário.", false); return; }
+  if(!nome || !email){ msg("Preencha nome e e-mail @souox.com do novo usuário.", false); return; }
+  if(!emailOxValido(email)){ msg("O login deve ser um e-mail do Grupo OX: nome@souox.com.", false); return; }
   const err = senhaForteOk(senha);
   if(err){ msg(err, false); return; }
-  if((S.usuarios||[]).some(u=>u.login===login)){ msg("Já existe usuário com esse login.", false); return; }
+  if((S.usuarios||[]).some(u=>normalizarEmailOx(u.email)===email || String(u.login||"").toLowerCase()===login)){ msg("Já existe usuário com esse e-mail/login.", false); return; }
   const salt = saltNovo();
   const hash = await hashPw(senha, salt, 100000);
   S.usuarios.push({login, nome, perfil, email, salt, iter:100000, hash, ativo:true, senhaDefinidaEm:"", trocarSenha:true, ultimoLogin:""});
   if(!S.permissoes[perfil]) S.permissoes[perfil] = {dashboard:true};
-  logAuditoria('usuario-criado', 'Usuário criado: ' + login + ' (' + perfil + ')');
+  logAuditoria('usuario-criado', 'Usuário criado: ' + email + ' (' + perfil + ')');
   save(); renderConfig(); renderLoginUsers();
   $("nuNome").value=""; $("nuLogin").value=""; $("nuEmail").value=""; $("nuSenha").value=""; if($("nuPerfilNovo")) $("nuPerfilNovo").value="";
-  msg("Usuário " + nome + " incluído no perfil " + perfil + " — libere os módulos dele em Configurações → Acesso e e-mail.", true);
+  msg("Usuário " + nome + " incluído (" + email + ") no perfil " + perfil + ". Libere os módulos em Configurações > Acesso e e-mail.", true);
 };
 window.delUsuario = function(i){
   const u = S.usuarios[i]; if(!u) return;
@@ -4408,17 +4470,20 @@ function senhaForteOk(v){
 }
 $("formLogin").addEventListener("submit", async e=>{
   e.preventDefault();
-  const loginTxt = $("lgLogin").value;
+  const emailTxt = normalizarEmailOx($("lgLogin").value);
   const senha = $("lgSenha").value;
-  const user = (S.usuarios||[]).find(u=>u.login===loginTxt && u.ativo!==false);
   const erro = $("lgErro");
   erro.style.display = "none"; erro.textContent = "";
-  if(!user){ erro.textContent = "Selecione o usuário e confira a senha."; erro.style.display = "block"; return; }
+  if(!emailOxValido(emailTxt)){ erro.textContent = "Use seu e-mail do Grupo OX (@souox.com)."; erro.style.display = "block"; return; }
+  const user = (S.usuarios||[]).find(u=>u && u.ativo!==false && (normalizarEmailOx(u.email)===emailTxt || String(u.login||"").toLowerCase()===emailTxt));
+  if(!user){ erro.textContent = "E-mail ou senha inválidos."; erro.style.display = "block"; return; }
   const h = await hashPw(senha, user.salt, user.iter||100000);
-  if(h !== user.hash){ erro.textContent = "Login ou senha inválidos."; erro.style.display = "block"; return; }
+  if(h !== user.hash){ erro.textContent = "E-mail ou senha inválidos."; erro.style.display = "block"; return; }
   user.ultimoLogin = new Date().toISOString();
+  if(!user.email) user.email = emailTxt;
   save();
-  sessionStorage.setItem("ox_sessao", JSON.stringify({login:user.login, nome:user.nome||user.perfil, perfil:user.perfil, ts:Date.now(), trocarSenha:!!user.trocarSenha}));
+  sessionStorage.setItem("ox_sessao", JSON.stringify({login:user.login, email:user.email||emailTxt, nome:user.nome||user.perfil, perfil:user.perfil, ts:Date.now(), trocarSenha:!!user.trocarSenha}));
+  try{ localStorage.setItem('ox_last_email', normalizarEmailOx(user.email||emailTxt)); }catch(e){}
   $("loginGate").classList.add("off");
   router();
   if(user.trocarSenha || (S.politicaSenha && S.politicaSenha.exigirTrocaPrimeiroAcesso && !user.senhaDefinidaEm)){
