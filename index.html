@@ -472,7 +472,25 @@ td,th{overflow-wrap:break-word}
  .side,.top .actions,.toolbar,.btn,.no-print{display:none!important}
  .layout{display:block}.view{display:none!important}.view.printme{display:block!important}
  body{background:#fff}.content{padding:0;max-width:none}
-}
+
+.top-alerts{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.top-alerts:empty{display:none}
+.top-alert{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;font-size:12px;line-height:1.45}
+.top-alert.info{border-color:#bfdbfe;background:#eff6ff;color:#1e3a8a}
+.top-alert .ta-ico{font-size:14px;line-height:1.2;margin-top:1px}
+.top-alert .ta-body{flex:1;min-width:0}
+.top-alert .ta-title{font-weight:800;margin-bottom:2px}
+.top-alert .ta-meta{font-size:11px;opacity:.9;margin-top:2px}
+.top-alert .ta-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.top-alert .btn.sm{min-height:28px;padding:4px 10px;font-size:11px}
+.contato-bloco{display:flex;flex-direction:column;gap:6px}
+.contato-linha{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:24px}
+.contato-acoes{display:inline-flex;gap:4px;margin-left:2px}
+.contato-ico{border:1px solid #d7deea;background:#fff;color:#475569;width:24px;height:24px;border-radius:6px;cursor:pointer;font-size:12px;line-height:1;padding:0;display:inline-grid;place-items:center}
+.contato-ico:hover{background:#f8fafc}
+.contato-ico.danger{color:#dc2626;border-color:#fecaca;background:#fff5f5}
+.contato-add{align-self:flex-start;border:1px dashed #cbd5e1;background:#fff;color:#0f5f66;padding:4px 8px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer}
+.contato-add:hover{background:#f8fafc}
 </style>
 </head>
 <body>
@@ -552,6 +570,7 @@ td,th{overflow-wrap:break-word}
   <nav id="pgTabs" class="pgtabs no-print" role="tablist" aria-label="Seções da página" hidden></nav>
   </div>
   <main class="content" id="conteudo" tabindex="-1">
+   <div id="topAlerts" class="top-alerts" aria-live="polite"></div>
    <div class="msg" id="msg" role="status"></div>
 
    <section class="view" id="view-dashboard">
@@ -1203,7 +1222,7 @@ function defaultState(){
            avarias: (SEED.avariasLog||[]).map(x => ({...x})),
            mpNovas: [], produtosNovas: [],
            cadastros: JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]})),
-           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {}, saneantesKw: "", ajustesEstoque: [],
+           estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {}, saneantesKw: "", ajustesEstoque: [], contatosCliente: {}, solicitacoes: [],
            usuarios: USUARIOS_PADRAO.map(u=>({...u})),
            cobranca: JSON.parse(JSON.stringify(COBRANCA_PADRAO)),
            permissoes: {}, smtp: {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""},
@@ -1282,6 +1301,8 @@ if(!S.omieAuto || typeof S.omieAuto!=="object") S.omieAuto = {modo:"manual"};
 if(!S.vendedoresOmie || typeof S.vendedoresOmie!=="object") S.vendedoresOmie = {};
 if(typeof S.saneantesKw!=="string") S.saneantesKw = "";
 if(!Array.isArray(S.ajustesEstoque)) S.ajustesEstoque = [];
+if(!S.contatosCliente || typeof S.contatosCliente!=="object" || Array.isArray(S.contatosCliente)) S.contatosCliente = {};
+if(!Array.isArray(S.solicitacoes)) S.solicitacoes = [];
 if(!S.cobranca || typeof S.cobranca!=="object" || (+S.cobranca.versao||0) < (+COBRANCA_PADRAO.versao||0)){
   const _cp = JSON.parse(JSON.stringify(COBRANCA_PADRAO));
   _cp.emailDe = (S.cobranca && S.cobranca.emailDe) || "";
@@ -3865,12 +3886,31 @@ function clienteNormDeOmie(c, cfgNome){
     vendPadrao:(c.recomendacoes&&c.recomendacoes.codigo_vendedor)||""
   };
 }
+function _aplicarOverlayContatosCliente(cli){
+  try{
+    const chave = (typeof cliChave==="function") ? cliChave(cli) : "";
+    const reg = chave && S.contatosCliente && S.contatosCliente[chave];
+    if(!reg) return cli;
+    if(typeof aplicarContatoPrincipalNoCliente==="function"){
+      aplicarContatoPrincipalNoCliente(cli, "telefone");
+      aplicarContatoPrincipalNoCliente(cli, "email");
+    }
+  }catch(e){}
+  return cli;
+}
 function upsertClienteOmie(cn){
   if(!cn || (!cn.codigo && !soDigC(cn.cnpj))) return false;
   if(!Array.isArray(S.clientesOmie)) S.clientesOmie=[];
   const idx=S.clientesOmie.findIndex(x=>x.empresa===cn.empresa && ((cn.codigo&&String(x.codigo)===String(cn.codigo)) || (soDigC(cn.cnpj)&&soDigC(x.cnpj)===soDigC(cn.cnpj))));
-  if(idx>=0){ S.clientesOmie[idx]={...S.clientesOmie[idx], ...cn}; return false; }
-  S.clientesOmie.push(cn); return true;
+  if(idx>=0){
+    const prev = S.clientesOmie[idx] || {};
+    const merged = {...prev, ...cn};
+    S.clientesOmie[idx]=merged;
+    _aplicarOverlayContatosCliente(S.clientesOmie[idx]); // reaplica ocultações/contatos manuais locais
+    return false;
+  }
+  S.clientesOmie.push(_aplicarOverlayContatosCliente({...cn}));
+  return true;
 }
 function pedidoRowsFromOmie(item, cfgNome, vendMap, nfMap){
   const cab=(item&&item.cabecalho)||{};
@@ -4142,6 +4182,9 @@ function resolverCliente360(termo){
     else if(candidatos.length===1) cli=candidatos[0];
     else candidatos=pref.length?pref:candidatos;
   }
+  if(cli && typeof _aplicarOverlayContatosCliente==="function"){
+    try{ _aplicarOverlayContatosCliente(cli); }catch(e){}
+  }
   const cnpjEfetivo=(empresa,cod,cnpjGuardado)=>{
     if(soDigC(cnpjGuardado)) return soDigC(cnpjGuardado);
     const cc=clienteDoCodigo(empresa,cod);
@@ -4179,17 +4222,205 @@ function tituloSituacao(tt){
   if(st.includes("A VENCER")||st.includes("EM ABERTO")) return {rot:"A VENCER", cls:"grey"};
   return {rot:st, cls:"grey"};
 }
-function telWhats360(cli){
-  if(!cli) return "—";
-  const nums=[cli.tel1,cli.tel2].filter(Boolean);
-  if(!nums.length) return "—";
-  const ico=`<a class="waic" href="https://wa.me/55${""}" target="_blank" rel="noopener" title="Conversar no WhatsApp" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></a>`;
-  return nums.map(n=>{
-    const d=soDigC(n);
-    const cel = d.length===11 && d[2]==="9";
-    return cel ? esc(n) + ico.replace("wa.me/55", "wa.me/55" + d) : esc(n);
-  }).join(" · ");
+function uid(prefix){ return String(prefix||"id")+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8); }
+function cliChave(cli){
+  if(!cli) return "";
+  const cnpj = soDigC(cli.cnpj||cli.documento||"");
+  if(cnpj.length>=11) return "cnpj:"+cnpj;
+  const emp = String(cli.empresa||"").trim();
+  const cod = String(cli.codigo||cli.codigo_cliente||cli.cod||"").trim();
+  if(emp && cod) return "id:"+emp+":"+cod;
+  return "";
 }
+function garantirContatoCli(cli, criar){
+  if(!S.contatosCliente || typeof S.contatosCliente!=="object" || Array.isArray(S.contatosCliente)) S.contatosCliente = {};
+  const chave = cliChave(cli);
+  if(!chave) return null;
+  const existente = S.contatosCliente[chave] && typeof S.contatosCliente[chave]==="object" ? S.contatosCliente[chave] : null;
+  if(!existente && !criar) return {telefones:[],emails:[],ocultosTel:[],ocultosEmail:[],atualizadoEm:""};
+  const cur = existente || {};
+  const base = {
+    telefones: Array.isArray(cur.telefones) ? cur.telefones : [],
+    emails: Array.isArray(cur.emails) ? cur.emails : [],
+    ocultosTel: Array.isArray(cur.ocultosTel) ? cur.ocultosTel : [],
+    ocultosEmail: Array.isArray(cur.ocultosEmail) ? cur.ocultosEmail : [],
+    atualizadoEm: cur.atualizadoEm || ""
+  };
+  S.contatosCliente[chave] = base;
+  return base;
+}
+function contatosCliLista(cli, tipo){
+  const baseVals = tipo==="email"
+    ? [cli&&cli.email].filter(Boolean)
+    : [cli&&cli.tel1, cli&&cli.tel2].filter(Boolean);
+  const reg = garantirContatoCli(cli, false) || {telefones:[],emails:[],ocultosTel:[],ocultosEmail:[]};
+  const ocultos = new Set((tipo==="email"?reg.ocultosEmail:reg.ocultosTel).map(v=>String(v||"").trim().toLowerCase()).filter(Boolean));
+  const extras = (tipo==="email"?reg.emails:reg.telefones).map(x=>({id:String(x.id||""), valor:String(x.valor||"").trim(), origem:"manual"})).filter(x=>x.valor);
+  const out = [];
+  const seen = new Set();
+  baseVals.forEach((v,ix)=>{
+    const valor = String(v||"").trim();
+    const key = valor.toLowerCase();
+    if(!valor || ocultos.has(key) || seen.has(key)) return;
+    seen.add(key);
+    out.push({id:(tipo==="email"?"base_email":"base_tel_"+(ix+1)), valor, origem:"omie"});
+  });
+  extras.forEach(x=>{
+    const key=x.valor.toLowerCase();
+    if(!key || ocultos.has(key) || seen.has(key)) return;
+    seen.add(key);
+    out.push(x);
+  });
+  return out;
+}
+function aplicarContatoPrincipalNoCliente(cli, tipo){
+  const lista = contatosCliLista(cli, tipo).map(x=>x.valor);
+  if(tipo==="email"){ cli.email = lista[0] || ""; return; }
+  cli.tel1 = lista[0] || "";
+  cli.tel2 = lista[1] || "";
+}
+function salvarContatoCliente(cli, tipo, valor, id){
+  const chave = cliChave(cli);
+  if(!chave || !cli){ msg("Cliente sem identificação para salvar contato.", false); return false; }
+  const reg = garantirContatoCli(cli, true);
+  const v = String(valor||"").trim();
+  if(!v){ msg(tipo==="email"?"Informe o e-mail.":"Informe o telefone/celular.", false); return false; }
+  if(tipo==="email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ msg("E-mail inválido.", false); return false; }
+  if(tipo!=="email" && soDigC(v).length < 8){ msg("Telefone/celular inválido.", false); return false; }
+  const lista = tipo==="email" ? reg.emails : reg.telefones;
+  const ocultos = tipo==="email" ? reg.ocultosEmail : reg.ocultosTel;
+  const dup = contatosCliLista(cli,tipo).find(x=>x.valor.toLowerCase()===v.toLowerCase() && String(x.id)!==String(id||""));
+  if(dup){ msg("Esse contato já está cadastrado.", false); return false; }
+  const ocIx = ocultos.findIndex(x=>String(x||"").toLowerCase()===v.toLowerCase());
+  if(ocIx>=0) ocultos.splice(ocIx,1);
+  if(id && String(id).startsWith("base_")){
+    const atual = contatosCliLista(cli,tipo).find(x=>String(x.id)===String(id));
+    if(atual && atual.valor.toLowerCase()===v.toLowerCase()) return true; // sem mudança
+    if(atual) ocultos.push(atual.valor); // oculta o valor original do Omie
+    // se já existe manual igual, só reativa (remove de ocultos já feito acima)
+    const jaManual = lista.find(x=>x.valor.toLowerCase()===v.toLowerCase());
+    if(!jaManual) lista.push({id:uid(tipo), valor:v, origem:"manual"});
+  } else if(id){
+    const item = lista.find(x=>String(x.id)===String(id));
+    if(item) item.valor = v; else lista.push({id:uid(tipo), valor:v, origem:"manual"});
+  } else {
+    lista.push({id:uid(tipo), valor:v, origem:"manual"});
+  }
+  reg.atualizadoEm = new Date().toISOString();
+  aplicarContatoPrincipalNoCliente(cli, tipo);
+  const i = (S.clientesOmie||[]).findIndex(c=>cliChave(c)===chave);
+  if(i>=0){
+    if(tipo==="email") S.clientesOmie[i].email = cli.email;
+    else { S.clientesOmie[i].tel1 = cli.tel1; S.clientesOmie[i].tel2 = cli.tel2; }
+  }
+  // atualiza todos os registros locais do mesmo cliente (mesmo CNPJ pode existir em mais de uma empresa)
+  (S.clientesOmie||[]).forEach((c,ix)=>{
+    if(cliChave(c)!==chave) return;
+    if(tipo==="email") S.clientesOmie[ix].email = cli.email;
+    else { S.clientesOmie[ix].tel1 = cli.tel1; S.clientesOmie[ix].tel2 = cli.tel2; }
+  });
+  save({audit:{acao:"cliente_contato_salvar", detalhe:`${tipo} ${cli.razao||cli.fantasia||chave}`, extra:{chave,tipo}}});
+  return true;
+}
+function solicitarOuExecutarExclusaoContato(cli, tipo, id, valor){
+  const chave = cliChave(cli);
+  if(!chave || !cli) return false;
+  const reg = garantirContatoCli(cli, true);
+  const v = String(valor||"").trim();
+  const perfil = String(perfilAtual()||"");
+  if(perfil === "ADMINISTRADOR"){
+    if(!confirm(`Apagar ${tipo==="email"?"e-mail":"telefone"} "${v}" deste cliente?`)) return false;
+    if(String(id).startsWith("base_")){
+      const ocultos = tipo==="email" ? reg.ocultosEmail : reg.ocultosTel;
+      if(!ocultos.find(x=>String(x||"").toLowerCase()===v.toLowerCase())) ocultos.push(v);
+    } else {
+      const lista = tipo==="email" ? reg.emails : reg.telefones;
+      const ix = lista.findIndex(x=>String(x.id)===String(id));
+      if(ix>=0) lista.splice(ix,1);
+      else {
+        const ocultos = tipo==="email" ? reg.ocultosEmail : reg.ocultosTel;
+        if(v && !ocultos.find(x=>String(x||"").toLowerCase()===v.toLowerCase())) ocultos.push(v);
+      }
+    }
+    reg.atualizadoEm = new Date().toISOString();
+    aplicarContatoPrincipalNoCliente(cli, tipo);
+    (S.clientesOmie||[]).forEach((c,ix)=>{
+      if(cliChave(c)!==chave) return;
+      if(tipo==="email") S.clientesOmie[ix].email = cli.email;
+      else { S.clientesOmie[ix].tel1 = cli.tel1; S.clientesOmie[ix].tel2 = cli.tel2; }
+    });
+    save({audit:{acao:"cliente_contato_excluir", detalhe:`${tipo} ${v} - ${cli.razao||cli.fantasia||chave}`, extra:{chave,tipo}}});
+    return true;
+  }
+  const motivo = prompt(`Solicitar exclusão deste ${tipo==="email"?"e-mail":"telefone"}?\n\nContato: ${v}\n\nMotivo (opcional):`, "");
+  if(motivo === null) return false;
+  if(!Array.isArray(S.solicitacoes)) S.solicitacoes = [];
+  S.solicitacoes.push({id:uid("sol"), tipo:"excluir_contato", status:"pendente", criadoEm:new Date().toISOString(), criadoPor:apiQuem(), clienteChave:chave, clienteNome:cli.razao||cli.fantasia||"", empresa:cli.empresa||"", contatoTipo:tipo, contatoId:String(id||""), valor:v, motivo:String(motivo||"").trim()});
+  save({audit:{acao:"solicitacao_criar", detalhe:`Exclusão ${tipo} ${v} - ${cli.razao||cli.fantasia||chave}`, extra:{chave,tipo}}});
+  msg("Solicitação enviada ao administrador.", true);
+  return true;
+}
+function _escapeJsStr(v){ return String(v||"").replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+function acoesContatoHtml(chave, tipo, item){
+  const id = _escapeJsStr(item.id||"");
+  return `<span class="contato-acoes"><button type="button" class="contato-ico" title="Editar" aria-label="Editar" onclick="editarContatoCliente('${_escapeJsStr(chave)}','${tipo}','${id}')">✎</button><button type="button" class="contato-ico danger" title="Apagar (solicita ao administrador)" aria-label="Apagar" onclick="apagarContatoCliente('${_escapeJsStr(chave)}','${tipo}','${id}','')">🗑</button></span>`;
+}
+function renderContatoBloco(cli, tipo){
+  const chave = cliChave(cli);
+  const itens = contatosCliLista(cli, tipo);
+  const labelAdd = tipo==="email" ? "+ e-mail" : "+ telefone/celular";
+  const vazio = tipo==="email" ? "—" : "—";
+  const linhas = itens.length ? itens.map(item=>{
+    if(tipo==="email"){
+      return `<div class="contato-linha"><a href="mailto:${esc(item.valor)}">${esc(item.valor)}</a>${acoesContatoHtml(chave,tipo,item)}</div>`;
+    }
+    const d = soDigC(item.valor);
+    const wa = d.length>=10 ? `<a class="waic" href="https://wa.me/55${esc(d)}" target="_blank" rel="noopener" title="Conversar no WhatsApp" aria-label="WhatsApp">${ICO_WA}</a>` : "";
+    return `<div class="contato-linha"><span>${esc(item.valor)}</span>${wa}${acoesContatoHtml(chave,tipo,item)}</div>`;
+  }).join("") : `<div class="contato-linha"><span class="mut">${vazio}</span></div>`;
+  const add = chave ? `<button type="button" class="contato-add" onclick="incluirContatoCliente('${_escapeJsStr(chave)}','${tipo}')">${labelAdd}</button>` : "";
+  return `<div class="contato-bloco">${linhas}${add}</div>`;
+}
+function telWhats360(cli){
+  return renderContatoBloco(cli, "telefone");
+}
+function emailHtml360(cli){
+  return renderContatoBloco(cli, "email");
+}
+function _renderAposContato(){
+  try{
+    if(view==="consultar"){
+      const termo = ($("qConsulta") && $("qConsulta").value ? $("qConsulta").value : "").trim();
+      if(typeof window.consultarCliente360==="function"){ window.consultarCliente360(); return; }
+      if(termo && typeof consultarCliente360==="function"){ consultarCliente360(); return; }
+    }
+  }catch(e){}
+  render();
+}
+window.incluirContatoCliente = function(chave, tipo){
+  const cli = (S.clientesOmie||[]).find(c=>cliChave(c)===chave);
+  if(!cli){ msg("Cliente não encontrado.", false); return; }
+  const v = prompt(tipo==="email" ? "Novo e-mail do cliente:" : "Novo telefone/celular do cliente:", "");
+  if(v === null) return;
+  if(salvarContatoCliente(cli, tipo, v, "")){ _renderAposContato(); }
+};
+window.editarContatoCliente = function(chave, tipo, id){
+  const cli = (S.clientesOmie||[]).find(c=>cliChave(c)===chave);
+  if(!cli){ msg("Cliente não encontrado.", false); return; }
+  const item = contatosCliLista(cli,tipo).find(x=>String(x.id)===String(id));
+  if(!item){ msg("Contato não encontrado.", false); return; }
+  const v = prompt(tipo==="email" ? "Editar e-mail:" : "Editar telefone/celular:", item.valor);
+  if(v === null) return;
+  if(salvarContatoCliente(cli, tipo, v, id)){ _renderAposContato(); }
+};
+window.apagarContatoCliente = function(chave, tipo, id, valor){
+  const cli = (S.clientesOmie||[]).find(c=>cliChave(c)===chave);
+  if(!cli){ msg("Cliente não encontrado.", false); return; }
+  const item = contatosCliLista(cli,tipo).find(x=>String(x.id)===String(id));
+  const v = valor || (item ? item.valor : "");
+  if(solicitarOuExecutarExclusaoContato(cli, tipo, id, v)){ _renderAposContato(); }
+};
+
 /* ---------- cobrança (WhatsApp / e-mail) ---------- */
 const ICO_WA = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;display:block;flex:0 0 auto"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
 const ICO_MAIL = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;display:block;flex:0 0 auto"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="m22 6-10 7L2 6"/></svg>`;
@@ -4418,10 +4649,19 @@ window.confirmarEnvioCobranca = async function(){
 };
 function contatoTitulo(tt, cli){
   const row = tt ? clienteDoCodigo(tt.empresa, tt.clienteCod) : null;
-  return { razao: (row&&row.razao) || (cli&&cli.razao) || (tt&&tt.razao) || "",
+  const base = { razao: (row&&row.razao) || (cli&&cli.razao) || (tt&&tt.razao) || "",
     fantasia: (row&&row.fantasia) || (cli&&cli.fantasia) || "",
     email: (row&&row.email) || (cli&&cli.email) || "",
     tel1: (row&&row.tel1) || (cli&&cli.tel1) || "", tel2: (row&&row.tel2) || (cli&&cli.tel2) || "" };
+  const ref = row || cli;
+  if(ref && typeof contatosCliLista === "function"){
+    const emails = contatosCliLista(ref, "email");
+    const tels = contatosCliLista(ref, "telefone");
+    if(emails.length) base.email = emails[0].valor;
+    if(tels.length) base.tel1 = tels[0].valor;
+    if(tels.length>1) base.tel2 = tels[1].valor;
+  }
+  return base;
 }
 function preencherCobranca(){
   const c = cobrancaCfg();
@@ -4438,6 +4678,10 @@ window.cobReset = function(){
   msg("Modelos de cobrança restaurados.", true);
 };
 function renderConsulta360(res){
+  // reaplica contatos manuais/ocultações locais no cliente exibido
+  if(res && res.cli && typeof _aplicarOverlayContatosCliente==="function"){
+    try{ _aplicarOverlayContatosCliente(res.cli); }catch(e){}
+  }
   const box=$("consultaResultado"); if(!box) return;
   const {termo, cli, candidatos, pedidos, titulos, historico}=res;
   if(!termo){
@@ -4492,8 +4736,8 @@ function renderConsulta360(res){
    `</div>
    <div class="formgrid" style="margin-bottom:0">` +
     campo360("Contato", cli?esc(cli.contato||"—"):"") +
-    campo360("Telefone", cli?telWhats360(cli):"") +
-    campo360("E-mail", cli&&cli.email?`<a href="mailto:${esc(cli.email)}">${esc(cli.email)}</a>`:(cli?"—":"")) +
+    campo360("Telefone / celular", cli?telWhats360(cli):"") +
+    campo360("E-mails", cli?emailHtml360(cli):"") +
     campo360("Endereço", cli?esc([cli.endereco,cli.bairro,cli.cidade,cli.estado,cli.cep].filter(Boolean).join(" · ")||"—"):"") +
     campo360("Inscrição estadual", cli?esc(cli.ie||"—"):"") +
     campo360("Vendedor padrão", cli?esc((cli.vendPadrao&&S.vendedoresOmie&&S.vendedoresOmie[String(cli.vendPadrao)])||(cli.vendPadrao?("cod. "+cli.vendPadrao):"—")):"") +
@@ -4519,7 +4763,8 @@ function renderConsulta360(res){
   const contTodos = titAbertos.length ? contatoTitulo(titAbertos[0], cli) : null;
   const waTodos = contTodos ? waLinkCob(contTodos, titAbertos) : "";
   const mlTodos = contTodos ? mailLinkCob(contTodos, titAbertos) : "";
-  window.__cobAtual = titAbertos.length ? {cli:contTodos, tits:titAbertos} : null;
+  window.__consultaCliAtual = cli || null;
+  window.__cobAtual = titAbertos.length ? {cli:(cli||contTodos), tits:titAbertos} : (cli ? {cli:cli, tits:[]} : null);
       const cobBar = titAbertos.length ? `<div class="cobbar"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) • ${money(emAberto)}):</span>
     ${waTodos?`<a class="btn sm" href="${esc(waTodos)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_WA} WhatsApp</a>`:`<span class="mut">sem celular cadastrado</span>`}
     ${(contTodos && contTodos.email) ? `<button class="btn sm prim" type="button" onclick="abrirModalCobranca()" title="Revisar e confirmar o envio da cobrança por e-mail" style="display:inline-flex;align-items:center;gap:6px">${ICO_MAIL} Enviar cobrança</button>` : `<span class="mut">sem e-mail cadastrado</span>`}
@@ -4625,7 +4870,107 @@ function renderFechamento(){
 }
 window.setPasso = function(i, v){ S.fechamento[i]=v; save(); renderFechamento(); };
 
+function solicitacoesPendentes(){
+  return (Array.isArray(S.solicitacoes)?S.solicitacoes:[]).filter(s=>s && s.status==="pendente");
+}
+function aprovarSolicitacao(id){
+  if(String(perfilAtual()||"")!=="ADMINISTRADOR"){ msg("Só o administrador pode aprovar.", false); return; }
+  const sol = (S.solicitacoes||[]).find(s=>String(s.id)===String(id));
+  if(!sol || sol.status!=="pendente") return;
+  if(sol.tipo==="excluir_contato"){
+    const cli = (S.clientesOmie||[]).find(c=>cliChave(c)===sol.clienteChave);
+    if(cli){
+      const reg = garantirContatoCli(cli, true);
+      const tipo = sol.contatoTipo;
+      const v = String(sol.valor||"");
+      if(String(sol.contatoId||"").startsWith("base_")){
+        const ocultos = tipo==="email" ? reg.ocultosEmail : reg.ocultosTel;
+        if(v && !ocultos.find(x=>String(x||"").toLowerCase()===v.toLowerCase())) ocultos.push(v);
+      } else {
+        const lista = tipo==="email" ? reg.emails : reg.telefones;
+        const ix = lista.findIndex(x=>String(x.id)===String(sol.contatoId||""));
+        if(ix>=0) lista.splice(ix,1);
+        else {
+          const ocultos = tipo==="email" ? reg.ocultosEmail : reg.ocultosTel;
+          if(v && !ocultos.find(x=>String(x||"").toLowerCase()===v.toLowerCase())) ocultos.push(v);
+        }
+      }
+      reg.atualizadoEm = new Date().toISOString();
+      aplicarContatoPrincipalNoCliente(cli, tipo);
+      (S.clientesOmie||[]).forEach((c,ix)=>{
+        if(cliChave(c)!==sol.clienteChave) return;
+        if(tipo==="email") S.clientesOmie[ix].email = cli.email;
+        else { S.clientesOmie[ix].tel1 = cli.tel1; S.clientesOmie[ix].tel2 = cli.tel2; }
+      });
+    }
+    sol.status = "aprovada";
+    sol.resolvidoEm = new Date().toISOString();
+    sol.resolvidoPor = apiQuem();
+    save({audit:{acao:"solicitacao_aprovar", detalhe:`${sol.contatoTipo} ${sol.valor} - ${sol.clienteNome||""}`, extra:{id:sol.id}}});
+    msg("Solicitação aprovada e contato removido.", true);
+    render();
+    return;
+  }
+  sol.status = "aprovada";
+  sol.resolvidoEm = new Date().toISOString();
+  sol.resolvidoPor = apiQuem();
+  save({audit:{acao:"solicitacao_aprovar", detalhe:sol.tipo, extra:{id:sol.id}}});
+  render();
+}
+function rejeitarSolicitacao(id){
+  if(String(perfilAtual()||"")!=="ADMINISTRADOR"){ msg("Só o administrador pode rejeitar.", false); return; }
+  const sol = (S.solicitacoes||[]).find(s=>String(s.id)===String(id));
+  if(!sol || sol.status!=="pendente") return;
+  sol.status = "rejeitada";
+  sol.resolvidoEm = new Date().toISOString();
+  sol.resolvidoPor = apiQuem();
+  save({audit:{acao:"solicitacao_rejeitar", detalhe:`${sol.contatoTipo||sol.tipo} ${sol.valor||""} - ${sol.clienteNome||""}`, extra:{id:sol.id}}});
+  msg("Solicitação rejeitada.", true);
+  render();
+}
+window.aprovarSolicitacao = aprovarSolicitacao;
+window.rejeitarSolicitacao = rejeitarSolicitacao;
+function renderTopAlerts(){
+  const box = $("topAlerts");
+  if(!box) return;
+  const perfil = String(perfilAtual()||"");
+  const pend = solicitacoesPendentes();
+  let html = "";
+  if(perfil==="ADMINISTRADOR" && pend.length){
+    const itens = pend.slice(0,5).map(sol=>{
+      const quando = sol.criadoEm ? new Date(sol.criadoEm).toLocaleString("pt-BR") : "";
+      const quem = esc(sol.criadoPor||"usuário");
+      const tipo = sol.contatoTipo==="email" ? "e-mail" : "telefone/celular";
+      const cliente = esc(sol.clienteNome||"cliente");
+      const valor = esc(sol.valor||"");
+      const motivo = sol.motivo ? `<div class="ta-meta">Motivo: ${esc(sol.motivo)}</div>` : "";
+      return `<div class="top-alert">
+        <div class="ta-ico">🔔</div>
+        <div class="ta-body">
+          <div class="ta-title">Solicitação de exclusão de contato</div>
+          <div>${quem} pediu para apagar o ${tipo} <b>${valor}</b> do cliente <b>${cliente}</b>.</div>
+          <div class="ta-meta">${quando}</div>
+          ${motivo}
+          <div class="ta-actions">
+            <button type="button" class="btn sm prim" onclick="aprovarSolicitacao('${esc(String(sol.id||""))}')">Aprovar exclusão</button>
+            <button type="button" class="btn sm ghost" onclick="rejeitarSolicitacao('${esc(String(sol.id||""))}')">Rejeitar</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+    const mais = pend.length>5 ? `<div class="top-alert info"><div class="ta-ico">ℹ️</div><div class="ta-body"><div class="ta-title">Mais solicitações pendentes</div><div>Existem mais ${pend.length-5} solicitação(ões) aguardando aprovação.</div></div></div>` : "";
+    html += itens + mais;
+  } else if(perfil!=="ADMINISTRADOR" && pend.length){
+    const minhas = pend.filter(s=>String(s.criadoPor||"")===String(apiQuem()||"")).length;
+    if(minhas>0){
+      html += `<div class="top-alert info"><div class="ta-ico">⏳</div><div class="ta-body"><div class="ta-title">Solicitação pendente</div><div>${minhas} solicitação(ões) de exclusão aguardando aprovação do administrador.</div></div></div>`;
+    }
+  }
+  box.innerHTML = html;
+}
+
 function render(){
+  renderTopAlerts();
   const alvo = podeModulo(view) ? view : "dashboard";
   ({dashboard:renderDashboard, produtos:renderProdutos, precificacao:renderPrecificacao, materia:renderMp,
     compras:renderCompras, custos:renderCustos, producao:renderProducao, estoque:renderEstoque, resumo:renderResumo, vendas:renderVendas, consultar:renderConsulta,
