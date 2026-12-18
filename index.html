@@ -3844,7 +3844,8 @@ async function omieListarTudo(cfg, caminho, call, montarParam, extrair, maxPag){
 }
 function periodoSyncPadrao(){
   const hj=new Date();
-  return {de: `${hj.getFullYear()}-01-01`, ate: hj.toISOString().slice(0,10)};
+  // começa em 2020 para não esconder histórico antigo (o usuário pode ajustar em Configurações)
+  return {de: "2020-01-01", ate: hj.toISOString().slice(0,10)};
 }
 function clienteNormDeOmie(c, cfgNome){
   if(!c) return null;
@@ -3955,13 +3956,17 @@ async function syncPedidosOmie(cfg){
   await carregarEtapasOmie(cfg);
   const vendMap=await carregarVendedoresOmie(cfg);
   let de=($("cfgSyncDe")&&$("cfgSyncDe").value)||($("cDe")?$("cDe").value:""), ate=($("cfgSyncAte")&&$("cfgSyncAte").value)||($("cAte")?$("cAte").value:"");
+  // se a Consulta estiver com período mais antigo/amplo, amplia a sincronização para não esconder histórico
+  const cDe = $("cDe")?$("cDe").value:""; const cAte = $("cAte")?$("cAte").value:"";
+  if(cDe && (!de || cDe < de)) de = cDe;
+  if(cAte && (!ate || cAte > ate)) ate = cAte;
   if(!de||!ate){ const pad=periodoSyncPadrao(); ate=ate||pad.ate; de=de||pad.de; }
   msg("Sincronizando pedidos (" + (cfg.nome||"empresa") + ") — pausa breve antes da lista…", true);
   const infCool=$("cfgSyncInfo2"); if(infCool) infCool.textContent="Pausa breve antes de buscar os pedidos ("+(cfg.nome||"empresa")+")…";
   await new Promise(r=>setTimeout(r, 20000));
   const itens=await omieListarTudo(cfg,"produtos/pedido/","ListarPedidos",
     p=>{ const o={pagina:p,registros_por_pagina:100,apenas_importado_api:"N",ordem_descrescente:"S"}; if(de) o.filtrar_por_data_de=isoParaBr(de); if(ate) o.filtrar_por_data_ate=isoParaBr(ate); return o; },
-    j=>j.pedido_venda_produto||j.pedidos||[], 50);
+    j=>j.pedido_venda_produto||j.pedidos||[], 120);
   /* fallback: nome do vendedor por consulta individual p/ codigos que a lista nao resolveu */
   const faltantes=new Set();
   itens.forEach(it=>{ const cv=it.informacoes_adicionais&&it.informacoes_adicionais.codVend; if(cv&&!vendMap[String(cv)]) faltantes.add(String(cv)); });
@@ -4015,8 +4020,8 @@ window.sincronizarOmie = async function(qual, empIdx){
   let truncou=false, okAlguma=false;
   const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; try{ const er0 = S.omieSyncErros && S.omieSyncErros[cfg.nome||"empresa"]; if(er0 && er0.etapa===nome) delete S.omieSyncErros[cfg.nome||"empresa"]; }catch(_){} return r; }catch(e){ falhas.push(nome + ": " + e.message); try{ if(!S.omieSyncErros || typeof S.omieSyncErros!=="object") S.omieSyncErros = {}; S.omieSyncErros[cfg.nome||"empresa"] = {etapa:nome, erro:String((e&&e.message)||e), quando:new Date().toISOString()}; save(); }catch(_){} return null; } };
   if(qual==="clientes"||qual==="tudo"){ const r=await etapa("clientes", ()=>syncClientesOmie(cfg)); if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes"); if(r.truncado) truncou=true; } }
-  if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg)); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if(r.truncado) truncou=true; } }
-  if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; } }
+      if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg)); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if($("cfgSyncDe") && r.de) $("cfgSyncDe").value=r.de; if($("cfgSyncAte") && r.ate) $("cfgSyncAte").value=r.ate; if(r.truncado) truncou=true; } }
+if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; } }
   if(qual==="tudo" && okAlguma && !falhas.length) marcarSyncOmie(cfg,"tudo");
   renderConsulta(); renderSyncConfig();
   if(falhas.length){
@@ -4071,7 +4076,14 @@ window.cfgAutoSet = function(v){
 };
 function periodoPadraoInputs(prefixoDe, prefixoAte){
   const deEl=$(prefixoDe), ateEl=$(prefixoAte);
-  if(deEl && !deEl.value){ const pad=periodoSyncPadrao(); deEl.value=pad.de; if(ateEl && !ateEl.value) ateEl.value=pad.ate; }
+  const pad=periodoSyncPadrao();
+  if(deEl){
+    // migra valor antigo padrão (01/01 do ano atual) para o padrão amplo, sem apagar escolha manual mais antiga
+    const v = String(deEl.value||"");
+    const anoAtual = String(new Date().getFullYear()) + "-01-01";
+    if(!v || v===anoAtual) deEl.value=pad.de;
+  }
+  if(ateEl && !ateEl.value) ateEl.value=pad.ate;
 }
 function renderSyncConfig(){
   periodoPadraoInputs("cfgSyncDe","cfgSyncAte");
