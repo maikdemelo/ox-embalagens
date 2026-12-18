@@ -800,7 +800,7 @@ td,th{overflow-wrap:break-word}
 
    <section class="view" id="view-vendas">
     <div class="card"><h2>Vendas — recibo × NF, em rota e entregue</h2>
-     <p class="sub">Somente pedidos de <b>embalagens e saneantes</b> (escopo no filtro abaixo). <b>Recibo</b> = venda fechada na etapa “Recibo” do Omie, sem nota. <b>Faturado com NF</b> = pedido faturado no Omie (Faturado, Em rota ou Entregue). <b>Recebido</b> = pedido que ainda não fechou. Cancelados ficam fora. A entrega/data de retirada é a liberação registrada pela Embalagens.</p>
+     <p class="sub">Somente pedidos de <b>embalagens e saneantes</b> (escopo no filtro abaixo). Regra do sistema Embalagens: entram todos os produtos da família de embalagens; <b>saneantes entram somente quando a venda é da vendedora Elisa Lima</b> (OX Embalagens). <b>Recibo</b> = venda fechada na etapa “Recibo” do Omie, sem nota. <b>Faturado com NF</b> = pedido faturado no Omie (Faturado, Em rota ou Entregue). <b>Recebido</b> = pedido que ainda não fechou. Cancelados ficam fora das somas.</p>
      <div class="toolbar">
       <div><label class="fl" for="vMes">Mês</label><select id="vMes"><option value="">Todos</option></select></div>
       <div><label class="fl" for="vAno">Ano</label><select id="vAno"><option value="">Todos</option></select></div>
@@ -3553,14 +3553,25 @@ function ehEmbalagem(p){
 function ehSaneante(p){
   const d=normProd(p.produto);
   const defaults=["SANEANTE","DESINFETANTE","DETERGENTE","LIMPADOR","ALCOOL","AGUA SANITARIA","CLORO","MULTIUSO","DESENGRAXANTE","SABAO","CREOLINA"];
-  const kws=String(S.saneantesKw||"").split(/[,\n;]/).map(x=>normProd(x.trim())).filter(Boolean);
+  const kws=String(S.saneantesKw||"").split(/[,;\n]/).map(x=>normProd(x.trim())).filter(Boolean);
   return [...kws, ...defaults].some(k=>d.includes(k));
 }
+function vendedorEhSaneantePermitido(p){
+  const n = normProd(nomeVendedorDe(p));
+  // Regra: no sistema Embalagens entram todos os produtos da família de embalagens;
+  // saneantes entram somente quando a venda é da vendedora Elisa Lima (OX Embalagens).
+  return n.includes("ELISA") && n.includes("LIMA");
+}
+function ehSaneanteVendaPermitida(p){
+  return ehSaneante(p) && vendedorEhSaneantePermitido(p);
+}
 function escopoOk(p, esc){
+  // Regra fixa do sistema Embalagens: saneantes só contam quando vendedor = Elisa Lima.
+  if(ehSaneante(p) && !vendedorEhSaneantePermitido(p)) return false;
   if(esc==="todos") return true;
   if(esc==="emb") return ehEmbalagem(p);
-  if(esc==="san") return ehSaneante(p);
-  return ehEmbalagem(p)||ehSaneante(p);
+  if(esc==="san") return ehSaneanteVendaPermitida(p);
+  return ehEmbalagem(p) || ehSaneanteVendaPermitida(p);
 }
 function nomeVendedorDe(p){
   const v=String((p&&p.vendedor)||"");
@@ -4700,6 +4711,7 @@ function renderConsulta360(res){
   const hoje=new Date().toISOString().slice(0,10);
   const deC=$("cDe")?$("cDe").value:"", ateC=$("cAte")?$("cAte").value:"";
   const pedFiltrados=pedidos.filter(p=>{
+    if(!escopoOk(p,"embsan")) return false;
     const datas=[p.data,p.dataAlt].filter(Boolean);
     if(!datas.length) return true;
     return datas.some(dt=>(!deC||dt>=deC)&&(!ateC||dt<=ateC));
@@ -4743,7 +4755,7 @@ function renderConsulta360(res){
     campo360("Vendedor padrão", cli?esc((cli.vendPadrao&&S.vendedoresOmie&&S.vendedoresOmie[String(cli.vendPadrao)])||(cli.vendPadrao?("cod. "+cli.vendPadrao):"—")):"") +
    `</div><p class="sub" style="margin-top:10px">Consulta universal (todas as empresas), casada por CNPJ. A entrega/data de retirada é registrada pelo perfil Embalagens em <b>Liberação de pedidos</b> e aparece na tabela de pedidos abaixo.</p></div>`;
   const pedOrd=[...pedFiltrados].sort((a,b)=>String(b.data||"").localeCompare(String(a.data||"")));
-  h+=`<div class="card"><h2>Pedidos do cliente</h2><p class="sub">Pedidos de embalagens e saneantes no período filtrado, de todas as empresas. Entrega/data de retirada = liberação registrada pelo perfil Embalagens em Liberação de pedidos.</p>
+  h+=`<div class="card"><h2>Pedidos do cliente</h2><p class="sub">Pedidos de embalagens e saneantes no período filtrado, de todas as empresas. Regra do sistema Embalagens: entram todos os produtos da família de embalagens; saneantes entram somente quando a venda é da vendedora Elisa Lima (OX Embalagens). Entrega/data de retirada = liberação registrada pelo perfil Embalagens em Liberação de pedidos.</p>
    <div class="tblwrap"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>NF</th><th>Data</th><th>Razão social ou fantasia</th><th>Cidade</th><th>Estado</th><th>Descrição do produto</th><th class="num">Qtd</th><th class="num">Valor unitário</th><th class="num">Desconto</th><th class="num">Valor total</th><th>Prazo de pagamento</th><th>Etapa do pedido</th><th>Entrega</th></tr></thead><tbody>` +
    pedOrd.map(p=>{
      const [st,cls]=pedidoStatus(p);
