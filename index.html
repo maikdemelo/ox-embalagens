@@ -48,9 +48,10 @@ label.fl{display:block;font-size:12px;font-weight:bold;color:var(--mut);margin-b
 input,select{font:inherit;padding:7px 9px;border:1px solid #b9c6dc;border-radius:6px;background:#fff;color:var(--txt);min-height:36px}
 input.inp-yellow{background:var(--yel);border-color:var(--yelbd);text-align:right;width:118px}
 input[type=text].search{width:100%}
-.btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:8px 14px;min-height:36px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:8px 14px;min-height:36px;display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
 .btn:hover{background:#244a8c}.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
 .btn.danger{background:#fff;color:var(--red);border:1px solid #e0a3a3;padding:4px 10px;min-height:28px;font-size:12px}
+.btn svg{width:14px;height:14px;display:block;flex:0 0 auto}
 .tblwrap{overflow:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff;max-height:560px}
 .formgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px;align-items:end;margin-bottom:14px}
 .formgrid .fld{min-width:0}
@@ -4488,7 +4489,7 @@ function renderConsulta360(res){
   window.__cobAtual = titAbertos.length ? {cli:contTodos, tits:titAbertos} : null;
       const cobBar = titAbertos.length ? `<div class="cobbar"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) • ${money(emAberto)}):</span>
     ${waTodos?`<a class="btn sm" href="${esc(waTodos)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_WA} WhatsApp</a>`:`<span class="mut">sem celular cadastrado</span>`}
-    ${(contTodos && contTodos.email) ? `<button class="btn sm prim" type="button" onclick="abrirModalCobranca()" title="Revisar e confirmar o envio da cobrança por e-mail">${ICO_MAIL} Enviar cobrança</button>` : `<span class="mut">sem e-mail cadastrado</span>`}
+    ${(contTodos && contTodos.email) ? `<button class="btn sm prim" type="button" onclick="abrirModalCobranca()" title="Revisar e confirmar o envio da cobrança por e-mail" style="display:inline-flex;align-items:center;gap:6px">${ICO_MAIL} Enviar cobrança</button>` : `<span class="mut">sem e-mail cadastrado</span>`}
    </div>` : "";
   h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança — os ícones abrem o WhatsApp/e-mail do cliente com a mensagem pronta (modelos em Configurações → Cobrança).</p>
    ${cobBar}
