@@ -998,7 +998,7 @@ td,th{overflow-wrap:break-word}
       <div class="fld s3"><label class="fl" for="nuNome">Nome</label><input type="text" id="nuNome" placeholder="Ex.: Maria Silva"></div>
       <div class="fld s3"><label class="fl" for="nuEmail">E-mail (login)</label><input type="email" id="nuEmail" placeholder="nome@souox.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <input type="hidden" id="nuLogin" value="">
-      <div class="fld s3"><label class="fl" for="nuPerfil">Perfil</label><div class="selmais"><select id="nuPerfil"></select><input type="text" id="nuPerfilNovo" hidden placeholder="nome do perfil novo"><button type="button" class="btn-mais" id="nuPerfilMais" onclick="selMais('nuPerfil')" title="Incluir novo" aria-label="Incluir novo">+</button></div></div>
+      <div class="fld s3"><label class="fl" for="nuPerfil">Perfil</label><select id="nuPerfil"><option value="ADMINISTRADOR">ADMINISTRADOR</option><option value="EMBALAGENS" selected>EMBALAGENS</option><option value="VENDEDORA">VENDEDORA</option></select></div>
       <div class="fld s2"><label class="fl" for="nuSenha">Senha inicial</label><input type="password" id="nuSenha" autocomplete="new-password"></div>
       <div class="fld s2"><button class="btn" type="button" onclick="addUsuario()" style="width:100%">Incluir usuário</button></div>
      </div>
@@ -1936,10 +1936,7 @@ function garantirAcesso(){
   });
 }
 function perfisUsuarios(){
-  const ps = ["ADMINISTRADOR","EMBALAGENS","VENDEDORA"];
-  (S.usuarios||[]).forEach(u=>{ if(u.perfil && !ps.includes(u.perfil)) ps.push(u.perfil); });
-  Object.keys(S.permissoes||{}).forEach(p=>{ if(!ps.includes(p)) ps.push(p); });
-  return ps;
+  return ["ADMINISTRADOR","EMBALAGENS","VENDEDORA"];
 }
 function podeModulo(v, perfil){
   const p = perfil || perfilAtual();
@@ -3060,8 +3057,11 @@ window.addUsuario = async function(){
   const nome = $("nuNome").value.trim();
   const email = normalizarEmailOx($("nuEmail").value);
   let login = email || $("nuLogin").value.trim().toLowerCase().replace(/\s+/g,"");
-  const perfilNovo = $("nuPerfilNovo").value.trim().toUpperCase();
-  const perfil = perfilNovo || $("nuPerfil").value;
+  const perfilNovoEl = $("nuPerfilNovo");
+  const perfilNovo = perfilNovoEl ? perfilNovoEl.value.trim().toUpperCase() : "";
+  const perfil = (perfilNovo || ($("nuPerfil") ? $("nuPerfil").value : "")).trim().toUpperCase();
+  const perfisOk = ["ADMINISTRADOR","EMBALAGENS","VENDEDORA"];
+  if(!perfisOk.includes(perfil)){ msg("Perfil inválido. Use ADMINISTRADOR, EMBALAGENS ou VENDEDORA.", false); return; }
   const senha = $("nuSenha").value;
   if(!nome || !email){ msg("Preencha nome e e-mail @souox.com do novo usuário.", false); return; }
   if(!emailOxValido(email)){ msg("O login deve ser um e-mail do Grupo OX: nome@souox.com.", false); return; }
