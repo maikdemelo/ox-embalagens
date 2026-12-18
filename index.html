@@ -406,6 +406,18 @@ td{padding:8px 10px}
 .cobbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
 .cobfalta{display:inline-block;width:21px;height:21px;line-height:21px;text-align:center;border-radius:50%;background:#f1f5f9;color:#94a3b8;font-size:9px;font-weight:800;vertical-align:-5px;margin-left:5px}
 .cobmodelo{width:100%;min-height:76px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:12.5px;padding:8px 10px;resize:vertical}
+.modal-backdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.48);z-index:1200;padding:24px;overflow:auto}
+.modal-backdrop.on{display:flex;align-items:flex-start;justify-content:center}
+.modal-box{width:min(1040px,100%);background:#fff;border-radius:18px;border:1px solid #dbe3ef;box-shadow:0 20px 60px rgba(15,23,42,.22);margin:auto}
+.modal-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:20px 22px;border-bottom:1px solid #e5e7eb}
+.modal-head h3{margin:0;font-size:20px;color:#0f172a}.modal-head p{margin:4px 0 0;color:#64748b;font-size:13px}
+.modal-body{padding:18px 22px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px}
+.modal-col{min-width:0}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:16px 22px;border-top:1px solid #e5e7eb;background:#f8fafc;border-radius:0 0 18px 18px;flex-wrap:wrap}
+.modal-preview{border:1px solid #dbe3ef;border-radius:12px;overflow:hidden;background:#f8fafc;min-height:420px}
+.modal-preview iframe{width:100%;height:520px;border:0;background:#f1f5f9}
+.modal-status{font-size:12px;color:#64748b;margin-top:8px;min-height:18px}
+@media (max-width:980px){.modal-body{grid-template-columns:1fr}.modal-preview iframe{height:420px}}
 .aviso{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:11px 13px;font-size:12.5px;border:1px solid var(--bd);background:#fff}
 .aviso.alerta{background:#fffbeb;border-color:#fde68a;color:#92400e}
 .aviso.bloco{display:block}
@@ -1015,7 +1027,7 @@ td,th{overflow-wrap:break-word}
     </div>
     <div class="card" id="cfgCobranca">
      <h2>Cobrança por WhatsApp e e-mail</h2>
-     <p class="sub">Modelos usados nos ícones de cobrança da <b>Consulta de clientes</b> (títulos em aberto). O WhatsApp abre o WhatsApp Web/app com a mensagem pronta. O e-mail pode ser <b>enviado pelo SMTP</b> (usando o remetente configurado em “Envio de e-mail SMTP”) ou aberto no seu programa de e-mail. O botão “Copiar e-mail formatado” copia o modelo OX em HTML. Placeholders: <b>{cliente}</b>, <b>{qtd}</b>, <b>{titulos}</b> (ex.: “17 títulos”), <b>{total}</b>, <b>{documentos}</b>, <b>{hoje}</b>, <b>{remetente}</b>.</p>
+     <p class="sub">Modelos usados na cobrança da <b>Consulta de clientes</b> (títulos em aberto). O WhatsApp abre com a mensagem pronta. O e-mail abre uma tela de confirmação com o <b>template OX</b> já preenchido e envia pelo SMTP configurado (remetente em “Envio de e-mail SMTP”). Placeholders: <b>{cliente}</b>, <b>{qtd}</b>, <b>{titulos}</b> (ex.: “17 títulos”), <b>{total}</b>, <b>{documentos}</b>, <b>{hoje}</b>, <b>{remetente}</b>.</p>
      <div class="formgrid">
       <div class="fld s3"><label class="fl" for="cobEmailDe">E-mail de cobrança (assinatura)</label><input type="email" id="cobEmailDe" placeholder="cobranca@empresa.com.br" onchange="cobSet('emailDe',this.value)"></div>
       <div class="fld s6"><label class="fl" for="cobAssunto">Assunto do e-mail</label><input type="text" id="cobAssunto" onchange="cobSet('assunto',this.value)"></div>
@@ -1025,7 +1037,7 @@ td,th{overflow-wrap:break-word}
       <div class="fld s6"><label class="fl" for="cobEmailModelo">Modelo e-mail (texto)</label><textarea class="cobmodelo" id="cobEmailModelo" onchange="cobSet('email',this.value)"></textarea></div>
      </div>
      <div class="formgrid" style="margin-bottom:0">
-      <div class="fld s12"><label class="fl" for="cobHtmlModelo">Modelo e-mail formatado (HTML) — usado no botão “Copiar e-mail formatado”</label><textarea class="cobmodelo" id="cobHtmlModelo" onchange="cobSet('html',this.value)"></textarea></div>
+            <div class="fld s12"><label class="fl" for="cobHtmlModelo">Modelo e-mail formatado (HTML) — usado na prévia e no envio da cobrança (template OX)</label><textarea class="cobmodelo" id="cobHtmlModelo" onchange="cobSet('html',this.value)"></textarea></div>
      </div>
      <button class="btn ghost" type="button" onclick="cobReset()" style="margin-top:10px">Restaurar modelos padrão</button>
     </div>
@@ -4277,49 +4289,83 @@ function cobrancaHtml(cli, tits){
 </td></tr></table>
 </body></html>`;
 }
-window.copiarCobrancaHtml = async function(){
-  const d = window.__cobAtual; if(!d || !d.tits || !d.tits.length){ msg("Abra a Consulta de um cliente com títulos em aberto primeiro.", false); return; }
-  const html = cobrancaHtml(d.cli, d.tits);
-  const txt = cobrancaTexto(cobrancaCfg().email, d.cli, d.tits, "\n");
-  try{
-    if(navigator.clipboard && window.ClipboardItem){
-      await navigator.clipboard.write([new ClipboardItem({
-        "text/html": new Blob([html], {type:"text/html"}),
-        "text/plain": new Blob([txt], {type:"text/plain"})
-      })]);
-    } else {
-      throw new Error("clipboard rico indisponível");
-    }
-    msg("E-mail formatado (modelo OX) copiado — cole no Outlook/Webmail com Ctrl+V.", true);
-  }catch(e){
-    try{ await navigator.clipboard.writeText(txt); msg("Copiei o texto do e-mail (o formato rico não está disponível neste navegador).", true); }
-    catch(e2){ msg("Não consegui copiar o e-mail: " + e2.message, false); }
-  }
-};
-window.enviarCobrancaSmtp = async function(){
-  const d = window.__cobAtual; if(!d || !d.tits || !d.tits.length){ msg("Abra a Consulta de um cliente com títulos em aberto primeiro.", false); return; }
+function dadosCobrancaAtual(fonte){
+  const d = fonte || window.__cobModalAtual || window.__cobAtual;
+  if(!d || !d.tits || !d.tits.length) return null;
   const cli = d.cli || {};
   const para = String(cli.email || "").trim();
-  if(!para){ msg("Este cliente não tem e-mail cadastrado.", false); return; }
+  const assunto = cobrancaTexto(cobrancaCfg().assunto, cli, d.tits);
+  const texto = cobrancaTexto(cobrancaCfg().email, cli, d.tits, "\n");
+  const html = cobrancaHtml(cli, d.tits);
+  const nome = (cli && (cli.fantasia || cli.razao)) || (d.tits[0] && d.tits[0].razao) || "cliente";
+  return {cli, tits:d.tits, para, assunto, texto, html, nome};
+}
+function _abrirModalCobrancaCom(dados){
+  window.__cobModalAtual = dados;
+  const d = dadosCobrancaAtual(dados);
+  if(!d){ msg("Abra a Consulta de um cliente com títulos em aberto primeiro.", false); return; }
+  if(!d.para){ msg("Este cliente não tem e-mail cadastrado.", false); return; }
+  const sm = (typeof smtpCfg==="function") ? smtpCfg() : (S.smtp||{});
+  $("cobModalPara").value = d.para;
+  $("cobModalAssunto").value = d.assunto;
+  $("cobModalTexto").value = d.texto;
+  $("cobModalDe").value = sm.remetente || sm.usuario || "(remetente não configurado)";
+  $("cobModalResumo").textContent = `${d.nome} • ${d.tits.length} título(s) • ${money(d.tits.reduce((a,t)=>a+(+t.valor||0),0))}`;
+  $("cobModalStatus").textContent = (sm.host && sm.usuario && sm.senha && sm.remetente) ? "Pronto para enviar pelo SMTP configurado." : "SMTP incompleto: configure servidor, usuário, senha e remetente em Configurações > Acesso e e-mail.";
+  const frame = $("cobModalFrame");
+  if(frame){
+    const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+    if(doc){ doc.open(); doc.write(d.html); doc.close(); }
+  }
+  const modal = $("cobModal"); if(modal) modal.classList.add("on");
+}
+window.abrirModalCobranca = function(){
+  const d = window.__cobAtual;
+  if(!d || !d.tits || !d.tits.length){ msg("Abra a Consulta de um cliente com títulos em aberto primeiro.", false); return; }
+  _abrirModalCobrancaCom({cli: d.cli, tits: d.tits.slice()});
+};
+window.abrirModalCobrancaTitulo = function(codigo){
+  const cod = String(codigo||"");
+  const tt = (S.titulosOmie||[]).find(t => String(t.codigo||"") === cod);
+  if(!tt){ msg("Título não encontrado. Atualize os dados Omie.", false); return; }
+  const cliBase = (window.__cobAtual && window.__cobAtual.cli) || null;
+  const cont = contatoTitulo(tt, cliBase);
+  window.__cobModalAtual = {cli: cont, tits: [tt]};
+  _abrirModalCobrancaCom(window.__cobModalAtual);
+};
+window.fecharModalCobranca = function(){
+  const modal = $("cobModal"); if(modal) modal.classList.remove("on");
+};
+document.addEventListener("keydown", (e)=>{ if(e.key==="Escape") window.fecharModalCobranca(); });
+window.confirmarEnvioCobranca = async function(){
+  const d = dadosCobrancaAtual();
+  if(!d){ msg("Abra a Consulta de um cliente com títulos em aberto primeiro.", false); return; }
+  const para = String(($("cobModalPara") && $("cobModalPara").value) || d.para || "").trim();
+  const assunto = String(($("cobModalAssunto") && $("cobModalAssunto").value) || d.assunto || "").trim();
+  const texto = String(($("cobModalTexto") && $("cobModalTexto").value) || d.texto || "");
+  if(!para){ msg("Informe o e-mail do destinatário.", false); return; }
+  if(!assunto){ msg("Informe o assunto.", false); return; }
   const sm = (typeof smtpCfg==="function") ? smtpCfg() : (S.smtp||{});
   if(!sm.host || !sm.usuario || !sm.senha || !sm.remetente){
     msg("Configure o SMTP em Configurações > Acesso e e-mail (servidor, usuário, senha e e-mail remetente).", false);
     return;
   }
-  const assunto = cobrancaTexto(cobrancaCfg().assunto, cli, d.tits);
-  const texto = cobrancaTexto(cobrancaCfg().email, cli, d.tits, "\n");
-  const html = cobrancaHtml(cli, d.tits);
-  const btn = $("btnCobSmtp");
+  const btn = $("btnEnviarCobrancaModal");
+  const st = $("cobModalStatus");
   const oldTxt = btn ? btn.textContent : "";
   if(btn){ btn.disabled = true; btn.textContent = "Enviando..."; }
+  if(st) st.textContent = "Enviando cobrança para " + para + "...";
   try{
-    const r = await apiFetch("/api/smtp-send", {method:"POST", body: JSON.stringify({ smtp: sm, to: para, subject: assunto, text: texto, html, usuario: (sessao()&&sessao().nome)||"sistema", cliente: (cli.fantasia||cli.razao||"") })});
+    const r = await apiFetch("/api/smtp-send", {method:"POST", body: JSON.stringify({ smtp: sm, to: para, subject: assunto, text: texto, html: d.html, usuario: (sessao()&&sessao().nome)||"sistema", cliente: d.nome })});
+    if(st) st.textContent = (r && r.message) || ("Cobrança enviada para " + para + ".");
     msg((r && r.message) || ("Cobrança enviada para " + para + "."), true);
+    setTimeout(()=>window.fecharModalCobranca(), 900);
   }catch(e){
     const m = (e && e.message) ? e.message : String(e);
+    if(st) st.textContent = "Falha: " + m;
     msg("Falha ao enviar cobrança por SMTP: " + m, false);
   }finally{
-    if(btn){ btn.disabled = false; btn.textContent = oldTxt || "Enviar cobrança (SMTP)"; }
+    if(btn){ btn.disabled = false; btn.textContent = oldTxt || "Confirmar envio"; }
   }
 };
 function contatoTitulo(tt, cli){
@@ -4426,11 +4472,9 @@ function renderConsulta360(res){
   const waTodos = contTodos ? waLinkCob(contTodos, titAbertos) : "";
   const mlTodos = contTodos ? mailLinkCob(contTodos, titAbertos) : "";
   window.__cobAtual = titAbertos.length ? {cli:contTodos, tits:titAbertos} : null;
-    const cobBar = titAbertos.length ? `<div class="cobbar"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) • ${money(emAberto)}):</span>
+      const cobBar = titAbertos.length ? `<div class="cobbar"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) • ${money(emAberto)}):</span>
     ${waTodos?`<a class="btn sm" href="${esc(waTodos)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_WA} WhatsApp</a>`:`<span class="mut">sem celular cadastrado</span>`}
-    ${mlTodos?`<a class="btn sm ghost" href="${esc(mlTodos)}" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_MAIL} Abrir no e-mail</a>`:`<span class="mut">sem e-mail cadastrado</span>`}
-    ${(contTodos && contTodos.email) ? `<button class="btn sm" type="button" id="btnCobSmtp" onclick="enviarCobrancaSmtp()" title="Envia a cobrança pelo SMTP configurado (usa o e-mail remetente das Configurações)">Enviar cobrança (SMTP)</button>` : ``}
-    <button class="btn sm ghost" type="button" onclick="copiarCobrancaHtml()" title="Copia o e-mail com o layout OX para colar no Outlook/Webmail">Copiar e-mail formatado</button>
+    ${(contTodos && contTodos.email) ? `<button class="btn sm prim" type="button" onclick="abrirModalCobranca()" title="Revisar e confirmar o envio da cobrança por e-mail">${ICO_MAIL} Enviar cobrança</button>` : `<span class="mut">sem e-mail cadastrado</span>`}
    </div>` : "";
   h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança — os ícones abrem o WhatsApp/e-mail do cliente com a mensagem pronta (modelos em Configurações → Cobrança).</p>
    ${cobBar}
@@ -4441,9 +4485,10 @@ function renderConsulta360(res){
      const cont = aberto ? contatoTitulo(tt, cli) : null;
      const wa = aberto ? waLinkCob(cont, [tt]) : "";
      const ml = aberto ? mailLinkCob(cont, [tt]) : "";
+          const codTit = String(tt.codigo||"").replace(/'/g,"");
      const cob = aberto
        ? (wa?`<a class="waic" href="${esc(wa)}" target="_blank" rel="noopener" title="Cobrar por WhatsApp" aria-label="Cobrar por WhatsApp">${ICO_WA}</a>`:`<span class="cobfalta" title="Sem celular cadastrado">WA</span>`) +
-         (ml?`<a class="mailic" href="${esc(ml)}" title="Cobrar por e-mail" aria-label="Cobrar por e-mail">${ICO_MAIL}</a>`:`<span class="cobfalta" title="Sem e-mail cadastrado">@</span>`)
+         (ml?`<button class="mailic" type="button" onclick="abrirModalCobrancaTitulo('${esc(codTit)}')" title="Revisar e enviar cobrança por e-mail" aria-label="Enviar cobrança por e-mail" style="border:0;cursor:pointer">${ICO_MAIL}</button>`:`<span class="cobfalta" title="Sem e-mail cadastrado">@</span>`)
        : "—";
      return `<tr><td><b>${esc(tt.tituloNum||"—")}</b>${tt.parcela?`<br><small class="mut">parcela ${esc(tt.parcela)}</small>`:""}</td><td>${esc(tt.nf||"—")}</td><td>${esc(tt.pedido||"—")}</td><td>${dbr(tt.emissao)}</td><td>${dbr(tt.vencimento)}</td><td class="num">${money(tt.valor)}</td><td>${pill(sit.rot,sit.cls)}</td><td style="white-space:nowrap">${cob}</td></tr>`;
    }).join("") +
@@ -4755,5 +4800,35 @@ applyLogo();
 router();
 carregarEstadoRemoto(false).then(()=>{ if(sessao()) autoSyncSePrecisar(); });
 </script>
+<div class="modal-backdrop" id="cobModal" onclick="if(event.target===this)fecharModalCobranca()">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="cobModalTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="cobModalTitle">Confirmar envio de cobrança</h3>
+        <p id="cobModalResumo">Revise o e-mail antes de enviar ao cliente.</p>
+      </div>
+      <button class="btn ghost" type="button" onclick="fecharModalCobranca()">Fechar</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-col">
+        <div class="formgrid" style="margin-bottom:0">
+          <div class="fld s12"><label class="fl" for="cobModalDe">Remetente (configurado no SMTP)</label><input type="text" id="cobModalDe" readonly></div>
+          <div class="fld s12"><label class="fl" for="cobModalPara">Para</label><input type="email" id="cobModalPara"></div>
+          <div class="fld s12"><label class="fl" for="cobModalAssunto">Assunto</label><input type="text" id="cobModalAssunto"></div>
+          <div class="fld s12"><label class="fl" for="cobModalTexto">Mensagem (texto)</label><textarea id="cobModalTexto" style="min-height:220px"></textarea></div>
+        </div>
+        <div class="modal-status" id="cobModalStatus"></div>
+      </div>
+      <div class="modal-col">
+        <label class="fl" style="display:block;margin-bottom:8px">Prévia do e-mail (template OX)</label>
+        <div class="modal-preview"><iframe id="cobModalFrame" title="Prévia do e-mail"></iframe></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" onclick="fecharModalCobranca()">Cancelar</button>
+      <button class="btn prim" type="button" id="btnEnviarCobrancaModal" onclick="confirmarEnvioCobranca()">Confirmar envio</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
