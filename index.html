@@ -400,10 +400,12 @@ td{padding:8px 10px}
 .waic{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#1eb85c;color:#fff;vertical-align:-5px;margin-left:5px;text-decoration:none}
 .waic:hover{background:#17a34a}
 .waic svg{width:12px;height:12px}
-.mailic{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#1d4ed8;color:#fff;vertical-align:-5px;margin-left:5px;text-decoration:none}
+.mailic{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#1d4ed8;color:#fff;vertical-align:-5px;margin-left:5px;text-decoration:none;border:0;padding:0;cursor:pointer;line-height:0;appearance:none;-webkit-appearance:none}
 .mailic:hover{background:#1e40af}
-.mailic svg{width:12px;height:12px}
+.mailic svg{width:12px;height:12px;display:block;pointer-events:none}
 .cobbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.cobbar .btn{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.cobbar .btn svg,.waic svg,.mailic svg{width:14px !important;height:14px !important;display:block;flex:0 0 auto}
 .cobfalta{display:inline-block;width:21px;height:21px;line-height:21px;text-align:center;border-radius:50%;background:#f1f5f9;color:#94a3b8;font-size:9px;font-weight:800;vertical-align:-5px;margin-left:5px}
 .cobmodelo{width:100%;min-height:76px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:12.5px;padding:8px 10px;resize:vertical}
 .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.48);z-index:1200;padding:24px;overflow:auto}
@@ -4188,8 +4190,8 @@ function telWhats360(cli){
   }).join(" · ");
 }
 /* ---------- cobrança (WhatsApp / e-mail) ---------- */
-const ICO_WA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
-const ICO_MAIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`;
+const ICO_WA = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;display:block;flex:0 0 auto"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
+const ICO_MAIL = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;display:block;flex:0 0 auto"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="m22 6-10 7L2 6"/></svg>`;
 function cobrancaCfg(){ if(!S.cobranca || typeof S.cobranca!=="object") S.cobranca = JSON.parse(JSON.stringify(COBRANCA_PADRAO)); return S.cobranca; }
 function docListaCob(tits, sep){
   const s = sep===undefined ? " · " : sep;
@@ -4500,7 +4502,7 @@ function renderConsulta360(res){
           const codTit = String(tt.codigo||"").replace(/'/g,"");
      const cob = aberto
        ? (wa?`<a class="waic" href="${esc(wa)}" target="_blank" rel="noopener" title="Cobrar por WhatsApp" aria-label="Cobrar por WhatsApp">${ICO_WA}</a>`:`<span class="cobfalta" title="Sem celular cadastrado">WA</span>`) +
-         (ml?`<button class="mailic" type="button" onclick="abrirModalCobrancaTitulo('${esc(codTit)}')" title="Revisar e enviar cobrança por e-mail" aria-label="Enviar cobrança por e-mail" style="border:0;cursor:pointer">${ICO_MAIL}</button>`:`<span class="cobfalta" title="Sem e-mail cadastrado">@</span>`)
+         (ml?`<button class="mailic" type="button" onclick="abrirModalCobrancaTitulo('${String(codTit).replace(/[^0-9A-Za-z._:-]/g,'')}')" title="Revisar e enviar cobrança por e-mail" aria-label="Enviar cobrança por e-mail">${ICO_MAIL}</button>`:`<span class="cobfalta" title="Sem e-mail cadastrado">@</span>`)
        : "—";
      return `<tr><td><b>${esc(tt.tituloNum||"—")}</b>${tt.parcela?`<br><small class="mut">parcela ${esc(tt.parcela)}</small>`:""}</td><td>${esc(tt.nf||"—")}</td><td>${esc(tt.pedido||"—")}</td><td>${dbr(tt.emissao)}</td><td>${dbr(tt.vencimento)}</td><td class="num">${money(tt.valor)}</td><td>${pill(sit.rot,sit.cls)}</td><td style="white-space:nowrap">${cob}</td></tr>`;
    }).join("") +
