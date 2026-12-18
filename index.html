@@ -977,14 +977,19 @@ td,th{overflow-wrap:break-word}
      <div class="tblwrap"><table><thead id="cfgPermHead"><tr><th>Módulo</th></tr></thead><tbody id="tbPermissoes"></tbody></table></div>
     </div>
     <div class="card"><h2>Envio de e-mail (SMTP)</h2>
-     <p class="sub">Dados do servidor de e-mail para enviar relatórios e avisos do sistema aos e-mails dos usuários. Fica salvo só neste navegador — o envio real exige um servidor ligado depois (o botão “Enviar resumo por e-mail” de Vendas já abre no programa de e-mail com o resumo pronto).</p>
+     <p class="sub">Configuração do servidor que envia os e-mails do sistema. O <b>e-mail remetente</b> abaixo será o endereço que aparece como remetente para o cliente. O envio real passa pelo Worker/Cloudflare (botão “Testar envio”). O botão “Enviar resumo por e-mail” em Vendas continua abrindo o programa de e-mail como alternativa.</p>
      <div class="formgrid" style="margin-bottom:0">
-      <div class="fld s4"><label class="fl" for="smtpHost">Servidor SMTP</label><input type="text" id="smtpHost" placeholder="smtp.empresa.com.br" onchange="cfgSmtpSet('host',this.value)"></div>
+      <div class="fld s4"><label class="fl" for="smtpHost">Servidor SMTP</label><input type="text" id="smtpHost" placeholder="mail.souox.com" onchange="cfgSmtpSet('host',this.value)"></div>
       <div class="fld s2"><label class="fl" for="smtpPorta">Porta</label><input type="text" id="smtpPorta" placeholder="587" onchange="cfgSmtpSet('porta',this.value)"></div>
-      <div class="fld s3"><label class="fl" for="smtpUsuario">Usuário do SMTP</label><input type="text" id="smtpUsuario" onchange="cfgSmtpSet('usuario',this.value)"></div>
+      <div class="fld s3"><label class="fl" for="smtpUsuario">Usuário do SMTP (login)</label><input type="text" id="smtpUsuario" placeholder="sac@souox.com" onchange="cfgSmtpSet('usuario',this.value)"></div>
       <div class="fld s3"><label class="fl" for="smtpSenha">Senha do SMTP</label><input type="password" id="smtpSenha" autocomplete="new-password" onchange="cfgSmtpSet('senha',this.value)"></div>
-      <div class="fld s3"><label class="fl" for="smtpRemetente">E-mail remetente (de)</label><input type="email" id="smtpRemetente" placeholder="sistema@empresa.com.br" onchange="cfgSmtpSet('remetente',this.value)"></div>
-      <div class="fld s2"><label class="fl" for="smtpTls">Criptografia (TLS/SSL)</label><select id="smtpTls" onchange="cfgSmtpSet('tls',this.value)"><option value="true">SIM</option><option value="false">NÃO</option></select></div>
+      <div class="fld s3"><label class="fl" for="smtpRemetente">E-mail remetente (enviará ao cliente)</label><input type="email" id="smtpRemetente" placeholder="ox.grupo@souox.com" onchange="cfgSmtpSet('remetente',this.value)"></div>
+      <div class="fld s2"><label class="fl" for="smtpTls">Criptografia (TLS/SSL)</label><select id="smtpTls" onchange="cfgSmtpSet('tls',this.value)"><option value="true">SIM (STARTTLS)</option><option value="ssl">SSL (465)</option><option value="false">NÃO</option></select></div>
+     </div>
+     <div class="formgrid" style="margin-top:10px;margin-bottom:0;align-items:end">
+      <div class="fld s4"><label class="fl" for="smtpTestePara">Enviar teste para</label><input type="email" id="smtpTestePara" placeholder="seuemail@souox.com"></div>
+      <div class="fld s3"><button class="btn prim" type="button" id="btnTestarSmtp" onclick="testarEnvioSmtp()">Testar envio</button></div>
+      <div class="fld s5"><p class="sub" id="smtpTesteStatus" style="margin:0">O teste envia um e-mail real usando a configuração acima.</p></div>
      </div>
     </div>
     </div>
@@ -1010,7 +1015,7 @@ td,th{overflow-wrap:break-word}
     </div>
     <div class="card" id="cfgCobranca">
      <h2>Cobrança por WhatsApp e e-mail</h2>
-     <p class="sub">Modelos usados nos ícones de cobrança da <b>Consulta de clientes</b> (títulos em aberto). O WhatsApp abre o WhatsApp Web/app com a mensagem pronta para o celular cadastrado do cliente; o e-mail abre o programa de e-mail com destinatário, assunto e texto prontos. Placeholders: <b>{cliente}</b>, <b>{qtd}</b>, <b>{titulos}</b> (ex.: “17 títulos”), <b>{total}</b>, <b>{documentos}</b>, <b>{hoje}</b>, <b>{remetente}</b>.</p>
+     <p class="sub">Modelos usados nos ícones de cobrança da <b>Consulta de clientes</b> (títulos em aberto). O WhatsApp abre o WhatsApp Web/app com a mensagem pronta. O e-mail pode ser <b>enviado pelo SMTP</b> (usando o remetente configurado em “Envio de e-mail SMTP”) ou aberto no seu programa de e-mail. O botão “Copiar e-mail formatado” copia o modelo OX em HTML. Placeholders: <b>{cliente}</b>, <b>{qtd}</b>, <b>{titulos}</b> (ex.: “17 títulos”), <b>{total}</b>, <b>{documentos}</b>, <b>{hoje}</b>, <b>{remetente}</b>.</p>
      <div class="formgrid">
       <div class="fld s3"><label class="fl" for="cobEmailDe">E-mail de cobrança (assinatura)</label><input type="email" id="cobEmailDe" placeholder="cobranca@empresa.com.br" onchange="cobSet('emailDe',this.value)"></div>
       <div class="fld s6"><label class="fl" for="cobAssunto">Assunto do e-mail</label><input type="text" id="cobAssunto" onchange="cobSet('assunto',this.value)"></div>
@@ -3066,17 +3071,48 @@ window.setPermissao = function(perfil, mod, val){
   S.permissoes[perfil][mod] = !!val;
   save(); router();
 };
+function smtpCfg(){
+  const def = {host:"",porta:"587",usuario:"",senha:"",tls:true,remetente:""};
+  if(!S.smtp || typeof S.smtp!=="object") S.smtp = {...def};
+  return Object.assign(def, S.smtp);
+}
 function preencherSmtp(){
-  const sm = S.smtp||{};
+  const sm = smtpCfg();
   const set = (id,v)=>{ const e=$(id); if(e && document.activeElement!==e) e.value = v??""; };
   set("smtpHost", sm.host); set("smtpPorta", sm.porta); set("smtpUsuario", sm.usuario);
   set("smtpSenha", sm.senha); set("smtpRemetente", sm.remetente);
-  const tls = $("smtpTls"); if(tls) tls.value = sm.tls===false ? "false" : "true";
+  const tls = $("smtpTls"); if(tls) tls.value = (sm.tls==="ssl" || sm.tls==="smtps") ? "ssl" : (sm.tls===false || sm.tls==="false" ? "false" : "true");
+  const para = $("smtpTestePara"); if(para && !para.value) para.value = sm.remetente || sm.usuario || "";
 }
 window.cfgSmtpSet = function(campo, val){
-  if(!S.smtp) S.smtp = {host:"",porta:"587",usuario:"",senha:"",tls:true,remetente:""};
-  S.smtp[campo] = (campo==="tls") ? (val===true || val==="true") : val;
+  const sm = smtpCfg();
+  sm[campo] = (campo==="tls") ? ((val==="ssl"||val==="smtps") ? "ssl" : (val===true || val==="true")) : val;
+  S.smtp = sm;
   save();
+};
+window.testarEnvioSmtp = async function(){
+  const st = $("smtpTesteStatus");
+  const btn = $("btnTestarSmtp");
+  const sm = smtpCfg();
+  const para = (($("smtpTestePara") && $("smtpTestePara").value) || sm.remetente || sm.usuario || "").trim();
+  if(!sm.host || !sm.usuario || !sm.senha || !sm.remetente){ if(st) st.textContent = "Preencha servidor, usuário, senha e e-mail remetente antes de testar."; msg("Preencha o SMTP antes de testar.", false); return; }
+  if(!para){ if(st) st.textContent = "Informe o e-mail que vai receber o teste."; return; }
+  if(btn){ btn.disabled = true; btn.textContent = "Testando..."; }
+  if(st) st.textContent = "Enviando teste para " + para + "...";
+  try{
+    const assunto = "Teste SMTP - OX Embalagens";
+    const texto = "Teste de envio SMTP do sistema OX Embalagens.\n\nRemetente: " + (sm.remetente||"") + "\nServidor: " + (sm.host||"") + ":" + (sm.porta||"") + "\nUsuário: " + (sm.usuario||"") + "\n\nSe você recebeu esta mensagem, o envio está funcionando.";
+    const html = emailHtmlOX("Teste de envio SMTP", texto, "Template OX padrão • " + dbr(new Date().toISOString().slice(0,10)));
+    const r = await apiFetch("/api/smtp-test", {method:"POST", body: JSON.stringify({ smtp: sm, to: para, subject: assunto, text: texto, html, usuario: (sessao()&&sessao().nome)||"sistema" })});
+    if(st) st.textContent = (r && r.message) ? r.message : "Teste enviado.";
+    msg((r && r.message) || "E-mail de teste enviado.", true);
+  }catch(e){
+    const m = (e && e.message) ? e.message : String(e);
+    if(st) st.textContent = "Falha: " + m;
+    msg("Falha no teste SMTP: " + m, false);
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = "Testar envio"; }
+  }
 };
 function renderConfig(){
   const cfg = S.configOmie;
@@ -3638,13 +3674,59 @@ function renderVendas(){
     + `\nEntregue: ${money(totEntr)} | Em aberto sem NF/recibo: ${sv.pedAb.size} pedido(s) | Em aberto (títulos): ${money(emAbertoTit)}`
     + `\nMaiores inadimplências: ${devL.slice(0,5).map(r=>r.nome+" "+money(r.total)).join("; ")||"nenhum"}`;
 }
+function emailHtmlOX(titulo, corpoTexto, subtitulo){
+  const escHtml = (v)=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const linhas = String(corpoTexto||"").split(/\n/).map(l=>escHtml(l)).join("<br>");
+  const logo = (typeof BRAND_LOGO_DATA!=="undefined" && BRAND_LOGO_DATA) ? `<img src="${BRAND_LOGO_DATA}" alt="Grupo OX" style="max-height:48px;max-width:180px;display:block">` : `<div style="font-size:26px;font-weight:900;color:#0f3460;letter-spacing:-.02em">OX <span style="color:#2563eb">EMBALAGENS</span></div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 12px"><tr><td align="center">
+ <table role="presentation" width="680" cellpadding="0" cellspacing="0" style="max-width:680px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden">
+  <tr><td style="background:#0f3460;padding:22px 28px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="vertical-align:middle">${logo}</td>
+      <td align="right" style="vertical-align:middle;color:#cbd5e1;font-size:12px;line-height:1.5">Grupo OX<br><span style="color:#93c5fd">sistema OX Embalagens</span></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding:28px 28px 10px">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#2563eb;text-transform:uppercase;margin-bottom:8px">Mensagem do sistema</div>
+    <div style="font-size:24px;font-weight:800;color:#0f172a;line-height:1.2;margin-bottom:8px">${escHtml(titulo||"OX Embalagens")}</div>
+    ${subtitulo?`<div style="font-size:13px;color:#64748b;margin-bottom:0">${escHtml(subtitulo)}</div>`:""}
+  </td></tr>
+  <tr><td style="padding:10px 28px 24px">
+    <div style="font-size:14px;line-height:1.7;color:#334155">${linhas}</div>
+  </td></tr>
+  <tr><td style="padding:16px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.7">
+    <b style="color:#0f172a">Grupo OX</b> • OX Embalagens<br>
+    <a href="https://www.souox.com" style="color:#2563eb;text-decoration:none">www.souox.com</a> • Instagram @ox.grupo • ox.grupo@souox.com
+  </td></tr>
+ </table>
+</td></tr></table>
+</body></html>`;
+}
 window.enviarResumoMailto = function(ev){
   ev.preventDefault();
-  const s = sessao();
-  const eu = (S.usuarios||[]).find(u=>s && u.login===s.login);
-  const para = (eu && eu.email) || (S.smtp && S.smtp.remetente) || "";
-  const assunto = "OX Embalagens — Resumo de vendas";
+  const ss = sessao();
+  const eu = (S.usuarios||[]).find(u=>ss && u.login===ss.login);
+  const sm = (typeof smtpCfg==="function") ? smtpCfg() : (S.smtp||{});
+  const para = (eu && eu.email) || sm.remetente || sm.usuario || "";
+  const assunto = "OX Embalagens - Resumo de vendas";
   const corpo = window._vendasResumoTxt || "Resumo de vendas gerado no sistema OX Embalagens.";
+  if(sm && sm.host && sm.usuario && sm.senha && sm.remetente){
+    const btn = $("vMailto");
+    const oldTxt = btn ? btn.textContent : "";
+    if(btn){ btn.textContent = "Enviando..."; btn.setAttribute("aria-busy","true"); }
+    const html = emailHtmlOX("Resumo de vendas", corpo, "Gerado pelo sistema OX Embalagens em " + dbr(new Date().toISOString().slice(0,10)));
+    apiFetch("/api/smtp-send", {method:"POST", body: JSON.stringify({ smtp: sm, to: para, subject: assunto, text: corpo, html, usuario: (ss&&ss.nome)||"sistema" })})
+      .then(r=>{ msg((r && r.message) || "Resumo enviado por e-mail.", true); })
+      .catch(e=>{
+        const m = (e && e.message) ? e.message : String(e);
+        msg("Envio SMTP falhou ("+m+"). Abrindo seu programa de e-mail...", false);
+        location.href = "mailto:" + encodeURIComponent(para) + "?subject=" + encodeURIComponent(assunto) + "&body=" + encodeURIComponent(corpo);
+      })
+      .finally(()=>{ if(btn){ btn.textContent = oldTxt || "Enviar resumo por e-mail"; btn.removeAttribute("aria-busy"); } });
+    return false;
+  }
   location.href = "mailto:" + encodeURIComponent(para) + "?subject=" + encodeURIComponent(assunto) + "&body=" + encodeURIComponent(corpo);
   return false;
 };
@@ -4208,10 +4290,36 @@ window.copiarCobrancaHtml = async function(){
     } else {
       throw new Error("clipboard rico indisponível");
     }
-    msg("E-mail formatado copiado — cole no Outlook/Webmail com Ctrl+V.", true);
+    msg("E-mail formatado (modelo OX) copiado — cole no Outlook/Webmail com Ctrl+V.", true);
   }catch(e){
     try{ await navigator.clipboard.writeText(txt); msg("Copiei o texto do e-mail (o formato rico não está disponível neste navegador).", true); }
     catch(e2){ msg("Não consegui copiar o e-mail: " + e2.message, false); }
+  }
+};
+window.enviarCobrancaSmtp = async function(){
+  const d = window.__cobAtual; if(!d || !d.tits || !d.tits.length){ msg("Abra a Consulta de um cliente com títulos em aberto primeiro.", false); return; }
+  const cli = d.cli || {};
+  const para = String(cli.email || "").trim();
+  if(!para){ msg("Este cliente não tem e-mail cadastrado.", false); return; }
+  const sm = (typeof smtpCfg==="function") ? smtpCfg() : (S.smtp||{});
+  if(!sm.host || !sm.usuario || !sm.senha || !sm.remetente){
+    msg("Configure o SMTP em Configurações > Acesso e e-mail (servidor, usuário, senha e e-mail remetente).", false);
+    return;
+  }
+  const assunto = cobrancaTexto(cobrancaCfg().assunto, cli, d.tits);
+  const texto = cobrancaTexto(cobrancaCfg().email, cli, d.tits, "\n");
+  const html = cobrancaHtml(cli, d.tits);
+  const btn = $("btnCobSmtp");
+  const oldTxt = btn ? btn.textContent : "";
+  if(btn){ btn.disabled = true; btn.textContent = "Enviando..."; }
+  try{
+    const r = await apiFetch("/api/smtp-send", {method:"POST", body: JSON.stringify({ smtp: sm, to: para, subject: assunto, text: texto, html, usuario: (sessao()&&sessao().nome)||"sistema", cliente: (cli.fantasia||cli.razao||"") })});
+    msg((r && r.message) || ("Cobrança enviada para " + para + "."), true);
+  }catch(e){
+    const m = (e && e.message) ? e.message : String(e);
+    msg("Falha ao enviar cobrança por SMTP: " + m, false);
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = oldTxt || "Enviar cobrança (SMTP)"; }
   }
 };
 function contatoTitulo(tt, cli){
@@ -4318,9 +4426,10 @@ function renderConsulta360(res){
   const waTodos = contTodos ? waLinkCob(contTodos, titAbertos) : "";
   const mlTodos = contTodos ? mailLinkCob(contTodos, titAbertos) : "";
   window.__cobAtual = titAbertos.length ? {cli:contTodos, tits:titAbertos} : null;
-  const cobBar = titAbertos.length ? `<div class="cobbar"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) · ${money(emAberto)}):</span>
+    const cobBar = titAbertos.length ? `<div class="cobbar"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) • ${money(emAberto)}):</span>
     ${waTodos?`<a class="btn sm" href="${esc(waTodos)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_WA} WhatsApp</a>`:`<span class="mut">sem celular cadastrado</span>`}
-    ${mlTodos?`<a class="btn sm ghost" href="${esc(mlTodos)}" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_MAIL} E-mail</a>`:`<span class="mut">sem e-mail cadastrado</span>`}
+    ${mlTodos?`<a class="btn sm ghost" href="${esc(mlTodos)}" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_MAIL} Abrir no e-mail</a>`:`<span class="mut">sem e-mail cadastrado</span>`}
+    ${(contTodos && contTodos.email) ? `<button class="btn sm" type="button" id="btnCobSmtp" onclick="enviarCobrancaSmtp()" title="Envia a cobrança pelo SMTP configurado (usa o e-mail remetente das Configurações)">Enviar cobrança (SMTP)</button>` : ``}
     <button class="btn sm ghost" type="button" onclick="copiarCobrancaHtml()" title="Copia o e-mail com o layout OX para colar no Outlook/Webmail">Copiar e-mail formatado</button>
    </div>` : "";
   h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança — os ícones abrem o WhatsApp/e-mail do cliente com a mensagem pronta (modelos em Configurações → Cobrança).</p>
