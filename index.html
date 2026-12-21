@@ -473,6 +473,7 @@ td,th{overflow-wrap:break-word}
  .layout{display:block}.view{display:none!important}.view.printme{display:block!important}
  body{background:#fff}.content{padding:0;max-width:none}
 
+}
 .top-alerts{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
 .top-alerts:empty{display:none}
 .top-alert{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;font-size:12px;line-height:1.45}
@@ -491,6 +492,45 @@ td,th{overflow-wrap:break-word}
 .contato-ico.danger{color:#dc2626;border-color:#fecaca;background:#fff5f5}
 .contato-add{align-self:flex-start;border:1px dashed #cbd5e1;background:#fff;color:#0f5f66;padding:4px 8px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer}
 .contato-add:hover{background:#f8fafc}
+
+/* ===== janelas: cabecalho/corpo/rodape (o acompanhamento da cobranca usava classes sem estilo) ===== */
+.modal-hd{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding:20px 22px;border-bottom:1px solid #e5e7eb}
+.modal-hd h3{margin:0;font-size:20px;color:#0f172a}.modal-hd p{margin:4px 0 0;color:#64748b;font-size:13px}
+.modal-bd{padding:18px 22px}
+.modal-ft{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:16px 22px;border-top:1px solid #e5e7eb;background:#f8fafc;border-radius:0 0 18px 18px;flex-wrap:wrap}
+.modal-box textarea,.fld textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid #b9c6dc;border-radius:6px;background:#fff;color:var(--txt);resize:vertical}
+/* ===== Usuarios: lista compacta + editor em janela ===== */
+.usr-tbl td{vertical-align:middle}
+.usr-mail{overflow-wrap:anywhere}
+.usr-mut{color:var(--mut);font-size:11.5px;line-height:1.35}
+.usr-esc{display:grid;gap:2px;font-size:12px;line-height:1.4;min-width:0}
+.usr-esc .k{color:var(--mut);font-weight:700}
+.usr-acoes{white-space:nowrap;text-align:right}
+.usr-acoes .btn+.btn{margin-left:6px}
+.usr-body{padding:4px 22px 6px;max-height:calc(100vh - 215px);overflow:auto}
+.usr-sec{padding:14px 0 8px}
+.usr-sec+.usr-sec{border-top:1px solid #eef2f7}
+.usr-sec h4{margin:0 0 4px;font-size:13px;font-weight:800;color:#0f172a}
+.usr-sec .hint{margin:0 0 10px;font-size:12px;line-height:1.45;color:var(--mut)}
+.usr-sec .hint.aviso-adm{color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 10px}
+.usr-chk{display:flex;gap:8px;align-items:center;font-size:12.5px;min-height:38px;cursor:pointer}
+.usr-chk input{width:16px;height:16px;min-height:0;padding:0;margin:0}
+.esc-grid{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:12px;margin:8px 0 6px;align-items:start}
+.esc-box{border:1px solid var(--bd);border-radius:10px;background:#fff;min-width:0}
+.esc-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid #eef2f7;background:#f8fafc;border-radius:10px 10px 0 0}
+.esc-hd b{font-size:12px;color:#0f172a;white-space:nowrap}
+.esc-hd>span{white-space:nowrap}
+.esc-n{font-size:11px;color:var(--mut);margin-right:8px}
+.esc-lim{background:none;border:0;color:var(--red-d);font-size:11.5px;font-weight:700;cursor:pointer;padding:2px 4px;border-radius:4px}
+.esc-lim:hover{background:var(--red-bg)}
+.esc-busca{display:block;width:calc(100% - 20px);margin:8px 10px 0;min-height:32px;padding:5px 9px;font-size:12.5px}
+.esc-list{padding:6px 10px 8px;overflow:auto;max-height:176px;display:grid;gap:1px}
+.esc-list label{display:flex;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;cursor:pointer;line-height:1.3}
+.esc-list label[hidden]{display:none}
+.esc-list input{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:0 0 16px}
+.usr-msg{font-size:12.5px;font-weight:600;margin-right:auto;min-height:18px}
+.usr-msg.err{color:#b91c1c}.usr-msg.ok{color:#047857}
+@media(max-width:900px){.esc-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1015,22 +1055,16 @@ td,th{overflow-wrap:break-word}
      </div>
      <div class="cad-pane" data-cad="usuarios">
       <div class="card" id="cfgSecUsuarios"><h2>Usuários</h2>
-     <p class="sub">Somente o <b>ADMINISTRADOR</b> mexe aqui. O e-mail de cada usuário é onde o sistema vai enviar relatórios e avisos quando o SMTP estiver ligado (configuração abaixo). A senha nunca fica em texto: é guardada como hash PBKDF2. Usuário desativado some da lista suspensa do login.</p>
-     <div class="tblwrap" style="margin-bottom:12px"><table><thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil</th><th>Ativo</th><th>Escopo da cobrança (Empresa / Vendedor / Família)</th><th>Nova senha</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
-          <h3 style="font-size:14px;margin:14px 0 8px">Incluir novo usuário</h3>
-     <div class="formgrid" style="margin-bottom:0">
-      <div class="fld s3"><label class="fl" for="nuNome">Nome</label><input type="text" id="nuNome" placeholder="Ex.: Maria Silva"></div>
-      <div class="fld s3"><label class="fl" for="nuEmail">E-mail (login)</label><input type="email" id="nuEmail" placeholder="nome@souox.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-      <input type="hidden" id="nuLogin" value="">
-      <div class="fld s2"><label class="fl" for="nuPerfil">Perfil</label><select id="nuPerfil"><option value="ADMINISTRADOR">ADMINISTRADOR</option><option value="EMBALAGENS" selected>EMBALAGENS</option><option value="VENDEDORA">VENDEDORA</option></select></div>
-      <div class="fld s2"><label class="fl" for="nuSenha">Senha inicial</label><input type="password" id="nuSenha" autocomplete="new-password"></div>
-      <div class="fld s2"><button class="btn" type="button" onclick="addUsuario()" style="width:100%">Incluir usuário</button></div>
-      <div class="fld s12"><p class="mini mut" style="margin:2px 0 0">Escopo da cobrança (opcional): deixe vazio para liberar tudo. Use para restringir a fila de cobrança por empresa, vendedor e/ou família de produtos. Título sem pedido vinculado conta como família OUTROS; para filtrar por vendedor, o título precisa ter pedido vinculado.</p></div>
-      <div class="fld s4"><label class="fl" for="nuEmpCob">Empresas (cobrança)</label><select id="nuEmpCob" multiple size="4" style="height:auto;min-height:96px" aria-label="Empresas da cobrança"></select><div class="mini mut">Ctrl+clique para selecionar várias.</div></div>
-      <div class="fld s4"><label class="fl" for="nuVendCob">Vendedores (cobrança)</label><select id="nuVendCob" multiple size="5" style="height:auto;min-height:110px" aria-label="Vendedores da cobrança"></select><div class="mini mut">Ctrl+clique para selecionar vários.</div></div>
-      <div class="fld s4"><label class="fl" for="nuFamCob">Famílias de produtos (cobrança)</label><select id="nuFamCob" multiple size="4" style="height:auto;min-height:96px" aria-label="Famílias da cobrança"><option value="EMBALAGENS">Embalagens</option><option value="SANEANTES">Saneantes</option><option value="OUTROS">Outros</option></select><div class="mini mut">Ctrl+clique para selecionar várias.</div></div>
+      <p class="sub">Somente o <b>ADMINISTRADOR</b> mexe aqui. O e-mail de cada usuário é onde o sistema envia relatórios e avisos quando o SMTP está ligado (Configurações → Acesso e e-mail). A senha nunca fica em texto: é guardada como hash PBKDF2. Usuário desativado some da lista suspensa do login. O <b>escopo da cobrança</b> limita a fila de cobrança do usuário por empresa, vendedor e/ou família de produtos: vazio libera tudo, e o ADMINISTRADOR sempre vê tudo.</p>
+      <div class="toolbar">
+       <div class="grow"><label class="fl" for="qUsuarios">Buscar usuário</label><input class="search" id="qUsuarios" type="text" placeholder="Nome, e-mail ou perfil" autocomplete="off" oninput="renderUsuarios()"></div>
+       <div><label class="fl" for="fUsrPerfil">Perfil</label><select id="fUsrPerfil" onchange="renderUsuarios()"><option value="">Todos</option><option>ADMINISTRADOR</option><option>EMBALAGENS</option><option>VENDEDORA</option></select></div>
+       <div><label class="fl" for="fUsrAtivo">Situação</label><select id="fUsrAtivo" onchange="renderUsuarios()"><option value="">Todas</option><option value="ativo">Ativos</option><option value="inativo">Inativos</option></select></div>
+       <span class="mut" id="usrCount" style="align-self:center"></span>
+       <div><button class="btn prim" type="button" onclick="abrirUsuarioModal(-1)">+ Novo usuário</button></div>
+      </div>
+      <div class="tblwrap"><table class="usr-tbl"><thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil</th><th>Situação</th><th>Escopo da cobrança</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
      </div>
-    </div>
      </div>
     </div>
     <div class="pg-pane" data-pgpane="acesso">
@@ -2674,7 +2708,6 @@ function preencherSelCadastros(){
   preencherSel("gpPreforma", [["","Selecione a preforma…"], ...mpTodas().map(m=>[m.chave, m.chave + " — R$ " + num(precoMp(m.chave).adotado)])]);
   preencherSel("fTurno", [["","—"], ...unicos([...turnosCadastrados(), ...(S.cadastros.funcionarios||[]).map(f=>f.turno)])]);
   preencherSel("mqTipo", unicos([...TIPOS_MAQ_PADRAO, ...(S.cadastros.maquinas||[]).map(m=>m.tipo)]), "MANUAL");
-  preencherSel("nuPerfil", perfisUsuarios(), "VENDEDORA");
   preencherLista("listaMpChaves", unicos(mpTodas().map(m=>m.chave)));
   preencherLista("listaProdNomes", unicos(produtosTodas().map(p=>p.nome)));
   preencherLista("listaCargos", unicos((S.cadastros.funcionarios||[]).map(f=>f.cargo)));
@@ -3078,60 +3111,167 @@ function renderLoginUsers(){
     el.autocomplete = 'username';
   }
 }
+/* ===== Usuarios: lista compacta + editor em janela (dados de acesso, escopo da cobranca e senha) ===== */
+function usrEscopoHtml(u){
+  const perfil = String(u.perfil||"").toUpperCase();
+  const emp = Array.isArray(u.empresasCobranca) ? u.empresasCobranca : [];
+  const vend = Array.isArray(u.vendedoresCobranca) ? u.vendedoresCobranca : [];
+  const fam = Array.isArray(u.familiasCobranca) ? u.familiasCobranca : [];
+  const vazio = !emp.length && !vend.length && !fam.length;
+  if(perfil==="ADMINISTRADOR") return `<span class="usr-mut">Acesso total</span>` + (vazio ? "" : `<div class="usr-mut">o escopo salvo é ignorado para ADMINISTRADOR</div>`);
+  if(vazio) return `<span class="usr-mut">Sem restrição (vê tudo)</span>`;
+  const lista = (arr, max)=> arr.slice(0, max).map(x=>esc(String(x))).join(", ") + (arr.length>max ? ` <span class="usr-mut">+${arr.length-max}</span>` : "");
+  const linhas = [];
+  if(emp.length) linhas.push(["Empresas", lista(emp,3)]);
+  if(vend.length) linhas.push(["Vendedores", lista(vend,2)]);
+  if(fam.length) linhas.push(["Famílias", lista(fam,3)]);
+  return `<div class="usr-esc">` + linhas.map(([k,v])=>`<div><span class="k">${k}:</span> ${v}</div>`).join("") + `</div>`;
+}
 function renderUsuarios(){
   const tb = $("tbUsuarios"); if(!tb) return;
   const sNow = sessao();
-  const emps = (typeof cobrancaEmpresasOpcoes==="function") ? cobrancaEmpresasOpcoes() : [];
-  const vends = (typeof cobrancaVendedoresOpcoes==="function") ? cobrancaVendedoresOpcoes() : [];
-  const fams = (typeof cobrancaFamiliasOpcoes==="function") ? cobrancaFamiliasOpcoes() : ["EMBALAGENS","SANEANTES","OUTROS"];
-  const opt = (values, selected)=> (values||[]).map(v=>`<option value="${esc(String(v))}" ${(selected||[]).map(String).includes(String(v))?"selected":""}>${esc(String(v))}</option>`).join("");
-  tb.innerHTML = (S.usuarios||[]).map((u,i)=>{
-    const empSel = Array.isArray(u.empresasCobranca)?u.empresasCobranca:[];
-    const vendSel = Array.isArray(u.vendedoresCobranca)?u.vendedoresCobranca:[];
-    const famSel = Array.isArray(u.familiasCobranca)?u.familiasCobranca:[];
-    const resumo = (typeof cobrancaEscopoResumo==="function") ? cobrancaEscopoResumo({empresas:empSel,vendedores:vendSel,familias:famSel,semEscopo:(!empSel.length&&!vendSel.length&&!famSel.length),isAdmin:String(u.perfil||"").toUpperCase()==="ADMINISTRADOR"}) : "";
-    return `<tr>
-    <td><input type="text" value="${esc(u.nome||"")}" onchange="userSet(${i},'nome',this.value)" aria-label="Nome"></td>
-    <td><input type="email" value="${esc(u.email||"")}" placeholder="nome@souox.com" onchange="userSet(${i},'email',this.value)" aria-label="E-mail (login)">${(u.login && u.login!==u.email) ? '<div class="mini mut">login: '+esc(u.login)+'</div>' : ''}</td>
+  const q = normTxtCob(($("qUsuarios")||{}).value||"");
+  const fp = ($("fUsrPerfil")||{}).value||"";
+  const fa = ($("fUsrAtivo")||{}).value||"";
+  const todos = (S.usuarios||[]).map((u,i)=>({u,i}));
+  const lista = todos.filter(({u})=>{
+    if(fp && String(u.perfil||"")!==fp) return false;
+    if(fa==="ativo" && u.ativo===false) return false;
+    if(fa==="inativo" && u.ativo!==false) return false;
+    if(q && !normTxtCob([u.nome,u.email,u.login,u.perfil].join(" ")).includes(q)) return false;
+    return true;
+  });
+  tb.innerHTML = lista.map(({u,i})=>`<tr>
+    <td><b>${esc(u.nome||"")}</b></td>
+    <td class="usr-mail">${esc(u.email||u.login||"")}${(u.login && u.login!==u.email) ? `<div class="usr-mut">login: ${esc(u.login)}</div>` : ""}</td>
     <td>${pill(u.perfil, u.perfil==="ADMINISTRADOR"?"ok":u.perfil==="VENDEDORA"?"warn":"grey")}</td>
-    <td><select onchange="userSet(${i},'ativo',this.value)" aria-label="Ativo"><option value="true" ${u.ativo!==false?"selected":""}>SIM</option><option value="false" ${u.ativo===false?"selected":""}>NÃO</option></select></td>
-    <td>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px;min-width:470px">
-        <label class="mini mut" style="display:block">Empresa<select multiple size="4" style="display:block;width:100%;height:auto;min-height:96px;margin-top:2px" onchange="userSetMulti(${i},'empresasCobranca',this)">${opt(emps, empSel)}</select></label>
-        <label class="mini mut" style="display:block">Vendedor<select multiple size="4" style="display:block;width:100%;height:auto;min-height:96px;margin-top:2px" onchange="userSetMulti(${i},'vendedoresCobranca',this)">${opt(vends, vendSel)}</select></label>
-        <label class="mini mut" style="display:block">Família<select multiple size="4" style="display:block;width:100%;height:auto;min-height:96px;margin-top:2px" onchange="userSetMulti(${i},'familiasCobranca',this)">${opt(fams, famSel)}</select></label>
-      </div>
-      <div class="mini mut" style="margin-top:4px">${esc(resumo)}</div>
-    </td>
-    <td style="white-space:nowrap">
-      <input type="password" id="ns${i}" placeholder="nova senha" autocomplete="new-password" style="width:130px" aria-label="Nova senha">
-      <label class="mini mut" style="display:block;margin-top:4px"><input type="checkbox" id="nsForcar${i}" ${u.trocarSenha?"checked":""}> forçar troca</label>
-    </td>
-    <td style="white-space:nowrap"><button type="button" class="btn ghost" onclick="trocarSenhaUsuario(${i})">Definir senha</button>
-    <button type="button" class="btn danger" onclick="delUsuario(${i})" ${sNow && sNow.login===u.login ? "disabled title='Usuário logado'":""}>Remover</button></td>
-   </tr>`;}).join("");
-  // popular selects do form de novo usuario
-  try{ if(typeof preencherCobrancaEscopoForm==="function") preencherCobrancaEscopoForm($("nuEmpCob"), $("nuVendCob"), $("nuFamCob")); }catch(e){}
+    <td>${u.ativo!==false ? pill("ATIVO","ok") : pill("INATIVO","grey")}${u.trocarSenha ? `<div class="usr-mut">troca de senha pendente</div>` : ""}</td>
+    <td>${usrEscopoHtml(u)}</td>
+    <td class="usr-acoes"><button type="button" class="btn ghost sm" onclick="abrirUsuarioModal(${i})">Editar</button><button type="button" class="btn danger sm" onclick="delUsuario(${i})" ${sNow && sNow.login===u.login ? "disabled title='Usuário logado'" : ""}>Remover</button></td>
+  </tr>`).join("") || `<tr><td colspan="6"><div class="empty">Nenhum usuário encontrado.</div></td></tr>`;
+  const c = $("usrCount"); if(c) c.textContent = lista.length + " de " + todos.length;
 }
-window.userSet = function(i, campo, val){
-  const u = S.usuarios[i]; if(!u) return;
-  if(campo==="email"){
-    const email = normalizarEmailOx(val);
-    if(email && !emailOxValido(email)){ msg('Use e-mail do Grupo OX: nome@souox.com', false); renderUsuarios(); return; }
-    u.email = email;
-    // mantém login alinhado ao e-mail (login interno)
-    if(email) u.login = email;
-  } else if(campo==="empresasCobranca" || campo==="vendedoresCobranca" || campo==="familiasCobranca"){
-    u[campo] = Array.isArray(val) ? val.filter(Boolean).map(String) : [];
-  } else {
-    u[campo] = (campo==="ativo") ? (val===true || val==="true") : val;
+window.__usrModal = null;
+function usrMsg(txt, ok){
+  const el = $("usrModalMsg"), md = $("usrModal");
+  if(el && md && md.classList.contains("on")){ el.textContent = txt; el.className = "usr-msg " + (ok ? "ok" : "err"); }
+  else msg(txt, ok);
+}
+function usrOpcoes(chave, atuais){
+  const base = chave==="emp" ? cobrancaEmpresasOpcoes() : chave==="vend" ? cobrancaVendedoresOpcoes() : cobrancaFamiliasOpcoes();
+  const tem = new Set(base.map(normTxtCob));
+  return [...base, ...(atuais||[]).map(String).filter(v=>v && !tem.has(normTxtCob(v)))];
+}
+function usrPickerHtml(chave, titulo, opcoes, sel, comBusca){
+  const marcados = new Set((sel||[]).map(String));
+  const itens = opcoes.map(v=>`<label data-t="${esc(normTxtCob(v))}"><input type="checkbox" value="${esc(String(v))}" ${marcados.has(String(v))?"checked":""} onchange="usrPickerAtualiza('${chave}')"><span>${esc(String(v))}</span></label>`).join("");
+  return `<div class="esc-box" id="escB_${chave}" role="group" aria-label="${esc(titulo)}">
+    <div class="esc-hd"><b>${esc(titulo)}</b><span><span class="esc-n" id="escN_${chave}"></span><button type="button" class="esc-lim" onclick="usrPickerLimpar('${chave}')">Limpar</button></span></div>
+    ${comBusca ? `<input type="search" class="esc-busca" placeholder="Buscar vendedor…" aria-label="Buscar em ${esc(titulo)}" oninput="usrPickerFiltra('${chave}', this.value)">` : ""}
+    <div class="esc-list" id="escL_${chave}">${itens || `<div class="usr-mut" style="padding:6px 0">Nenhuma opção disponível.</div>`}</div>
+  </div>`;
+}
+function usrPickerValores(chave){ return [...document.querySelectorAll("#escL_"+chave+" input:checked")].map(x=>x.value); }
+function usrPickerAtualiza(chave){
+  const n = usrPickerValores(chave).length, fem = (chave==="emp" || chave==="fam");
+  const el = $("escN_"+chave);
+  if(el) el.textContent = n ? (n + " " + (n===1 ? (fem?"selecionada":"selecionado") : (fem?"selecionadas":"selecionados"))) : (fem ? "todas" : "todos");
+}
+function usrPickerLimpar(chave){ document.querySelectorAll("#escL_"+chave+" input").forEach(x=>{ x.checked = false; }); usrPickerAtualiza(chave); }
+function usrPickerFiltra(chave, texto){
+  const t = normTxtCob(texto);
+  document.querySelectorAll("#escL_"+chave+" label").forEach(l=>{ l.hidden = !!t && !String(l.dataset.t||"").includes(t); });
+}
+window.usrPerfilMudou = function(){
+  const av = $("usrEscAviso"); if(av) av.hidden = (($("usrPerfil")||{}).value !== "ADMINISTRADOR");
+};
+window.abrirUsuarioModal = function(i){
+  const novo = !(i >= 0);
+  const u = novo ? {nome:"", email:"", perfil:"EMBALAGENS", ativo:true, empresasCobranca:[], vendedoresCobranca:[], familiasCobranca:[]} : S.usuarios[i];
+  if(!u) return;
+  window.__usrModal = {i: novo ? -1 : i, novo, foco: document.activeElement};
+  $("usrModalTitulo").textContent = novo ? "Novo usuário" : "Editar usuário";
+  $("usrModalSub").textContent = novo ? "Defina o acesso e, se quiser, limite a fila de cobrança do usuário." : (u.email || u.login || "");
+  $("usrNome").value = u.nome || "";
+  $("usrEmail").value = u.email || u.login || "";
+  $("usrPerfil").value = u.perfil || "EMBALAGENS"; $("usrPerfil").disabled = !novo;
+  $("usrAtivo").value = (u.ativo === false) ? "false" : "true";
+  $("usrAtivoBox").hidden = novo;
+  $("usrSenhaBox").hidden = !novo; $("usrSenha").value = "";
+  const emp = u.empresasCobranca || [], vend = u.vendedoresCobranca || [], fam = u.familiasCobranca || [];
+  $("escGrid").innerHTML = usrPickerHtml("emp", "Empresas", usrOpcoes("emp", emp), emp, false)
+    + usrPickerHtml("fam", "Famílias", usrOpcoes("fam", fam), fam, false)
+    + usrPickerHtml("vend", "Vendedores", usrOpcoes("vend", vend), vend, true);
+  ["emp","fam","vend"].forEach(usrPickerAtualiza);
+  usrPerfilMudou();
+  const sec = $("usrSecSenhaEdit");
+  sec.hidden = novo;
+  sec.innerHTML = novo ? "" : `<h4>Senha</h4>
+    <p class="hint">A senha nunca fica em texto: é guardada como hash. Defina uma nova senha para este usuário (mínimo 8 caracteres, com letra e número).</p>
+    <div class="formgrid" style="margin-bottom:6px">
+      <div class="fld s5"><label class="fl" for="ns${i}">Nova senha</label><input type="password" id="ns${i}" placeholder="nova senha" autocomplete="new-password"></div>
+      <div class="fld s4"><label class="usr-chk"><input type="checkbox" id="nsForcar${i}" ${u.trocarSenha?"checked":""}> Exigir troca no próximo acesso</label></div>
+      <div class="fld s3"><button type="button" class="btn ghost" onclick="trocarSenhaUsuario(${i})">Definir senha</button></div>
+    </div>`;
+  $("usrBtnSalvar").textContent = novo ? "Incluir usuário" : "Salvar alterações";
+  const mm = $("usrModalMsg"); mm.textContent = ""; mm.className = "usr-msg";
+  $("usrModal").classList.add("on");
+  setTimeout(()=>{ const f = $("usrNome"); if(f) f.focus(); }, 40);
+};
+window.fecharUsuarioModal = function(){
+  const m = window.__usrModal;
+  const md = $("usrModal"); if(md) md.classList.remove("on");
+  window.__usrModal = null;
+  try{ if(m && m.foco && m.foco.isConnected && m.foco.focus) m.foco.focus(); }catch(e){}
+};
+function usrEscopoTexto(emp, vend, fam, perfil){
+  const r = cobrancaEscopoResumo({empresas:emp, vendedores:vend, familias:fam, semEscopo:(!emp.length && !vend.length && !fam.length), isAdmin: perfil==="ADMINISTRADOR"});
+  return String(r).replace(/\.$/, "");
+}
+window.salvarUsuarioModal = async function(){
+  const m = window.__usrModal; if(!m) return;
+  const erro = t=>usrMsg(t, false);
+  const nome = $("usrNome").value.trim();
+  const email = normalizarEmailOx($("usrEmail").value);
+  if(!nome || !email){ erro("Preencha o nome e o e-mail @souox.com do usuário."); return; }
+  if(!emailOxValido(email)){ erro("O login deve ser um e-mail do Grupo OX: nome@souox.com."); return; }
+  if((S.usuarios||[]).some((x,k)=>k!==m.i && (normalizarEmailOx(x.email)===email || String(x.login||"").toLowerCase()===email))){ erro("Já existe usuário com esse e-mail/login."); return; }
+  const empresasCobranca = usrPickerValores("emp"), vendedoresCobranca = usrPickerValores("vend"), familiasCobranca = usrPickerValores("fam");
+  if(m.novo){
+    const perfil = String($("usrPerfil").value||"").toUpperCase();
+    if(!perfisUsuarios().includes(perfil)){ erro("Perfil inválido. Use ADMINISTRADOR, EMBALAGENS ou VENDEDORA."); return; }
+    const senha = $("usrSenha").value;
+    const e2 = senhaForteOk(senha); if(e2){ erro(e2); return; }
+    const salt = saltNovo();
+    const hash = await hashPw(senha, salt, 100000);
+    S.usuarios.push({login:email, nome, perfil, email, salt, iter:100000, hash, ativo:true, senhaDefinidaEm:"", trocarSenha:true, ultimoLogin:"", empresasCobranca, vendedoresCobranca, familiasCobranca});
+    if(!S.permissoes[perfil]) S.permissoes[perfil] = {dashboard:true};
+    logAuditoria('usuario-criado', 'Usuário criado: ' + email + ' (' + perfil + ')');
+    fecharUsuarioModal(); save(); renderConfig(); renderLoginUsers();
+    msg("Usuário " + nome + " incluído (" + email + ") no perfil " + perfil + ". Escopo da cobrança: " + usrEscopoTexto(empresasCobranca, vendedoresCobranca, familiasCobranca, perfil) + ". Libere os módulos em Configurações > Acesso e e-mail.", true);
+    return;
   }
-  save(); renderUsuarios(); renderLoginUsers();
+  const u = S.usuarios[m.i]; if(!u){ fecharUsuarioModal(); return; }
+  const ativo = $("usrAtivo").value !== "false";
+  if(!ativo && u.perfil==="ADMINISTRADOR" && !(S.usuarios||[]).some(x=>x!==u && x.perfil==="ADMINISTRADOR" && x.ativo!==false)){ erro("Mantenha ao menos um ADMINISTRADOR ativo."); return; }
+  const loginAntigo = u.login, emailMudou = normalizarEmailOx(u.email) !== email;
+  u.nome = nome; u.email = email; if(emailMudou) u.login = email;
+  u.ativo = ativo; u.empresasCobranca = empresasCobranca; u.vendedoresCobranca = vendedoresCobranca; u.familiasCobranca = familiasCobranca;
+  const sNow = sessao();
+  if(sNow && sNow.login === loginAntigo){
+    sNow.login = u.login; sNow.email = u.email; sNow.nome = u.nome || sNow.nome;
+    try{ sessionStorage.setItem("ox_sessao", JSON.stringify(sNow)); }catch(e){}
+    if(typeof renderQuem==="function") renderQuem();
+  }
+  logAuditoria('usuario-editado', 'Usuário editado: ' + u.email + ' (' + u.perfil + ')');
+  fecharUsuarioModal(); save(); renderConfig(); renderLoginUsers();
+  msg("Usuário " + nome + " salvo. Escopo da cobrança: " + usrEscopoTexto(empresasCobranca, vendedoresCobranca, familiasCobranca, u.perfil) + ".", true);
 };
-window.userSetMulti = function(i, campo, sel){
-  const vals = (typeof getMultiSelectValues==="function") ? getMultiSelectValues(sel) : [...(sel&&sel.selectedOptions||[])].map(o=>o.value);
-  window.userSet(i, campo, vals);
-};
+document.addEventListener("keydown", e=>{
+  const md = $("usrModal"); if(!md || !md.classList.contains("on")) return;
+  if(e.key === "Escape"){ e.preventDefault(); window.fecharUsuarioModal(); return; }
+  if(e.key === "Enter" && e.target && (e.target.id === "usrNome" || e.target.id === "usrEmail" || e.target.id === "usrSenha")){ e.preventDefault(); window.salvarUsuarioModal(); }
+});
 function saltNovo(){
   const a = new Uint8Array(16); crypto.getRandomValues(a);
   return [...a].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -3140,45 +3280,14 @@ window.trocarSenhaUsuario = async function(i){
   const u = S.usuarios[i]; const inp = $("ns"+i);
   const v = inp ? inp.value : "";
   const err = senhaForteOk(v);
-  if(err){ msg(err, false); return; }
+  if(err){ usrMsg(err, false); return; }
   u.salt = saltNovo(); u.iter = 100000;
   u.hash = await hashPw(v, u.salt, u.iter);
   u.senhaDefinidaEm = new Date().toISOString();
   u.trocarSenha = !!$("nsForcar"+i)?.checked;
   logAuditoria('senha-redefinida', 'Senha redefinida para ' + (u.login||u.nome||'usuário'));
   save(); if(inp) inp.value="";
-  msg("Senha de " + (u.nome||u.perfil) + " atualizada.", true);
-};
-window.addUsuario = async function(){
-  const nome = $("nuNome").value.trim();
-  const email = normalizarEmailOx($("nuEmail").value);
-  let login = email || $("nuLogin").value.trim().toLowerCase().replace(/\s+/g,"");
-  const perfilNovoEl = $("nuPerfilNovo");
-  const perfilNovo = perfilNovoEl ? perfilNovoEl.value.trim().toUpperCase() : "";
-  const perfil = (perfilNovo || ($("nuPerfil") ? $("nuPerfil").value : "")).trim().toUpperCase();
-  const perfisOk = ["ADMINISTRADOR","EMBALAGENS","VENDEDORA"];
-  if(!perfisOk.includes(perfil)){ msg("Perfil inválido. Use ADMINISTRADOR, EMBALAGENS ou VENDEDORA.", false); return; }
-  const senha = $("nuSenha").value;
-  if(!nome || !email){ msg("Preencha nome e e-mail @souox.com do novo usuário.", false); return; }
-  if(!emailOxValido(email)){ msg("O login deve ser um e-mail do Grupo OX: nome@souox.com.", false); return; }
-  const err = senhaForteOk(senha);
-  if(err){ msg(err, false); return; }
-  if((S.usuarios||[]).some(u=>normalizarEmailOx(u.email)===email || String(u.login||"").toLowerCase()===login)){ msg("Já existe usuário com esse e-mail/login.", false); return; }
-  const salt = saltNovo();
-  const hash = await hashPw(senha, salt, 100000);
-  const empresasCobranca = (typeof getMultiSelectValues==="function") ? getMultiSelectValues($("nuEmpCob")) : [];
-  const vendedoresCobranca = (typeof getMultiSelectValues==="function") ? getMultiSelectValues($("nuVendCob")) : [];
-  const familiasCobranca = (typeof getMultiSelectValues==="function") ? getMultiSelectValues($("nuFamCob")) : [];
-  S.usuarios.push({login, nome, perfil, email, salt, iter:100000, hash, ativo:true, senhaDefinidaEm:"", trocarSenha:true, ultimoLogin:"", empresasCobranca, vendedoresCobranca, familiasCobranca});
-  if(!S.permissoes[perfil]) S.permissoes[perfil] = {dashboard:true};
-  logAuditoria('usuario-criado', 'Usuário criado: ' + email + ' (' + perfil + ')');
-  save(); renderConfig(); renderLoginUsers();
-  $("nuNome").value=""; $("nuLogin").value=""; $("nuEmail").value=""; $("nuSenha").value=""; if($("nuPerfilNovo")) $("nuPerfilNovo").value="";
-  if($("nuEmpCob")) [...$("nuEmpCob").options].forEach(o=>o.selected=false);
-  if($("nuVendCob")) [...$("nuVendCob").options].forEach(o=>o.selected=false);
-  if($("nuFamCob")) [...$("nuFamCob").options].forEach(o=>o.selected=false);
-  const escMsg = (typeof cobrancaEscopoResumo==="function") ? cobrancaEscopoResumo({empresas:empresasCobranca,vendedores:vendedoresCobranca,familias:familiasCobranca,semEscopo:(!empresasCobranca.length&&!vendedoresCobranca.length&&!familiasCobranca.length),isAdmin:perfil==="ADMINISTRADOR"}) : "todas";
-  msg("Usuário " + nome + " incluído (" + email + ") no perfil " + perfil + ". Escopo da cobrança: " + String(escMsg).replace(/\.$/,"") + ". Libere os módulos em Configurações > Acesso e e-mail.", true);
+  usrMsg("Senha de " + (u.nome||u.perfil) + " atualizada.", true); renderUsuarios();
 };
 window.delUsuario = function(i){
   const u = S.usuarios[i]; if(!u) return;
@@ -4954,7 +5063,7 @@ function tituloPassaEscopoCobranca(tt, esc, idx){
   if(e.vendedoresNorm && e.vendedoresNorm.length){
     const vend = normTxtCob(vendedorPedidoCob(ped));
     if(!vend) return false;
-    const okVend = e.vendedoresNorm.some(v=> v && (vend===v || vend.includes(v) || v.includes(vend)));
+    const okVend = e.vendedoresNorm.some(v=> v && vend===v);
     if(!okVend) return false;
   }
   if(e.familias && e.familias.length){
@@ -4989,29 +5098,6 @@ function cobrancaVendedoresOpcoes(){
   return [...set].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
 }
 function cobrancaFamiliasOpcoes(){ return ["EMBALAGENS","SANEANTES","OUTROS"]; }
-function fillMultiSelect(sel, values, selected){
-  if(!sel) return;
-  const cur = new Set(Array.isArray(selected) ? selected.map(String) : []);
-  const opts = (values||[]).map(v=>`<option value="${esc(String(v))}" ${cur.has(String(v))?"selected":""}>${esc(String(v))}</option>`).join("");
-  sel.innerHTML = opts;
-}
-function getMultiSelectValues(sel){
-  if(!sel) return [];
-  return [...sel.selectedOptions].map(o=>String(o.value||"").trim()).filter(Boolean);
-}
-function preencherCobrancaEscopoForm(selEmp, selVend, selFam){
-  const emps = cobrancaEmpresasOpcoes();
-  const vends = cobrancaVendedoresOpcoes();
-  const fams = cobrancaFamiliasOpcoes();
-  const empSel = selEmp || $("nuEmpCob");
-  const vendSel = selVend || $("nuVendCob");
-  const famSel = selFam || $("nuFamCob");
-  if(empSel && empSel.options.length===0) fillMultiSelect(empSel, emps, []);
-  else if(empSel){ const keep=getMultiSelectValues(empSel); fillMultiSelect(empSel, emps, keep); }
-  if(vendSel && vendSel.options.length===0) fillMultiSelect(vendSel, vends, []);
-  else if(vendSel){ const keep=getMultiSelectValues(vendSel); fillMultiSelect(vendSel, vends, keep); }
-  if(famSel){ const keep=getMultiSelectValues(famSel); fillMultiSelect(famSel, fams, keep.length?keep:[]); }
-}
 function tituloNoEscopoCobrancaOuMsg(codigo){
   const tt = (S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(codigo||""));
   if(!tt){ msg("Título não encontrado.", false); return null; }
@@ -5692,7 +5778,7 @@ $("formLogin").addEventListener("submit", async e=>{
   router();
   if(user.trocarSenha || (S.politicaSenha && S.politicaSenha.exigirTrocaPrimeiroAcesso && !user.senhaDefinidaEm)){
     msg("Troque sua senha agora (primeiro acesso / redefinição).", false);
-    setTimeout(()=>{ if(podeModulo('config')) irCfg('acesso'); else alert('Sua senha precisa ser trocada. Peça ao ADMINISTRADOR.'); }, 200);
+    setTimeout(()=>{ if(podeModulo('config')) irCfg('cadastros','usuarios'); else alert('Sua senha precisa ser trocada. Peça ao ADMINISTRADOR.'); }, 200);
   } else {
     msg("Bem-vindo, " + (user.nome||user.perfil) + ".", true);
   }
@@ -5847,6 +5933,41 @@ applyLogo();
 router();
 carregarEstadoRemoto(false).then(()=>{ if(sessao()) autoSyncSePrecisar(); });
 </script>
+<div class="modal-backdrop" id="usrModal" onclick="if(event.target===this)fecharUsuarioModal()">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="usrModalTitulo" style="max-width:940px">
+    <div class="modal-head">
+      <div>
+        <h3 id="usrModalTitulo">Editar usuário</h3>
+        <p id="usrModalSub"></p>
+      </div>
+      <button class="btn ghost" type="button" onclick="fecharUsuarioModal()">Fechar</button>
+    </div>
+    <div class="usr-body">
+      <section class="usr-sec">
+        <h4>Dados de acesso</h4>
+        <div class="formgrid" style="margin-bottom:6px">
+          <div class="fld s3"><label class="fl" for="usrNome">Nome</label><input type="text" id="usrNome" placeholder="Ex.: Maria Silva" autocomplete="off"></div>
+          <div class="fld s4"><label class="fl" for="usrEmail">E-mail (login)</label><input type="email" id="usrEmail" placeholder="nome@souox.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div class="fld s2"><label class="fl" for="usrPerfil">Perfil</label><select id="usrPerfil" onchange="usrPerfilMudou()"><option value="ADMINISTRADOR">ADMINISTRADOR</option><option value="EMBALAGENS">EMBALAGENS</option><option value="VENDEDORA">VENDEDORA</option></select></div>
+          <div class="fld s3" id="usrAtivoBox"><label class="fl" for="usrAtivo">Situação</label><select id="usrAtivo"><option value="true">Ativo</option><option value="false">Inativo</option></select></div>
+          <div class="fld s3" id="usrSenhaBox" hidden><label class="fl" for="usrSenha">Senha inicial</label><input type="password" id="usrSenha" placeholder="mín. 8, letra e número" autocomplete="new-password"></div>
+        </div>
+      </section>
+      <section class="usr-sec">
+        <h4>Escopo da cobrança <span class="usr-mut">(opcional)</span></h4>
+        <p class="hint">Limita a fila de cobrança, os alertas do dashboard e a consulta de títulos deste usuário. Deixe tudo em branco para liberar tudo. Título sem pedido vinculado conta como família OUTROS; para filtrar por vendedor, o título precisa ter pedido vinculado.</p>
+        <p class="hint aviso-adm" id="usrEscAviso" hidden>ADMINISTRADOR sempre vê tudo: o escopo abaixo é ignorado para este perfil.</p>
+        <div class="esc-grid" id="escGrid"></div>
+      </section>
+      <section class="usr-sec" id="usrSecSenhaEdit" hidden></section>
+    </div>
+    <div class="modal-actions">
+      <span class="usr-msg" id="usrModalMsg" role="alert"></span>
+      <button class="btn ghost" type="button" onclick="fecharUsuarioModal()">Cancelar</button>
+      <button class="btn prim" type="button" id="usrBtnSalvar" onclick="salvarUsuarioModal()">Salvar alterações</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="cobAcompModal" onclick="if(event.target===this)fecharAcompCobranca()">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="cobAcompTitle" style="max-width:760px">
     <div class="modal-hd">
