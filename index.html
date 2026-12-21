@@ -1025,7 +1025,7 @@ td,th{overflow-wrap:break-word}
       <div class="fld s2"><label class="fl" for="nuPerfil">Perfil</label><select id="nuPerfil"><option value="ADMINISTRADOR">ADMINISTRADOR</option><option value="EMBALAGENS" selected>EMBALAGENS</option><option value="VENDEDORA">VENDEDORA</option></select></div>
       <div class="fld s2"><label class="fl" for="nuSenha">Senha inicial</label><input type="password" id="nuSenha" autocomplete="new-password"></div>
       <div class="fld s2"><button class="btn" type="button" onclick="addUsuario()" style="width:100%">Incluir usuário</button></div>
-      <div class="fld s12"><p class="mini mut" style="margin:2px 0 0">Escopo da cobrança (opcional): deixe vazio para liberar tudo. Use para restringir a fila de cobrança por empresa, vendedor e/ou família de produtos.</p></div>
+      <div class="fld s12"><p class="mini mut" style="margin:2px 0 0">Escopo da cobrança (opcional): deixe vazio para liberar tudo. Use para restringir a fila de cobrança por empresa, vendedor e/ou família de produtos. Título sem pedido vinculado conta como família OUTROS; para filtrar por vendedor, o título precisa ter pedido vinculado.</p></div>
       <div class="fld s4"><label class="fl" for="nuEmpCob">Empresas (cobrança)</label><select id="nuEmpCob" multiple size="4" style="height:auto;min-height:96px" aria-label="Empresas da cobrança"></select><div class="mini mut">Ctrl+clique para selecionar várias.</div></div>
       <div class="fld s4"><label class="fl" for="nuVendCob">Vendedores (cobrança)</label><select id="nuVendCob" multiple size="5" style="height:auto;min-height:110px" aria-label="Vendedores da cobrança"></select><div class="mini mut">Ctrl+clique para selecionar vários.</div></div>
       <div class="fld s4"><label class="fl" for="nuFamCob">Famílias de produtos (cobrança)</label><select id="nuFamCob" multiple size="4" style="height:auto;min-height:96px" aria-label="Famílias da cobrança"><option value="EMBALAGENS">Embalagens</option><option value="SANEANTES">Saneantes</option><option value="OUTROS">Outros</option></select><div class="mini mut">Ctrl+clique para selecionar várias.</div></div>
@@ -2132,7 +2132,8 @@ function renderDashboard(){
     const hojeIso = new Date().toISOString().slice(0,10);
     const em7Iso = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
     const escCob = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
-    const titsAb = (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && (typeof tituloPassaEscopoCobranca!=="function" || tituloPassaEscopoCobranca(tt, escCob)));
+    const idxCob = (escCob.semEscopo || escCob.isAdmin) ? null : pedidoIndiceCob();
+    const titsAb = (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && (typeof tituloPassaEscopoCobranca!=="function" || tituloPassaEscopoCobranca(tt, escCob, idxCob)));
     const vencidos = titsAb.filter(tt=>String(tt.vencimento||"") < hojeIso);
     const vence7 = titsAb.filter(tt=>{ const v=String(tt.vencimento||""); return v>=hojeIso && v<=em7Iso; });
     const semContato = titsAb.filter(tt=>{ const c=contatoTitulo(tt, clienteDoCodigo(tt.empresa,tt.clienteCod)); return !emailsDoCli(c).length && !telefonesDoCli(c).length; });
@@ -4597,12 +4598,12 @@ function ultimoLogCobrancaCliente(cli, tits){ return cobrancaLogsDoCliente(cli,t
 function cobrancasFeitasHoje(){
   const hoje = new Date().toISOString().slice(0,10);
   const esc = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
-  return (S.cobrancasHistorico||[]).filter(l=>{
+  const idx = (esc.semEscopo || esc.isAdmin) ? null : pedidoIndiceCob(); return (S.cobrancasHistorico||[]).filter(l=>{
     if(!(String(l.dataISO||"").slice(0,10)===hoje && l.acao!=="falha")) return false;
     if(esc.semEscopo || esc.isAdmin) return true;
     const tits = Array.isArray(l.titulos)?l.titulos:[];
     if(!tits.length) return false;
-    return tits.some(tt=>tituloPassaEscopoCobranca(tt, esc));
+    return tits.some(tt=>tituloPassaEscopoCobranca(tt, esc, idx));
   });
 }
 function acompCobrancaGet(codigo){ if(!S.cobrancaAcomp || typeof S.cobrancaAcomp!=="object") S.cobrancaAcomp={}; return S.cobrancaAcomp[String(codigo||"")] || null; }
@@ -4925,12 +4926,14 @@ function cobrancaEscopoUsuario(u){
   const semEscopo = !empresas.length && !vendedores.length && !familias.length;
   return {usuario:us, perfil, empresas, vendedores, vendedoresNorm:vendedores.map(normTxtCob), familias, semEscopo, isAdmin: perfil==="ADMINISTRADOR"};
 }
-function pedidoVinculoTitulo(tt){
+function pedidoIndiceCob(){ const porEmp = new Map(), porNum = new Map(); (S.pedidos||[]).forEach(p=>{ const n = String((p&&p.numPedido)||"").trim(); if(!n) return; const k = String(p.empresa||"").trim()+"\u0001"+n; if(!porEmp.has(k)) porEmp.set(k,p); if(!porNum.has(n)) porNum.set(n,p); }); return {porEmp, porNum}; }
+function pedidoVinculoTitulo(tt, idx){
   const pedNum = String(tt&&tt.pedido||"").trim();
   const emp = String(tt&&tt.empresa||"").trim();
   if(!pedNum) return null;
-  return (S.pedidos||[]).find(p=>String(p.numPedido||"").trim()===pedNum && (!emp || String(p.empresa||"").trim()===emp))
-      || (S.pedidos||[]).find(p=>String(p.numPedido||"").trim()===pedNum)
+  const ix = idx || pedidoIndiceCob();
+  return (emp ? ix.porEmp.get(emp+"\u0001"+pedNum) : null)
+      || ix.porNum.get(pedNum)
       || null;
 }
 function familiaPedidoCob(p){
@@ -4943,11 +4946,11 @@ function vendedorPedidoCob(p){
   if(!p) return "";
   return String(p.vendedor||p.vendNome||p.nomeVendedor||p.vendedorNome||"").trim();
 }
-function tituloPassaEscopoCobranca(tt, esc){
+function tituloPassaEscopoCobranca(tt, esc, idx){
   const e = esc || cobrancaEscopoUsuario();
   if(!e || e.semEscopo || e.isAdmin) return true;
   if(e.empresas.length && !e.empresas.includes(String(tt.empresa||""))) return false;
-  const ped = pedidoVinculoTitulo(tt);
+  const ped = ((e.vendedoresNorm && e.vendedoresNorm.length) || (e.familias && e.familias.length)) ? pedidoVinculoTitulo(tt, idx) : null;
   if(e.vendedoresNorm && e.vendedoresNorm.length){
     const vend = normTxtCob(vendedorPedidoCob(ped));
     if(!vend) return false;
@@ -4955,7 +4958,7 @@ function tituloPassaEscopoCobranca(tt, esc){
     if(!okVend) return false;
   }
   if(e.familias && e.familias.length){
-    if(!ped) return false;
+    // título sem pedido vinculado conta como família OUTROS (familiaPedidoCob(null) devolve OUTROS)
     const fam = normTxtCob(familiaPedidoCob(ped));
     if(!e.familias.includes(fam)) return false;
   }
@@ -5023,7 +5026,7 @@ function cobrancaFilaBase(){
   const hoje = new Date().toISOString().slice(0,10);
   const em7 = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
   const esc = cobrancaEscopoUsuario();
-  return (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && tituloPassaEscopoCobranca(tt, esc)).map(tt=>{
+  const idx = pedidoIndiceCob(); return (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && tituloPassaEscopoCobranca(tt, esc, idx)).map(tt=>{
     const cliRow = clienteDoCodigo(tt.empresa, tt.clienteCod) || {};
     const cont = contatoTitulo(tt, cliRow);
     const nome = (cliRow.fantasia||cliRow.razao||tt.razao||"—");
@@ -5037,7 +5040,7 @@ function cobrancaFilaBase(){
     const ult = logs[0] || null;
     const ultDias = ult ? Math.floor((Date.now() - Date.parse(ult.dataISO||""))/86400000) : null;
     const acomp = acompCobrancaGet(tt.codigo) || {};
-    const ped = pedidoVinculoTitulo(tt);
+    const ped = pedidoVinculoTitulo(tt, idx);
     const vendedor = vendedorPedidoCob(ped);
     const familia = familiaPedidoCob(ped);
     const cliKey = (soDigC(cnpj) ? "cnpj:"+soDigC(cnpj) : (String(tt.clienteCod||"")?"cod:"+String(tt.clienteCod):"nome:"+normalizarChaveCliCobranca(nome)));
@@ -5083,8 +5086,8 @@ function cobrancaFilaFiltrada(){
 function popularEmpresasFilaCobranca(){
   const sel = $("cobFilaEmpresa"); if(!sel) return;
   const cur = sel.value;
-  const base = (typeof cobrancaFilaBase==="function") ? cobrancaFilaBase() : [];
-  const emps = [...new Set(base.map(r=>String((r&&r.tt&&r.tt.empresa)||"")).filter(Boolean))].sort();
+  const escP = cobrancaEscopoUsuario(); const idxP = (escP.semEscopo || escP.isAdmin) ? null : pedidoIndiceCob();
+  const emps = [...new Set((S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && tituloPassaEscopoCobranca(tt, escP, idxP)).map(tt=>String(tt.empresa||"")).filter(Boolean))].sort();
   sel.innerHTML = `<option value="">Todas</option>` + emps.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join("");
   if(emps.includes(cur)) sel.value = cur;
 }
@@ -5340,7 +5343,8 @@ function renderConsulta360(res){
   }
   const comprado=pedFiltrados.reduce((a,p)=>a+pedidoTotal(p),0);
   const escCob = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
-  const titulosEsc = (titulos||[]).filter(tt=>typeof tituloPassaEscopoCobranca!=="function" || tituloPassaEscopoCobranca(tt, escCob));
+  const idxCob360 = (escCob.semEscopo || escCob.isAdmin) ? null : pedidoIndiceCob();
+  const titulosEsc = (titulos||[]).filter(tt=>typeof tituloPassaEscopoCobranca!=="function" || tituloPassaEscopoCobranca(tt, escCob, idxCob360));
   const titAbertos=titulosEsc.filter(tt=>tituloSituacao(tt).cls!=="ok");
   const emAberto=titAbertos.reduce((a,tt)=>a+(+tt.valor||0),0);
   const vencido=titAbertos.filter(tt=>tituloSituacao(tt).cls==="bad").reduce((a,tt)=>a+(+tt.valor||0),0);
