@@ -591,6 +591,7 @@ td,th{overflow-wrap:break-word}
      <div class="card"><h2>Precisa de ação</h2><p class="sub">Produtos em prejuízo e abaixo da meta.</p><ul class="alertlist" id="alertList"></ul></div>
     </div>
     <div class="card"><h2>Top 5 por receita (histórico importado)</h2><div id="topBars"></div></div>
+    <div class="card"><h2>Cobrança — alertas acionáveis</h2><p class="sub">Visão rápida da carteira em aberto. Clique para abrir a fila com filtro.</p><div id="dashCobranca"></div></div>
    </section>
 
    <section class="view" id="view-produtos">
@@ -835,6 +836,7 @@ td,th{overflow-wrap:break-word}
 </section>
 
    <section class="view" id="view-consultar">
+    <div class="pg-pane" data-pgpane="consulta">
     <div class="card"><h2>Consulta de clientes — Cliente 360</h2>
      <p class="sub">Consulta <b>universal, todas as empresas</b>: digite o <b>nome do cliente</b> (ou CNPJ, nº do pedido ou NF) e o sistema traz tudo dele no período filtrado — cadastro, pedidos de embalagens e saneantes e títulos vencidos/a vencer. A sincronização com o Omie fica em <b>Configurações → Sincronização do Omie</b>.</p>
      <div class="toolbar">
@@ -845,6 +847,28 @@ td,th{overflow-wrap:break-word}
       <button class="btn ghost" type="button" onclick="buscarClienteOmieAgora()">Buscar no Omie agora</button>
      </div>
      <div id="consultaResultado"><div class="empty">Nenhuma consulta ainda. Digite o nome do cliente (ou CNPJ, pedido ou NF) e clique em Consultar — os dados vêm da sincronização do Omie feita em Configurações.</div></div>
+    </div>
+    </div>
+    <div class="pg-pane" data-pgpane="fila">
+    <div class="card"><h2>Fila de cobrança</h2>
+     <p class="sub">Títulos em aberto sincronizados do Omie, com prioridade por atraso e contato. Selecione títulos de <b>um mesmo cliente</b> para cobrar em lote.</p>
+     <div class="toolbar">
+      <div class="grow"><label class="fl" for="cobFilaBusca">Buscar cliente / CNPJ / documento / pedido</label><input class="search" id="cobFilaBusca" type="text" placeholder="Nome, CNPJ, título, NF..." oninput="renderCobrancaFila()"></div>
+      <div><label class="fl" for="cobFilaSit">Situação</label><select id="cobFilaSit" onchange="renderCobrancaFila()"><option value="">Todos abertos</option><option value="vencido">Vencidos</option><option value="7d">Vence em 7 dias</option><option value="avencer">A vencer</option></select></div>
+      <div><label class="fl" for="cobFilaEmpresa">Empresa</label><select id="cobFilaEmpresa" onchange="renderCobrancaFila()"><option value="">Todas</option></select></div>
+      <div><label class="fl" for="cobFilaContato">Contato</label><select id="cobFilaContato" onchange="renderCobrancaFila()"><option value="">Todos</option><option value="sem_email">Sem e-mail</option><option value="sem_whats">Sem WhatsApp</option><option value="sem_contato">Sem contato</option></select></div>
+      <div><label class="fl" for="cobFilaCobranca">Cobrança</label><select id="cobFilaCobranca" onchange="renderCobrancaFila()"><option value="">Todos</option><option value="sem">Sem cobrança registrada</option><option value="7mais">Cobrados há 7+ dias</option><option value="hoje">Cobrados hoje</option></select></div>
+      <div><label class="fl" for="cobFilaOrdem">Ordenar por</label><select id="cobFilaOrdem" onchange="renderCobrancaFila()"><option value="vencimento">Vencimento</option><option value="valor">Maior valor</option><option value="atraso">Maior atraso</option></select></div>
+     </div>
+     <div class="kpis" id="cobFilaKpis"></div>
+     <div class="toolbar" style="margin-top:10px">
+      <button class="btn sm ghost" type="button" onclick="cobFilaSelecionarVisiveis(true)">Selecionar visíveis</button>
+      <button class="btn sm ghost" type="button" onclick="cobFilaSelecionarVisiveis(false)">Limpar seleção</button>
+      <button class="btn sm prim" type="button" onclick="cobrarSelecionadosFila()">Cobrar selecionados</button>
+      <span class="mut" id="cobFilaSelInfo"></span>
+     </div>
+     <div class="tblwrap"><table><thead><tr><th style="width:34px"><input type="checkbox" id="cobFilaCheckAll" onchange="cobFilaSelecionarVisiveis(this.checked)"></th><th>Cliente</th><th>CNPJ</th><th>Empresa</th><th>Documento</th><th>NF / Pedido</th><th>Vencimento</th><th class="num">Atraso</th><th class="num">Valor</th><th>Situação</th><th>Última cobrança</th><th>Próximo retorno / promessa</th><th>Ações</th></tr></thead><tbody id="tbCobrancaFila"></tbody></table><div class="empty" id="emptyCobrancaFila" hidden>Nenhum título em aberto com esse filtro.</div></div>
+    </div>
     </div>
    </section>
 
@@ -1225,6 +1249,8 @@ function defaultState(){
            estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {}, saneantesKw: "", ajustesEstoque: [], contatosCliente: {}, solicitacoes: [],
            usuarios: USUARIOS_PADRAO.map(u=>({...u})),
            cobranca: JSON.parse(JSON.stringify(COBRANCA_PADRAO)),
+           cobrancasHistorico: [],
+           cobrancaAcomp: {},
            permissoes: {}, smtp: {host:"", porta:"587", usuario:"", senha:"", tls:true, remetente:""},
            configOmie: {ativa:0, empresas:[
              {nome:"OX COMÉRCIO", cnpj:"", endpoint:"https://app.omie.com.br/api/v1/", appKey:"", appSecret:"", ativo:true},
@@ -1308,6 +1334,8 @@ if(!S.cobranca || typeof S.cobranca!=="object" || (+S.cobranca.versao||0) < (+CO
   _cp.emailDe = (S.cobranca && S.cobranca.emailDe) || "";
   S.cobranca = _cp;
 }
+if(!Array.isArray(S.cobrancasHistorico)) S.cobrancasHistorico = [];
+if(!S.cobrancaAcomp || typeof S.cobrancaAcomp!=="object" || Array.isArray(S.cobrancaAcomp)) S.cobrancaAcomp = {};
 
 function logAuditoria(acao, detalhe, extra){
   try{
@@ -1805,6 +1833,7 @@ const PG_TABS = {
   custos:[["mensal","Custos mensais"],["analise","Análise do custo fixo"]],
   resumo:[["liberar","Liberar e acompanhar"],["historico","Histórico de vendas importado"]],
   vendas:[["pedidos","Pedidos no período"],["oportunidades","Oportunidades"],["semcompra","Clientes sem compra"],["inadimplentes","Em aberto / inadimplentes"]],
+  consultar:[["consulta","Consulta do cliente"],["fila","Fila de cobrança"]],
   config:[["cadastros","Cadastros"],["acesso","Acesso e e-mail"],["omie","Omie e cobrança"],["sistema","Banco, logo e backup"],["parametros","Margens"]]
 };
 const PG_TAB_N = {
@@ -2082,9 +2111,35 @@ function renderDashboard(){
     : "<li>Nada em alerta. Todos os produtos estão acima da margem-alvo.</li>";
   const top = SEED.resumo.slice().sort((a,b)=>(+b.receita||0)-(+a.receita||0)).slice(0,5);
   const tmax = Math.max(1, ...top.map(m=>+m.receita||0));
-  const elTop5 = $("topBars");
+    const elTop5 = $("topBars");
   if(elTop5) elTop5.innerHTML = top.map(m =>
     `<div class="bar-row" style="grid-template-columns:230px 1fr 110px"><span title="${esc(m.produto)}">${esc(m.produto.length>34?m.produto.slice(0,34)+"…":m.produto)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round((+m.receita||0)/tmax*100)}%"></div></div><b>${money(m.receita)}</b></div>`).join("");
+
+  // Cobrança - alertas acionáveis
+  try{
+    const hojeIso = new Date().toISOString().slice(0,10);
+    const em7Iso = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+    const titsAb = (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok");
+    const vencidos = titsAb.filter(tt=>String(tt.vencimento||"") < hojeIso);
+    const vence7 = titsAb.filter(tt=>{ const v=String(tt.vencimento||""); return v>=hojeIso && v<=em7Iso; });
+    const semContato = titsAb.filter(tt=>{ const c=contatoTitulo(tt, clienteDoCodigo(tt.empresa,tt.clienteCod)); return !emailsDoCli(c).length && !telefonesDoCli(c).length; });
+    const promHoje = titsAb.filter(tt=>{ const a=acompCobrancaGet(tt.codigo)||{}; return String(a.promessaPara||"")===hojeIso; });
+    const cobHoje = (typeof cobrancasFeitasHoje==='function') ? cobrancasFeitasHoje() : [];
+    const sum = arr => arr.reduce((a,t)=>a+(+t.valor||0),0);
+    const sumLog = arr => arr.reduce((a,l)=>a+(+l.total||0),0);
+    const cards = [
+      {label:"Vencidos", qtd:vencidos.length, val:sum(vencidos), cls:vencidos.length?"bad":"good", filtro:{sit:"vencido"}},
+      {label:"Vence em 7 dias", qtd:vence7.length, val:sum(vence7), cls:vence7.length?"warn":"good", filtro:{sit:"7d"}},
+      {label:"Sem contato", qtd:semContato.length, val:sum(semContato), cls:semContato.length?"warn":"good", filtro:{contato:"sem_contato"}},
+      {label:"Promessas para hoje", qtd:promHoje.length, val:sum(promHoje), cls:promHoje.length?"warn":"good", filtro:{promessaHoje:"1"}},
+      {label:"Cobranças feitas hoje", qtd:cobHoje.length, val:sumLog(cobHoje), cls:"good", filtro:{cobranca:"hoje"}}
+    ];
+    const elCob = $("dashCobranca");
+    if(elCob){
+      elCob.innerHTML = `<div class="kpis">` + cards.map((c)=>`<div class="kpi stat ${c.cls}" style="cursor:pointer" onclick='abrirFilaCobranca(${JSON.stringify(c.filtro)})' role="button" tabindex="0"><small>${esc(c.label)}</small><b>${c.qtd}</b><span class="ksub">${money(c.val)}</span></div>`).join("") + `</div>
+      <p class="sub" style="margin-top:8px">Clique em um card para abrir a <b>Fila de cobrança</b> com o filtro aplicado.</p>`;
+    }
+  }catch(e){ const elCob=$("dashCobranca"); if(elCob) elCob.innerHTML='<p class="mut">Não foi possível carregar os alertas de cobrança.</p>'; }
 }
 function preencherPremissas(){
   const el = $("premGrid");
@@ -4433,6 +4488,92 @@ window.apagarContatoCliente = function(chave, tipo, id, valor){
 };
 
 /* ---------- cobrança (WhatsApp / e-mail) ---------- */
+function normalizarChaveCliCobranca(v){
+  return String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function chavesClienteCobranca(cli, tits){
+  const out = [];
+  const cnpj = soDigC(cli && (cli.cnpj||cli.cnpj_cpf));
+  if(cnpj) out.push("cnpj:"+cnpj);
+  const cod = String((cli && (cli.codigo||cli.codigo_cliente_omie)) || (tits&&tits[0]&&tits[0].clienteCod) || "").trim();
+  if(cod) out.push("cod:"+cod);
+  const nome = normalizarChaveCliCobranca((cli && (cli.fantasia||cli.razao)) || (tits&&tits[0]&&tits[0].razao) || "");
+  if(nome) out.push("nome:"+nome);
+  return out;
+}
+function tituloCobrancaSnap(tt){
+  return {
+    codigo: String(tt && (tt.codigo||tt.codigo_lancamento_omie||tt.nCodTitulo||"") || ""),
+    tituloNum: String(tt && (tt.tituloNum||tt.numero_documento||tt.nNumeroTitulo||"") || ""),
+    parcela: String(tt && (tt.parcela||tt.numero_parcela||"") || ""),
+    vencimento: String(tt && (tt.vencimento||tt.data_vencimento||"") || ""),
+    valor: +((tt && tt.valor)!=null ? tt.valor : 0) || 0,
+    pedido: String(tt && (tt.pedido||tt.numero_pedido||"") || ""),
+    nf: String(tt && (tt.nf||tt.numero_documento_fiscal||"") || ""),
+    empresa: String(tt && (tt.empresa||tt.nomeEmpresa||"") || "")
+  };
+}
+function registrarCobrancaLog(entry){
+  if(!Array.isArray(S.cobrancasHistorico)) S.cobrancasHistorico = [];
+  const sess = (typeof sessao==="function" ? sessao() : null) || {};
+  const e = Object.assign({
+    id: "cob_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8),
+    dataISO: new Date().toISOString(),
+    usuario: String(sess.nome || sess.email || sess.login || "sistema"),
+    usuarioEmail: String(sess.email || ""),
+    canal: "email",
+    acao: "enviado",
+    cliente: "",
+    cnpj: "",
+    contato: "",
+    titulos: [],
+    total: 0,
+    assunto: "",
+    erro: ""
+  }, entry||{});
+  e.titulos = Array.isArray(e.titulos) ? e.titulos.map(tituloCobrancaSnap) : [];
+  e.total = +e.total || e.titulos.reduce((a,t)=>a+(+t.valor||0),0);
+  S.cobrancasHistorico.unshift(e);
+  if(S.cobrancasHistorico.length > 1500) S.cobrancasHistorico = S.cobrancasHistorico.slice(0,1500);
+  save();
+  return e;
+}
+function cobrancaLogsDoCliente(cli, tits){
+  const keys = new Set(chavesClienteCobranca(cli, tits));
+  return (S.cobrancasHistorico||[]).filter(log=>{
+    const lkeys = new Set(chavesClienteCobranca({cnpj:log.cnpj, razao:log.cliente, fantasia:""}, []));
+    for(const k of keys){ if(k && lkeys.has(k)) return true; }
+    return false;
+  });
+}
+function ultimoLogCobrancaCliente(cli, tits){ return cobrancaLogsDoCliente(cli,tits)[0] || null; }
+function cobrancasFeitasHoje(){
+  const hoje = new Date().toISOString().slice(0,10);
+  return (S.cobrancasHistorico||[]).filter(l=>String(l.dataISO||"").slice(0,10)===hoje && l.acao!=="falha");
+}
+function acompCobrancaGet(codigo){ if(!S.cobrancaAcomp || typeof S.cobrancaAcomp!=="object") S.cobrancaAcomp={}; return S.cobrancaAcomp[String(codigo||"")] || null; }
+function acompCobrancaSet(codigo, patch){
+  if(!S.cobrancaAcomp || typeof S.cobrancaAcomp!=="object") S.cobrancaAcomp={};
+  const k = String(codigo||""); if(!k) return null;
+  const sess = (typeof sessao==="function"?sessao():null)||{};
+  const cur = S.cobrancaAcomp[k] || {status:"PENDENTE", promessaPara:"", proximoRetorno:"", obs:"", responsavel:""};
+  S.cobrancaAcomp[k] = Object.assign({}, cur, patch||{}, {atualizadoEm:new Date().toISOString(), atualizadoPor:String(sess.nome||sess.email||"sistema")});
+  save();
+  return S.cobrancaAcomp[k];
+}
+function acompStatusLabel(st){
+  const m={PENDENTE:"Pendente",PROMESSA:"Promessa",NEGOCIACAO:"Negociação",SEM_CONTATO:"Sem contato",CONTESTADO:"Contestado",AGUARDANDO_COMPROVANTE:"Aguardando comprovante"};
+  return m[String(st||"").toUpperCase()] || (st||"Pendente");
+}
+function acompStatusCls(st){
+  st=String(st||"").toUpperCase();
+  if(st==="PROMESSA"||st==="AGUARDANDO_COMPROVANTE") return "warn";
+  if(st==="CONTESTADO") return "bad";
+  if(st==="NEGOCIACAO") return "info";
+  if(st==="SEM_CONTATO") return "bad";
+  return "";
+}
+window.__cobWhatsSel = window.__cobWhatsSel || {};
 const ICO_WA = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;display:block;flex:0 0 auto"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
 const ICO_MAIL = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;display:block;flex:0 0 auto"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="m22 6-10 7L2 6"/></svg>`;
 function cobrancaCfg(){ if(!S.cobranca || typeof S.cobranca!=="object") S.cobranca = JSON.parse(JSON.stringify(COBRANCA_PADRAO)); return S.cobranca; }
@@ -4453,23 +4594,43 @@ function cobrancaTexto(tpl, cli, tits, sep){
   };
   return String(tpl||"").replace(/\{(\w+)\}/g, (m,k)=> rep[k]!==undefined ? rep[k] : m);
 }
-function celularDoCli(cli){
-  if(!cli) return "";
-  const nums = [cli.tel1, cli.tel2].map(soDigC).filter(d => d.length===10 || d.length===11);
-  const cel = nums.find(d => d.length===11 && d[2]==="9");
-  return cel || nums[0] || "";
+function telefonesDoCli(cli){
+  if(!cli) return [];
+  const lista = (typeof contatosCliLista === "function" ? contatosCliLista(cli, "telefone") : []).map(x=>({id:String(x.id||""), valor:String(x.valor||"").trim(), dig:soDigC(x.valor)}));
+  const base = [cli.tel1, cli.tel2].map(v=>String(v||"").trim()).filter(Boolean);
+  base.forEach(v=>{ const dig=soDigC(v); if(dig && !lista.some(x=>x.dig===dig)) lista.push({id:"",valor:v,dig}); });
+  const out = [];
+  lista.forEach(x=>{ const dig=x.dig||soDigC(x.valor); if(!(dig.length===10||dig.length===11)) return; if(out.some(y=>y.dig===dig)) return; out.push({id:x.id, valor:x.valor, dig, cel:dig.length===11&&dig[2]==="9"}); });
+  out.sort((a,b)=>(b.cel?1:0)-(a.cel?1:0));
+  return out;
 }
-function waLinkCob(cli, tits){
+function celularDoCli(cli, telEscolhido){
+  const escDig = soDigC(telEscolhido);
+  if(escDig && (escDig.length===10 || escDig.length===11)) return escDig;
+  const tels = telefonesDoCli(cli);
+  return tels.length ? tels[0].dig : "";
+}
+function emailsDoCli(cli){
+  if(!cli) return [];
+  const lista = (typeof contatosCliLista === "function" ? contatosCliLista(cli, "email") : []).map(x=>({id:String(x.id||""), valor:String(x.valor||"").trim().toLowerCase()}));
+  const base = String(cli.email||"").trim().toLowerCase();
+  if(base && !lista.some(x=>x.valor===base)) lista.unshift({id:"",valor:base});
+  const out = [];
+  lista.forEach(x=>{ const v=String(x.valor||"").trim().toLowerCase(); if(!v || !v.includes("@")) return; if(out.some(y=>y.valor===v)) return; out.push({id:x.id,valor:v}); });
+  return out;
+}
+function waLinkCob(cli, tits, telEscolhido){
   if(!tits || !tits.length) return "";
-  const tel = celularDoCli(cli);
+  const tel = celularDoCli(cli, telEscolhido);
   if(!tel) return "";
   return "https://wa.me/55" + tel + "?text=" + encodeURIComponent(cobrancaTexto(cobrancaCfg().whatsapp, cli, tits));
 }
-function mailLinkCob(cli, tits){
-  if(!cli || !cli.email || !tits || !tits.length) return "";
+function mailLinkCob(cli, tits, emailEscolhido){
+  const para = String(emailEscolhido || (cli && cli.email) || "").trim();
+  if(!para || !tits || !tits.length) return "";
   const cfg = cobrancaCfg();
   const corpo = cobrancaTexto(cfg.email, cli, tits, "\n");
-  return "mailto:" + encodeURIComponent(cli.email) + "?subject=" + encodeURIComponent(cobrancaTexto(cfg.assunto, cli, tits)) + "&body=" + encodeURIComponent(corpo);
+  return "mailto:" + encodeURIComponent(para) + "?subject=" + encodeURIComponent(cobrancaTexto(cfg.assunto, cli, tits)) + "&body=" + encodeURIComponent(corpo);
 }
 function removerTituloCobranca(idx){
   const d = window.__cobModalAtual;
@@ -4579,28 +4740,44 @@ function dadosCobrancaAtual(fonte){
   const d = fonte || window.__cobModalAtual || window.__cobAtual;
   if(!d || !d.tits || !d.tits.length) return null;
   const cli = d.cli || {};
-  const para = String(cli.email || "").trim();
+  const emails = emailsDoCli(cli);
+  const para = String((d.emailEscolhido || (cli && cli.email) || (emails[0]&&emails[0].valor) || "")).trim();
   const assunto = cobrancaTexto(cobrancaCfg().assunto, cli, d.tits);
   const texto = cobrancaTexto(cobrancaCfg().email, cli, d.tits, "\n");
   const html = cobrancaHtml(cli, d.tits);
   const htmlPreview = cobrancaHtml(cli, d.tits, {preview:true});
   const nome = (cli && (cli.fantasia || cli.razao)) || (d.tits[0] && d.tits[0].razao) || "cliente";
-  return {cli, tits:d.tits, para, assunto, texto, html, htmlPreview, nome};
+  return {cli, tits:d.tits, para, assunto, texto, html, htmlPreview, nome, emails};
+}
+function preencherEmailsModalCobranca(emails, selecionado){
+  const sel = $("cobModalParaSel");
+  if(!sel) return;
+  const arr = Array.isArray(emails) ? emails : [];
+  sel.innerHTML = arr.map(e=>`<option value="${esc(e.valor)}">${esc(e.valor)}</option>`).join("") + `<option value="__outro__">Outro e-mail...</option>`;
+  const tem = arr.some(e=>String(e.valor).toLowerCase()===String(selecionado||"").toLowerCase());
+  if(selecionado && tem){ sel.value = selecionado; }
+  else if(selecionado && !tem){ sel.value = "__outro__"; }
+  else if(arr[0]){ sel.value = arr[0].valor; }
+  else { sel.value = "__outro__"; }
+  sel.style.display = arr.length ? "" : "none";
 }
 function _abrirModalCobrancaCom(dados, opts){
   window.__cobModalAtual = dados;
   const o = opts || {};
   const d = dadosCobrancaAtual(dados);
   if(!d){ msg("Abra a Consulta de um cliente com títulos em aberto primeiro.", false); return; }
-  if(!d.para){ msg("Este cliente não tem e-mail cadastrado.", false); return; }
   const sm = (typeof smtpCfg==="function") ? smtpCfg() : (S.smtp||{});
   const paraAtual = $("cobModalPara") ? String($("cobModalPara").value||"").trim() : "";
+  const assuntoAtual = $("cobModalAssunto") ? String($("cobModalAssunto").value||"") : "";
+  const textoAtual = $("cobModalTexto") ? String($("cobModalTexto").value||"") : "";
+  preencherEmailsModalCobranca(d.emails, (o.preservarEdicao && paraAtual) ? paraAtual : d.para);
   $("cobModalPara").value = (o.preservarEdicao && paraAtual) ? paraAtual : d.para;
-  $("cobModalAssunto").value = d.assunto;
-  $("cobModalTexto").value = d.texto;
+  $("cobModalAssunto").value = (o.preservarEdicao ? assuntoAtual : d.assunto);
+  $("cobModalTexto").value = (o.preservarEdicao ? textoAtual : d.texto);
   $("cobModalDe").value = sm.remetente || sm.usuario || "(remetente não configurado)";
-  $("cobModalResumo").textContent = `${d.nome} • ${d.tits.length} título(s) • ${money(d.tits.reduce((a,t)=>a+(+t.valor||0),0))}`;
-  $("cobModalStatus").textContent = (sm.host && sm.usuario && sm.senha && sm.remetente) ? "Pronto para enviar pelo SMTP configurado. Use o botão − na prévia para retirar um título desta cobrança." : "SMTP incompleto: configure servidor, usuário, senha e remetente em Configurações > Acesso e e-mail.";
+  $("cobModalResumo").textContent = `${d.nome} — ${d.tits.length} título(s) — ${money(d.tits.reduce((a,t)=>a+(+t.valor||0),0))}`;
+  $("cobModalStatus").textContent = (sm.host && sm.usuario && sm.senha && sm.remetente) ? "Pronto para enviar pelo SMTP configurado. Use o botão × na prévia para retirar um título desta cobrança." : "SMTP incompleto: configure servidor, usuário, senha e remetente em Configurações > Acesso e e-mail.";
+  if(!d.para && !o.preservarEdicao) $("cobModalStatus").textContent = "Informe o e-mail do destinatário. " + $("cobModalStatus").textContent;
   const frame = $("cobModalFrame");
   if(frame){
     const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
@@ -4627,6 +4804,242 @@ window.fecharModalCobranca = function(){
   const modal = $("cobModal"); if(modal) modal.classList.remove("on");
 };
 document.addEventListener("keydown", (e)=>{ if(e.key==="Escape") window.fecharModalCobranca(); });
+
+function copiarTextoCobranca(txt){
+  const t = String(txt||"");
+  if(!t){ msg("Nada para copiar.", false); return Promise.resolve(false); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(t).then(()=>{ msg("Mensagem copiada.", true); return true; }).catch(()=>{ return copiarTextoCobrancaFallback(t); });
+  }
+  return Promise.resolve(copiarTextoCobrancaFallback(t));
+}
+function copiarTextoCobrancaFallback(t){
+  try{
+    const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.left="-9999px"; document.body.appendChild(ta); ta.focus(); ta.select();
+    const ok=document.execCommand("copy"); document.body.removeChild(ta); msg(ok?"Mensagem copiada.":"Não foi possível copiar a mensagem.", !!ok); return ok;
+  }catch(e){ msg("Não foi possível copiar a mensagem.", false); return false; }
+}
+window.copiarCobrancaAtual = function(){
+  const d = window.__cobAtual;
+  if(!d || !d.tits || !d.tits.length){ msg("Abra um cliente com títulos em aberto para copiar a mensagem.", false); return; }
+  const cli = d.cli || contatoTitulo(d.tits[0], null);
+  const texto = cobrancaTexto(cobrancaCfg().whatsapp, cli, d.tits);
+  copiarTextoCobranca(texto);
+};
+window.cobWhatsTelChange = function(v){
+  const d = window.__cobAtual;
+  if(!d) return;
+  const key = chavesClienteCobranca(d.cli, d.tits)[0] || "_";
+  window.__cobWhatsSel[key] = String(v||"");
+  renderConsulta();
+};
+window.marcarWhatsappCobradoAtual = function(){
+  const d = window.__cobAtual;
+  if(!d || !d.tits || !d.tits.length){ msg("Abra um cliente com títulos em aberto.", false); return; }
+  const cli = d.cli || contatoTitulo(d.tits[0], null);
+  const key = chavesClienteCobranca(cli, d.tits)[0] || "_";
+  const tel = celularDoCli(cli, window.__cobWhatsSel[key] || "");
+  if(!tel){ msg("Cadastre/selecionar um telefone WhatsApp para registrar esta cobrança.", false); return; }
+  registrarCobrancaLog({
+    canal:"whatsapp", acao:"marcado", cliente:(cli.fantasia||cli.razao||d.tits[0].razao||"cliente"), cnpj:String(cli.cnpj||""),
+    contato:tel, titulos:d.tits, total:d.tits.reduce((a,t)=>a+(+t.valor||0),0), assunto:"", erro:""
+  });
+  msg("Cobrança por WhatsApp marcada como realizada.", true);
+  if(typeof renderConsulta==="function") renderConsulta();
+  if(typeof renderDashboard==="function") renderDashboard();
+};
+
+function cobrancaFilaBase(){
+  const hoje = new Date().toISOString().slice(0,10);
+  const em7 = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  return (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok").map(tt=>{
+    const cliRow = clienteDoCodigo(tt.empresa, tt.clienteCod) || {};
+    const cont = contatoTitulo(tt, cliRow);
+    const nome = (cliRow.fantasia||cliRow.razao||tt.razao||"—");
+    const cnpj = String(cliRow.cnpj||tt.cnpj||"");
+    const sit = tituloSituacao(tt);
+    const atraso = (tt.vencimento && tt.vencimento < hoje) ? Math.max(0, Math.round((new Date(hoje+"T00:00:00") - new Date(tt.vencimento+"T00:00:00"))/86400000)) : 0;
+    const vence7 = !!(tt.vencimento && tt.vencimento>=hoje && tt.vencimento<=em7);
+    const emails = emailsDoCli(cont);
+    const tels = telefonesDoCli(cont);
+    const logs = cobrancaLogsDoCliente(cont, [tt]);
+    const ult = logs[0] || null;
+    const ultDias = ult ? Math.floor((Date.now() - Date.parse(ult.dataISO||""))/86400000) : null;
+    const acomp = acompCobrancaGet(tt.codigo) || {};
+    const cliKey = (soDigC(cnpj) ? "cnpj:"+soDigC(cnpj) : (String(tt.clienteCod||"")?"cod:"+String(tt.clienteCod):"nome:"+normalizarChaveCliCobranca(nome)));
+    return {tt, cliRow, cont, nome, cnpj, sit, atraso, vence7, emails, tels, ult, ultDias, acomp, cliKey,
+      semEmail: !emails.length, semWhats: !tels.length, semContato: (!emails.length && !tels.length)};
+  });
+}
+window.__cobFilaSel = window.__cobFilaSel || new Set();
+function cobrancaFilaFiltrada(){
+  const base = cobrancaFilaBase();
+  const q = String(($("cobFilaBusca")&&$("cobFilaBusca").value)||"").trim().toLowerCase();
+  const sit = String(($("cobFilaSit")&&$("cobFilaSit").value)||"");
+  const emp = String(($("cobFilaEmpresa")&&$("cobFilaEmpresa").value)||"");
+  const contato = String(($("cobFilaContato")&&$("cobFilaContato").value)||"");
+  const cob = String(($("cobFilaCobranca")&&$("cobFilaCobranca").value)||"");
+  const ordem = String(($("cobFilaOrdem")&&$("cobFilaOrdem").value)||"vencimento");
+  const hoje = new Date().toISOString().slice(0,10);
+  let arr = base.filter(r=>{
+    const hay = [r.nome,r.cnpj,r.tt.tituloNum,r.tt.codigo,r.tt.pedido,r.tt.nf,r.tt.empresa].join(" ").toLowerCase();
+    if(q && !hay.includes(q)) return false;
+    if(emp && String(r.tt.empresa||"")!==emp) return false;
+    if(sit==="vencido" && r.sit.cls!=="bad") return false;
+    if(sit==="7d" && !r.vence7) return false;
+    if(sit==="avencer" && !(r.tt.vencimento>=hoje && r.sit.cls!=="bad")) return false;
+    if(contato==="sem_email" && !r.semEmail) return false;
+    if(contato==="sem_whats" && !r.semWhats) return false;
+    if(contato==="sem_contato" && !r.semContato) return false;
+    if(cob==="sem" && r.ult) return false;
+    if(cob==="7mais" && !(r.ult && r.ultDias!=null && r.ultDias>=7)) return false;
+    if(cob==="hoje" && !(r.ult && String(r.ult.dataISO||"").slice(0,10)===hoje)) return false;
+    return true;
+  });
+  if(window.__cobFilaFiltro && window.__cobFilaFiltro.promessaHoje){
+    arr = arr.filter(r=>String(r.acomp.promessaPara||"")===hoje);
+  }
+  arr.sort((a,b)=>{
+    if(ordem==="valor") return (+b.tt.valor||0)-(+a.tt.valor||0);
+    if(ordem==="atraso") return (b.atraso-a.atraso) || String(a.tt.vencimento||"").localeCompare(String(b.tt.vencimento||""));
+    return String(a.tt.vencimento||"9999-99-99").localeCompare(String(b.tt.vencimento||"9999-99-99")) || (b.atraso-a.atraso);
+  });
+  return arr;
+}
+function popularEmpresasFilaCobranca(){
+  const sel = $("cobFilaEmpresa"); if(!sel) return;
+  const cur = sel.value;
+  const emps = [...new Set((S.titulosOmie||[]).map(t=>String(t.empresa||"")).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="">Todas</option>` + emps.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join("");
+  if(emps.includes(cur)) sel.value = cur;
+}
+function renderCobrancaFila(){
+  popularEmpresasFilaCobranca();
+  const box = $("tbCobrancaFila"); if(!box) return;
+  const rows = cobrancaFilaFiltrada();
+  window.__cobFilaVisiveis = rows.map(r=>String(r.tt.codigo||""));
+  const hoje = new Date().toISOString().slice(0,10);
+  const total = rows.reduce((a,r)=>a+(+r.tt.valor||0),0);
+  const vencido = rows.filter(r=>r.sit.cls==="bad").reduce((a,r)=>a+(+r.tt.valor||0),0);
+  const semContato = rows.filter(r=>r.semContato).length;
+  const clientes = new Set(rows.map(r=>r.cliKey)).size;
+  const k = (label,val,cls="",sub="")=>`<div class="kpi stat ${cls}"><small>${label}</small><b>${val}</b>${sub?`<span class="ksub">${sub}</span>`:""}</div>`;
+  const kpis = $("cobFilaKpis");
+  if(kpis) kpis.innerHTML = k("Títulos filtrados", rows.length, "", clientes+" cliente(s)") + k("Total em aberto", money(total), "alert") + k("Vencido", money(vencido), vencido?"bad":"good") + k("Sem contato", semContato, semContato?"warn":"good", "sem e-mail e sem WhatsApp");
+  const selN = rows.filter(r=>window.__cobFilaSel.has(String(r.tt.codigo||""))).length;
+  const selInfo = $("cobFilaSelInfo"); if(selInfo) selInfo.textContent = selN ? (selN+" título(s) selecionado(s)") : "";
+  box.innerHTML = rows.map(r=>{
+    const cod = String(r.tt.codigo||"").replace(/[^0-9A-Za-z._:-]/g,"");
+    const checked = window.__cobFilaSel.has(String(r.tt.codigo||"")) ? "checked" : "";
+    const ult = r.ult ? `${dbr(String(r.ult.dataISO||"").slice(0,10))} ${esc(r.ult.canal||"")} ${esc(r.ult.acao||"")}${r.ult.usuario?`<br><small class="mut">${esc(r.ult.usuario)}</small>`:""}` : `<span class="mut">Sem cobrança</span>`;
+    const prox = [r.acomp.status?`<span class="pill ${acompStatusCls(r.acomp.status)}">${esc(acompStatusLabel(r.acomp.status))}</span>`:"",
+      r.acomp.promessaPara?`<div><small class="mut">Promessa:</small> ${dbr(r.acomp.promessaPara)}</div>`:"",
+      r.acomp.proximoRetorno?`<div><small class="mut">Retorno:</small> ${dbr(r.acomp.proximoRetorno)}</div>`:""
+    ].filter(Boolean).join("") || `<span class="mut">—</span>`;
+    const wa = r.tels[0] ? waLinkCob(r.cont,[r.tt], r.tels[0].dig) : "";
+    return `<tr>
+      <td><input type="checkbox" ${checked} onchange="cobFilaToggleSel('${cod}', this.checked)"></td>
+      <td><a href="#" onclick="abrirConsultaClienteFila('${cod}');return false"><b>${esc(r.nome)}</b></a></td>
+      <td>${esc(fmtCnpj(r.cnpj)||"—")}</td>
+      <td>${esc(r.tt.empresa||"—")}</td>
+      <td><b>${esc(r.tt.tituloNum||r.tt.codigo||"")}</b>${r.tt.parcela?`<br><small class="mut">parcela ${esc(String(r.tt.parcela).split('/')[0])}</small>`:""}</td>
+      <td>${esc(r.tt.nf||"—")}${r.tt.pedido?`<br><small class="mut">Pedido ${esc(r.tt.pedido)}</small>`:""}</td>
+      <td>${dbr(r.tt.vencimento)}</td>
+      <td class="num" style="color:${r.atraso>0?'#be123c':'#64748b'};font-weight:${r.atraso>0?'700':'400'}">${r.atraso>0?r.atraso+"d":"—"}</td>
+      <td class="num">${money(r.tt.valor)}</td>
+      <td>${pill(r.sit.rot, r.sit.cls)}</td>
+      <td>${ult}</td>
+      <td>${prox}</td>
+      <td style="white-space:nowrap">
+        ${wa?`<a class="waic" href="${esc(wa)}" target="_blank" rel="noopener" title="Cobrar por WhatsApp" aria-label="Cobrar por WhatsApp">${ICO_WA}</a>`:`<span class="cobfalta" title="Sem celular cadastrado">WA</span>`}
+        ${r.emails[0]?`<button class="mailic" type="button" onclick="abrirModalCobrancaTitulo('${cod}')" title="Enviar cobrança por e-mail" aria-label="Enviar cobrança por e-mail">${ICO_MAIL}</button>`:`<span class="cobfalta" title="Sem e-mail cadastrado">@</span>`}
+        <button class="btn sm ghost" type="button" onclick="marcarWhatsappCobradoTitulo('${cod}')" title="Marcar WhatsApp como cobrado">WA ok</button>
+        <button class="btn sm ghost" type="button" onclick="abrirAcompCobranca('${cod}')" title="Acompanhar cobrança">Acompanhar</button>
+      </td>
+    </tr>`;
+  }).join("");
+  $("emptyCobrancaFila").hidden = rows.length>0;
+};
+window.cobFilaToggleSel = function(cod, on){ if(on) window.__cobFilaSel.add(String(cod)); else window.__cobFilaSel.delete(String(cod)); const n=(window.__cobFilaVisiveis||[]).filter(c=>window.__cobFilaSel.has(String(c))).length; const info=$("cobFilaSelInfo"); if(info) info.textContent = n? (n+" título(s) selecionado(s)") : ""; };
+window.cobFilaSelecionarVisiveis = function(on){
+  const vis = window.__cobFilaVisiveis || [];
+  vis.forEach(c=>{ if(on) window.__cobFilaSel.add(String(c)); else window.__cobFilaSel.delete(String(c)); });
+  const all = $("cobFilaCheckAll"); if(all) all.checked = !!on;
+  window.renderCobrancaFila();
+};
+window.abrirConsultaClienteFila = function(codigo){
+  const tt = (S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(codigo||""));
+  if(!tt){ msg("Título não encontrado.", false); return; }
+  if($("qConsulta")) $("qConsulta").value = tt.razao || tt.clienteCod || "";
+  irPg("consulta","consultar");
+  consultarCliente360();
+};
+window.marcarWhatsappCobradoTitulo = function(codigo){
+  const tt = (S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(codigo||""));
+  if(!tt){ msg("Título não encontrado.", false); return; }
+  const cont = contatoTitulo(tt, clienteDoCodigo(tt.empresa, tt.clienteCod));
+  const tel = celularDoCli(cont);
+  if(!tel){ msg("Este cliente não tem telefone WhatsApp cadastrado.", false); return; }
+  registrarCobrancaLog({
+    canal:"whatsapp", acao:"marcado", cliente:(cont.fantasia||cont.razao||tt.razao||"cliente"), cnpj:String(cont.cnpj||""),
+    contato:tel, titulos:[tt], total:+tt.valor||0, assunto:"", erro:""
+  });
+  msg("WhatsApp marcado como cobrado.", true);
+  renderCobrancaFila(); if(typeof renderConsulta==="function") renderConsulta(); if(typeof renderDashboard==="function") renderDashboard();
+};
+window.cobrarSelecionadosFila = function(){
+  const ids = [...(window.__cobFilaSel||[])];
+  if(!ids.length){ msg("Selecione ao menos um título.", false); return; }
+  const tits = ids.map(id=>(S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(id))).filter(Boolean);
+  if(!tits.length){ msg("Títulos selecionados não encontrados.", false); return; }
+  const chaves = new Set(tits.map(t=>{ const c=contatoTitulo(t, clienteDoCodigo(t.empresa,t.clienteCod)); return chavesClienteCobranca(c,[t])[0]||String(t.clienteCod||t.razao||""); }));
+  if(chaves.size > 1){ msg("Selecione títulos de um mesmo cliente para cobrar em lote.", false); return; }
+  const cli = contatoTitulo(tits[0], clienteDoCodigo(tits[0].empresa, tits[0].clienteCod));
+  window.__cobModalAtual = {cli, tits};
+  _abrirModalCobrancaCom(window.__cobModalAtual);
+};
+window.abrirAcompCobranca = function(codigo, lote){
+  const ids = Array.isArray(lote) && lote.length ? lote : [String(codigo||"")];
+  const tits = ids.map(id=>(S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(id))).filter(Boolean);
+  if(!tits.length){ msg("Título não encontrado.", false); return; }
+  window.__cobAcompAtual = {codigos: tits.map(t=>String(t.codigo||""))};
+  const a = acompCobrancaGet(tits[0].codigo) || {};
+  $("cobAcompStatus").value = String(a.status||"PENDENTE");
+  $("cobAcompPromessa").value = String(a.promessaPara||"");
+  $("cobAcompRetorno").value = String(a.proximoRetorno||"");
+  $("cobAcompResp").value = String(a.responsavel||"");
+  $("cobAcompObs").value = String(a.obs||"");
+  $("cobAcompResumo").textContent = tits.length===1 ? `Título ${tits[0].tituloNum||tits[0].codigo} — ${dbr(tits[0].vencimento)} — ${money(tits[0].valor)}` : `${tits.length} títulos selecionados`;
+  $("cobAcompModal").classList.add("on");
+};
+window.fecharAcompCobranca = function(){ const m=$("cobAcompModal"); if(m) m.classList.remove("on"); };
+window.salvarAcompCobranca = function(){
+  const d = window.__cobAcompAtual; if(!d || !d.codigos || !d.codigos.length){ window.fecharAcompCobranca(); return; }
+  const patch = {
+    status: String($("cobAcompStatus").value||"PENDENTE"),
+    promessaPara: String($("cobAcompPromessa").value||""),
+    proximoRetorno: String($("cobAcompRetorno").value||""),
+    responsavel: String($("cobAcompResp").value||"").trim(),
+    obs: String($("cobAcompObs").value||"").trim()
+  };
+  d.codigos.forEach(cod=>acompCobrancaSet(cod, patch));
+  msg("Acompanhamento salvo.", true);
+  window.fecharAcompCobranca();
+  renderCobrancaFila(); if(typeof renderConsulta==="function") renderConsulta(); if(typeof renderDashboard==="function") renderDashboard();
+};
+window.abrirFilaCobranca = function(filtro){
+  window.__cobFilaFiltro = Object.assign({}, filtro||{});
+  const f = window.__cobFilaFiltro;
+  if($("cobFilaBusca")) $("cobFilaBusca").value = f.busca || "";
+  if($("cobFilaSit")) $("cobFilaSit").value = f.sit || "";
+  if($("cobFilaEmpresa")) $("cobFilaEmpresa").value = f.empresa || "";
+  if($("cobFilaContato")) $("cobFilaContato").value = f.contato || "";
+  if($("cobFilaCobranca")) $("cobFilaCobranca").value = f.cobranca || "";
+  if($("cobFilaOrdem")) $("cobFilaOrdem").value = f.ordem || "vencimento";
+  irPg("fila","consultar");
+  renderCobrancaFila();
+};
+window.renderCobrancaFila = renderCobrancaFila;
 window.confirmarEnvioCobranca = async function(){
   const d = dadosCobrancaAtual();
   if(!d){ msg("Abra a Consulta de um cliente com títulos em aberto primeiro.", false); return; }
@@ -4647,17 +5060,28 @@ window.confirmarEnvioCobranca = async function(){
   if(st) st.textContent = "Enviando cobrança para " + para + "...";
   try{
     const r = await apiFetch("/api/smtp-send", {method:"POST", body: JSON.stringify({ smtp: sm, to: para, subject: assunto, text: texto, html: d.html, usuario: (sessao()&&sessao().nome)||"sistema", cliente: d.nome })});
+    registrarCobrancaLog({
+      canal:"email", acao:"enviado", cliente:d.nome, cnpj:String(d.cli&&d.cli.cnpj||""), contato:para,
+      titulos:d.tits, total:d.tits.reduce((a,t)=>a+(+t.valor||0),0), assunto, erro:""
+    });
     if(st) st.textContent = (r && r.message) || ("Cobrança enviada para " + para + ".");
     msg((r && r.message) || ("Cobrança enviada para " + para + "."), true);
+    if(typeof renderConsulta==="function") renderConsulta();
+    if(typeof renderDashboard==="function") renderDashboard();
     setTimeout(()=>window.fecharModalCobranca(), 900);
   }catch(e){
     const m = (e && e.message) ? e.message : String(e);
+    registrarCobrancaLog({
+      canal:"email", acao:"falha", cliente:d.nome, cnpj:String(d.cli&&d.cli.cnpj||""), contato:para,
+      titulos:d.tits, total:d.tits.reduce((a,t)=>a+(+t.valor||0),0), assunto, erro:m
+    });
     if(st) st.textContent = "Falha: " + m;
     msg("Falha ao enviar cobrança por SMTP: " + m, false);
   }finally{
     if(btn){ btn.disabled = false; btn.textContent = oldTxt || "Confirmar envio"; }
   }
 };
+
 function contatoTitulo(tt, cli){
   const row = tt ? clienteDoCodigo(tt.empresa, tt.clienteCod) : null;
   const base = { razao: (row&&row.razao) || (cli&&cli.razao) || (tt&&tt.razao) || "",
@@ -4773,29 +5197,53 @@ function renderConsulta360(res){
    `</tbody></table><div class="empty" id="empty360Ped" ${pedOrd.length?"hidden":""}>Nenhum pedido deste cliente no período filtrado — amplie as datas acima e sincronize em Configurações → Sincronização do Omie.</div></div></div>`;
   const titOrd=[...titulos].sort((a,b)=>String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
   const contTodos = titAbertos.length ? contatoTitulo(titAbertos[0], cli) : null;
-  const waTodos = contTodos ? waLinkCob(contTodos, titAbertos) : "";
-  const mlTodos = contTodos ? mailLinkCob(contTodos, titAbertos) : "";
+  const _ck = chavesClienteCobranca((cli||contTodos||{}), titAbertos)[0] || "_";
+  const _tels = contTodos ? telefonesDoCli(contTodos) : [];
+  const _telSel = (window.__cobWhatsSel && window.__cobWhatsSel[_ck]) || (_tels[0] ? _tels[0].dig : "");
+  const waTodos = contTodos ? waLinkCob(contTodos, titAbertos, _telSel) : "";
   window.__consultaCliAtual = cli || null;
   window.__cobAtual = titAbertos.length ? {cli:(cli||contTodos), tits:titAbertos} : (cli ? {cli:cli, tits:[]} : null);
-      const cobBar = titAbertos.length ? `<div class="cobbar"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) • ${money(emAberto)}):</span>
-    ${waTodos?`<a class="btn sm" href="${esc(waTodos)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_WA} WhatsApp</a>`:`<span class="mut">sem celular cadastrado</span>`}
-    ${(contTodos && contTodos.email) ? `<button class="btn sm prim" type="button" onclick="abrirModalCobranca()" title="Revisar e confirmar o envio da cobrança por e-mail" style="display:inline-flex;align-items:center;gap:6px">${ICO_MAIL} Enviar cobrança</button>` : `<span class="mut">sem e-mail cadastrado</span>`}
-   </div>` : "";
-  h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança — os ícones abrem o WhatsApp/e-mail do cliente com a mensagem pronta (modelos em Configurações → Cobrança).</p>
+  const _telSelHtml = _tels.length>1 ? `<select id="cobWhatsTel" class="btn sm ghost" style="padding:4px 8px;max-width:220px" onchange="cobWhatsTelChange(this.value)">${_tels.map(t=>`<option value="${esc(t.dig)}" ${t.dig===_telSel?'selected':''}>${esc(t.valor)}</option>`).join('')}</select>` : (_tels[0]?`<span class="mut">WhatsApp: ${esc(_tels[0].valor)}</span>`:`<span class="mut">sem celular cadastrado</span>`);
+  const _ult = ultimoLogCobrancaCliente((cli||contTodos||{}), titAbertos);
+  const _ultHtml = _ult ? `<div class="mut" style="margin-top:8px"><b>Última cobrança:</b> ${dbr(String(_ult.dataISO||'').slice(0,10))} ${esc(String(_ult.dataISO||'').slice(11,16))} · ${esc(_ult.canal||'')} · ${esc(_ult.acao||'')} · ${esc(_ult.usuario||'')}${_ult.contato?` · ${esc(_ult.contato)}`:''}${_ult.erro?` · <span style="color:#be123c">${esc(_ult.erro)}</span>`:''}</div>` : `<div class="mut" style="margin-top:8px"><b>Última cobrança:</b> nenhuma registrada.</div>`;
+  const _histCli = cobrancaLogsDoCliente((cli||contTodos||{}), titAbertos).slice(0,20);
+  const _histHtml = _histCli.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:12px;color:#334155">Histórico de cobranças do cliente (${_histCli.length})</summary>
+    <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>Data/hora</th><th>Canal</th><th>Ação</th><th>Usuário</th><th>Contato</th><th>Títulos</th><th class="num">Total</th><th>Assunto/erro</th></tr></thead><tbody>
+    ${_histCli.map(l=>`<tr><td>${dbr(String(l.dataISO||'').slice(0,10))} ${esc(String(l.dataISO||'').slice(11,16))}</td><td>${esc(l.canal||'')}</td><td>${esc(l.acao||'')}</td><td>${esc(l.usuario||'')}</td><td>${esc(l.contato||'')}</td><td>${(l.titulos||[]).length}</td><td class="num">${money(l.total)}</td><td>${esc(l.erro||l.assunto||'')}</td></tr>`).join('')}
+    </tbody></table></div></details>` : `<div class="mut" style="margin-top:8px">Sem histórico de cobrança para este cliente.</div>`;
+  const _logsRecentes = (S.cobrancasHistorico||[]).slice(0,15);
+  const _logsRecentesHtml = `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:12px;color:#334155">Últimos registros de cobrança (geral)</summary>
+    <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>Data/hora</th><th>Cliente</th><th>Canal</th><th>Ação</th><th>Usuário</th><th class="num">Total</th><th>Contato</th></tr></thead><tbody>
+    ${_logsRecentes.length?_logsRecentes.map(l=>`<tr><td>${dbr(String(l.dataISO||'').slice(0,10))} ${esc(String(l.dataISO||'').slice(11,16))}</td><td>${esc(l.cliente||'')}</td><td>${esc(l.canal||'')}</td><td>${esc(l.acao||'')}</td><td>${esc(l.usuario||'')}</td><td class="num">${money(l.total)}</td><td>${esc(l.contato||'')}</td></tr>`).join(''):`<tr><td colspan="7" class="mut">Nenhuma cobrança registrada.</td></tr>`}
+    </tbody></table></div></details>`;
+  const cobBar = titAbertos.length ? `<div class="cobbar" style="flex-wrap:wrap;gap:8px"><span class="mut"><b>Cobrar em aberto</b> (${titAbertos.length} título(s) — ${money(emAberto)}):</span>
+    ${_telSelHtml}
+    ${waTodos?`<a class="btn sm" href="${esc(waTodos)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">${ICO_WA} WhatsApp</a>`:``}
+    ${(contTodos && (contTodos.email || emailsDoCli(contTodos).length)) ? `<button class="btn sm prim" type="button" onclick="abrirModalCobranca()" title="Revisar e confirmar o envio da cobrança por e-mail" style="display:inline-flex;align-items:center;gap:6px">${ICO_MAIL} Enviar cobrança</button>` : `<span class="mut">sem e-mail cadastrado</span>`}
+    <button class="btn sm ghost" type="button" onclick="copiarCobrancaAtual()">Copiar mensagem</button>
+    <button class="btn sm ghost" type="button" onclick="marcarWhatsappCobradoAtual()">Marcar WhatsApp como cobrado</button>
+   </div>${_ultHtml}${_histHtml}${_logsRecentesHtml}` : `${_ultHtml}${_histHtml}${_logsRecentesHtml}`;
+  h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança — os ícones abrem WhatsApp/e-mail com mensagem pronta. Acompanhamento e histórico ficam vinculados ao cliente.</p>
    ${cobBar}
-   <div class="tblwrap"><table><thead><tr><th>Documento</th><th>NF</th><th>Pedido</th><th>Emissão</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Cobrar</th></tr></thead><tbody>` +
+   <div class="tblwrap"><table><thead><tr><th>Documento</th><th>NF</th><th>Pedido</th><th>Emissão</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Acompanhamento</th><th>Cobrar</th></tr></thead><tbody>` +
    titOrd.map(tt=>{
      const sit=tituloSituacao(tt);
      const aberto = sit.cls!=="ok";
      const cont = aberto ? contatoTitulo(tt, cli) : null;
-     const wa = aberto ? waLinkCob(cont, [tt]) : "";
+     const wa = aberto ? waLinkCob(cont, [tt], _telSel) : "";
      const ml = aberto ? mailLinkCob(cont, [tt]) : "";
-          const codTit = String(tt.codigo||"").replace(/'/g,"");
+     const codTit = String(tt.codigo||"").replace(/[^0-9A-Za-z._:-]/g,"");
+     const acomp = acompCobrancaGet(tt.codigo) || {};
+     const acompHtml = `<span class="pill ${acompStatusCls(acomp.status)}">${esc(acompStatusLabel(acomp.status||'PENDENTE'))}</span>`
+       + (acomp.promessaPara?`<div><small class="mut">Promessa:</small> ${dbr(acomp.promessaPara)}</div>`:"")
+       + (acomp.proximoRetorno?`<div><small class="mut">Retorno:</small> ${dbr(acomp.proximoRetorno)}</div>`:"")
+       + (aberto?`<div><button class="btn sm ghost" type="button" onclick="abrirAcompCobranca('${codTit}')">Acompanhar</button></div>`:"");
      const cob = aberto
        ? (wa?`<a class="waic" href="${esc(wa)}" target="_blank" rel="noopener" title="Cobrar por WhatsApp" aria-label="Cobrar por WhatsApp">${ICO_WA}</a>`:`<span class="cobfalta" title="Sem celular cadastrado">WA</span>`) +
-         (ml?`<button class="mailic" type="button" onclick="abrirModalCobrancaTitulo('${String(codTit).replace(/[^0-9A-Za-z._:-]/g,'')}')" title="Revisar e enviar cobrança por e-mail" aria-label="Enviar cobrança por e-mail">${ICO_MAIL}</button>`:`<span class="cobfalta" title="Sem e-mail cadastrado">@</span>`)
+         ((cont && (cont.email||emailsDoCli(cont).length))?`<button class="mailic" type="button" onclick="abrirModalCobrancaTitulo('${codTit}')" title="Revisar e enviar cobrança por e-mail" aria-label="Enviar cobrança por e-mail">${ICO_MAIL}</button>`:`<span class="cobfalta" title="Sem e-mail cadastrado">@</span>`) +
+         `<button class="btn sm ghost" type="button" onclick="marcarWhatsappCobradoTitulo('${codTit}')" title="Marcar WhatsApp como cobrado">WA ok</button>`
        : "—";
-     return `<tr><td><b>${esc(tt.tituloNum||"—")}</b>${tt.parcela?`<br><small class="mut">parcela ${esc(tt.parcela)}</small>`:""}</td><td>${esc(tt.nf||"—")}</td><td>${esc(tt.pedido||"—")}</td><td>${dbr(tt.emissao)}</td><td>${dbr(tt.vencimento)}</td><td class="num">${money(tt.valor)}</td><td>${pill(sit.rot,sit.cls)}</td><td style="white-space:nowrap">${cob}</td></tr>`;
+     return `<tr><td><b>${esc(tt.tituloNum||"—")}</b>${tt.parcela?`<br><small class="mut">parcela ${esc(tt.parcela)}</small>`:""}</td><td>${esc(tt.nf||"—")}</td><td>${esc(tt.pedido||"—")}</td><td>${dbr(tt.emissao)}</td><td>${dbr(tt.vencimento)}</td><td class="num">${money(tt.valor)}</td><td>${pill(sit.rot,sit.cls)}</td><td>${acompHtml}</td><td style="white-space:nowrap">${cob}</td></tr>`;
    }).join("") +
    `</tbody></table><div class="empty" id="empty360Tit" ${titOrd.length?"hidden":""}>Nenhum título em aberto sincronizado para este cliente.</div></div></div>`;
   box.innerHTML=h;
@@ -4873,6 +5321,7 @@ function renderConsulta(){
   renderSyncConfig();
   const termo=(($("qConsulta")&&$("qConsulta").value)||"").trim();
   if(termo) window.consultarCliente360(); else renderConsulta360(resolverCliente360(""));
+  try{ if(typeof renderCobrancaFila==="function") renderCobrancaFila(); }catch(e){}
 }
 
 function renderFechamento(){
@@ -5205,6 +5654,37 @@ applyLogo();
 router();
 carregarEstadoRemoto(false).then(()=>{ if(sessao()) autoSyncSePrecisar(); });
 </script>
+<div class="modal-backdrop" id="cobAcompModal" onclick="if(event.target===this)fecharAcompCobranca()">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="cobAcompTitle" style="max-width:760px">
+    <div class="modal-hd">
+      <div>
+        <h3 id="cobAcompTitle">Acompanhamento da cobrança</h3>
+        <p id="cobAcompResumo">Registre o status de acompanhamento deste título.</p>
+      </div>
+      <button class="btn ghost sm" type="button" onclick="fecharAcompCobranca()">Fechar</button>
+    </div>
+    <div class="modal-bd" style="display:block">
+      <div class="formgrid">
+        <div class="fld s4"><label class="fl" for="cobAcompStatus">Status</label><select id="cobAcompStatus">
+          <option value="PENDENTE">Pendente</option>
+          <option value="PROMESSA">Promessa de pagamento</option>
+          <option value="NEGOCIACAO">Em negociação</option>
+          <option value="SEM_CONTATO">Sem contato</option>
+          <option value="CONTESTADO">Contestado</option>
+          <option value="AGUARDANDO_COMPROVANTE">Aguardando comprovante</option>
+        </select></div>
+        <div class="fld s4"><label class="fl" for="cobAcompPromessa">Promessa para</label><input type="date" id="cobAcompPromessa"></div>
+        <div class="fld s4"><label class="fl" for="cobAcompRetorno">Próximo retorno</label><input type="date" id="cobAcompRetorno"></div>
+        <div class="fld s6"><label class="fl" for="cobAcompResp">Responsável</label><input type="text" id="cobAcompResp" placeholder="Nome do responsável"></div>
+        <div class="fld s12"><label class="fl" for="cobAcompObs">Observação</label><textarea id="cobAcompObs" style="min-height:110px" placeholder="Ex.: cliente pediu boleto atualizado, vai pagar amanhã..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn ghost" type="button" onclick="fecharAcompCobranca()">Cancelar</button>
+      <button class="btn prim" type="button" onclick="salvarAcompCobranca()">Salvar acompanhamento</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="cobModal" onclick="if(event.target===this)fecharModalCobranca()">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="cobModalTitle">
     <div class="modal-head">
@@ -5218,7 +5698,9 @@ carregarEstadoRemoto(false).then(()=>{ if(sessao()) autoSyncSePrecisar(); });
       <div class="modal-col">
         <div class="formgrid" style="margin-bottom:0">
           <div class="fld s12"><label class="fl" for="cobModalDe">Remetente (configurado no SMTP)</label><input type="text" id="cobModalDe" readonly></div>
-          <div class="fld s12"><label class="fl" for="cobModalPara">Para</label><input type="email" id="cobModalPara"></div>
+          <div class="fld s12"><label class="fl" for="cobModalPara">Para</label>
+           <select id="cobModalParaSel" style="margin-bottom:6px;display:none" onchange="(function(v){ var i=$('cobModalPara'); if(!i) return; if(v==='__outro__'){ i.value=''; i.focus(); } else { i.value=v; } if(window.__cobModalAtual) window.__cobModalAtual.emailEscolhido=(v==='__outro__'?'':v); })(this.value)"></select>
+           <input type="email" id="cobModalPara" placeholder="email@cliente.com.br" oninput="if(window.__cobModalAtual) window.__cobModalAtual.emailEscolhido=this.value"></div>
           <div class="fld s12"><label class="fl" for="cobModalAssunto">Assunto</label><input type="text" id="cobModalAssunto"></div>
           <div class="fld s12"><label class="fl" for="cobModalTexto">Mensagem (texto)</label><textarea id="cobModalTexto" style="min-height:220px"></textarea></div>
         </div>
