@@ -1016,20 +1016,23 @@ td,th{overflow-wrap:break-word}
      <div class="cad-pane" data-cad="usuarios">
       <div class="card" id="cfgSecUsuarios"><h2>Usuários</h2>
      <p class="sub">Somente o <b>ADMINISTRADOR</b> mexe aqui. O e-mail de cada usuário é onde o sistema vai enviar relatórios e avisos quando o SMTP estiver ligado (configuração abaixo). A senha nunca fica em texto: é guardada como hash PBKDF2. Usuário desativado some da lista suspensa do login.</p>
-     <div class="tblwrap" style="margin-bottom:12px"><table><thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil</th><th>E-mail</th><th>Ativo</th><th>Nova senha</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
-     <h3 style="font-size:14px;margin:14px 0 8px">Incluir novo usuário</h3>
+     <div class="tblwrap" style="margin-bottom:12px"><table><thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil</th><th>Ativo</th><th>Escopo cobranca (Empresa / Vendedor / Familia)</th><th>Nova senha</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table></div>
+          <h3 style="font-size:14px;margin:14px 0 8px">Incluir novo usuário</h3>
      <div class="formgrid" style="margin-bottom:0">
       <div class="fld s3"><label class="fl" for="nuNome">Nome</label><input type="text" id="nuNome" placeholder="Ex.: Maria Silva"></div>
       <div class="fld s3"><label class="fl" for="nuEmail">E-mail (login)</label><input type="email" id="nuEmail" placeholder="nome@souox.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <input type="hidden" id="nuLogin" value="">
-      <div class="fld s3"><label class="fl" for="nuPerfil">Perfil</label><select id="nuPerfil"><option value="ADMINISTRADOR">ADMINISTRADOR</option><option value="EMBALAGENS" selected>EMBALAGENS</option><option value="VENDEDORA">VENDEDORA</option></select></div>
+      <div class="fld s2"><label class="fl" for="nuPerfil">Perfil</label><select id="nuPerfil"><option value="ADMINISTRADOR">ADMINISTRADOR</option><option value="EMBALAGENS" selected>EMBALAGENS</option><option value="VENDEDORA">VENDEDORA</option></select></div>
       <div class="fld s2"><label class="fl" for="nuSenha">Senha inicial</label><input type="password" id="nuSenha" autocomplete="new-password"></div>
       <div class="fld s2"><button class="btn" type="button" onclick="addUsuario()" style="width:100%">Incluir usuário</button></div>
+      <div class="fld s12"><p class="mini mut" style="margin:2px 0 0">Escopo da cobrança (opcional): deixe vazio para liberar tudo. Use para restringir a fila de cobrança por empresa, vendedor e/ou família de produtos.</p></div>
+      <div class="fld s4"><label class="fl" for="nuEmpCob">Empresas (cobrança)</label><select id="nuEmpCob" multiple size="4" aria-label="Empresas da cobrança"></select><div class="mini mut">Ctrl+clique para selecionar várias.</div></div>
+      <div class="fld s4"><label class="fl" for="nuVendCob">Vendedores (cobrança)</label><select id="nuVendCob" multiple size="5" aria-label="Vendedores da cobrança"></select><div class="mini mut">Ctrl+clique para selecionar vários.</div></div>
+      <div class="fld s4"><label class="fl" for="nuFamCob">Famílias de produtos (cobrança)</label><select id="nuFamCob" multiple size="4" aria-label="Famílias da cobrança"><option value="EMBALAGENS">Embalagens</option><option value="SANEANTES">Saneantes</option><option value="OUTROS">Outros</option></select><div class="mini mut">Ctrl+clique para selecionar várias.</div></div>
      </div>
     </div>
-     </div>
-    </div>
-    <div class="pg-pane" data-pgpane="acesso">
+    
+<div class="pg-pane" data-pgpane="acesso">
     <div class="card"><h2>Liberação de módulos por perfil</h2>
      <p class="sub">Marque o que cada perfil pode abrir. <b>ADMINISTRADOR</b> tem tudo (fixo) e <b>Configurações</b> é só dele; <b>Dashboard</b> é sempre liberado. O que desmarcar some do menu e a tela volta para o Dashboard se for acessada direto pelo endereço.</p>
      <div class="tblwrap"><table><thead id="cfgPermHead"><tr><th>Módulo</th></tr></thead><tbody id="tbPermissoes"></tbody></table></div>
@@ -1247,7 +1250,7 @@ function defaultState(){
            mpNovas: [], produtosNovas: [],
            cadastros: JSON.parse(JSON.stringify(SEED.cadastros || {funcionarios:[], maquinas:[], turnos:[], fornecedores:[]})),
            estoque: {}, logoData: null, pedidos: [], clientesOmie: [], titulosOmie: [], omieSync: {}, omieSyncPorEmpresa: {}, omieAuto: {modo:"manual"}, vendedoresOmie: {}, saneantesKw: "", ajustesEstoque: [], contatosCliente: {}, solicitacoes: [],
-           usuarios: USUARIOS_PADRAO.map(u=>({...u})),
+           usuarios: USUARIOS_PADRAO.map(u=>({empresasCobranca:[], vendedoresCobranca:[], familiasCobranca:[], ...u})),
            cobranca: JSON.parse(JSON.stringify(COBRANCA_PADRAO)),
            cobrancasHistorico: [],
            cobrancaAcomp: {},
@@ -1329,6 +1332,14 @@ if(typeof S.saneantesKw!=="string") S.saneantesKw = "";
 if(!Array.isArray(S.ajustesEstoque)) S.ajustesEstoque = [];
 if(!S.contatosCliente || typeof S.contatosCliente!=="object" || Array.isArray(S.contatosCliente)) S.contatosCliente = {};
 if(!Array.isArray(S.solicitacoes)) S.solicitacoes = [];
+if(!Array.isArray(S.cobrancasHistorico)) S.cobrancasHistorico = [];
+if(!S.cobrancaAcomp || typeof S.cobrancaAcomp!=="object" || Array.isArray(S.cobrancaAcomp)) S.cobrancaAcomp = {};
+(S.usuarios||[]).forEach(u=>{
+  if(!u || typeof u!=="object") return;
+  if(!Array.isArray(u.empresasCobranca)) u.empresasCobranca = Array.isArray(u.empresas) ? u.empresas.slice() : [];
+  if(!Array.isArray(u.vendedoresCobranca)) u.vendedoresCobranca = [];
+  if(!Array.isArray(u.familiasCobranca)) u.familiasCobranca = [];
+});
 if(!S.cobranca || typeof S.cobranca!=="object" || (+S.cobranca.versao||0) < (+COBRANCA_PADRAO.versao||0)){
   const _cp = JSON.parse(JSON.stringify(COBRANCA_PADRAO));
   _cp.emailDe = (S.cobranca && S.cobranca.emailDe) || "";
@@ -2119,7 +2130,8 @@ function renderDashboard(){
   try{
     const hojeIso = new Date().toISOString().slice(0,10);
     const em7Iso = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
-    const titsAb = (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok");
+    const escCob = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
+    const titsAb = (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && (typeof tituloPassaEscopoCobranca!=="function" || tituloPassaEscopoCobranca(tt, escCob)));
     const vencidos = titsAb.filter(tt=>String(tt.vencimento||"") < hojeIso);
     const vence7 = titsAb.filter(tt=>{ const v=String(tt.vencimento||""); return v>=hojeIso && v<=em7Iso; });
     const semContato = titsAb.filter(tt=>{ const c=contatoTitulo(tt, clienteDoCodigo(tt.empresa,tt.clienteCod)); return !emailsDoCli(c).length && !telefonesDoCli(c).length; });
@@ -3067,16 +3079,37 @@ function renderLoginUsers(){
 function renderUsuarios(){
   const tb = $("tbUsuarios"); if(!tb) return;
   const sNow = sessao();
-  tb.innerHTML = (S.usuarios||[]).map((u,i)=>`<tr>
+  const emps = (typeof cobrancaEmpresasOpcoes==="function") ? cobrancaEmpresasOpcoes() : [];
+  const vends = (typeof cobrancaVendedoresOpcoes==="function") ? cobrancaVendedoresOpcoes() : [];
+  const fams = (typeof cobrancaFamiliasOpcoes==="function") ? cobrancaFamiliasOpcoes() : ["EMBALAGENS","SANEANTES","OUTROS"];
+  const opt = (values, selected)=> (values||[]).map(v=>`<option value="${esc(String(v))}" ${(selected||[]).map(String).includes(String(v))?"selected":""}>${esc(String(v))}</option>`).join("");
+  tb.innerHTML = (S.usuarios||[]).map((u,i)=>{
+    const empSel = Array.isArray(u.empresasCobranca)?u.empresasCobranca:[];
+    const vendSel = Array.isArray(u.vendedoresCobranca)?u.vendedoresCobranca:[];
+    const famSel = Array.isArray(u.familiasCobranca)?u.familiasCobranca:[];
+    const resumo = (typeof cobrancaEscopoResumo==="function") ? cobrancaEscopoResumo({empresas:empSel,vendedores:vendSel,familias:famSel,semEscopo:(!empSel.length&&!vendSel.length&&!famSel.length),isAdmin:String(u.perfil||"").toUpperCase()==="ADMINISTRADOR"}) : "";
+    return `<tr>
     <td><input type="text" value="${esc(u.nome||"")}" onchange="userSet(${i},'nome',this.value)" aria-label="Nome"></td>
     <td><b>${esc(u.email||u.login||"")}</b><div class="mini mut">${esc(u.login||"")}</div></td>
     <td>${pill(u.perfil, u.perfil==="ADMINISTRADOR"?"ok":u.perfil==="VENDEDORA"?"warn":"grey")}</td>
-    <td><input type="email" value="${esc(u.email||"")}" placeholder="nome@souox.com" onchange="userSet(${i},'email',this.value)" aria-label="E-mail (login)"></td>
-    <td><select onchange="userSet(${i},'ativo',this.value)" aria-label="Ativo"><option value="true" ${u.ativo!==false?"selected":""}>SIM</option><option value="false" ${u.ativo===false?"selected":""}>NÃO</option></select></td>
-    <td><input type="password" id="ns${i}" placeholder="nova senha" autocomplete="new-password" style="width:130px" aria-label="Nova senha"></td>
+    <td><select onchange="userSet(${i},'ativo',this.value)" aria-label="Ativo"><option value="true" ${u.ativo!==false?"selected":""}>SIM</option><option value="false" ${u.ativo===false?"selected":""}>NAO</option></select></td>
+    <td>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:6px;min-width:460px">
+        <label class="mini mut">Empresa<select multiple size="4" onchange="userSetMulti(${i},'empresasCobranca',this)">${opt(emps, empSel)}</select></label>
+        <label class="mini mut">Vendedor<select multiple size="4" onchange="userSetMulti(${i},'vendedoresCobranca',this)">${opt(vends, vendSel)}</select></label>
+        <label class="mini mut">Familia<select multiple size="4" onchange="userSetMulti(${i},'familiasCobranca',this)">${opt(fams, famSel)}</select></label>
+      </div>
+      <div class="mini mut" style="margin-top:4px">${esc(resumo)}</div>
+    </td>
+    <td style="white-space:nowrap">
+      <input type="password" id="ns${i}" placeholder="nova senha" autocomplete="new-password" style="width:130px" aria-label="Nova senha">
+      <label class="mini mut" style="display:block;margin-top:4px"><input type="checkbox" id="nsForcar${i}" ${u.trocarSenha?"checked":""}> forcar troca</label>
+    </td>
     <td style="white-space:nowrap"><button type="button" class="btn ghost" onclick="trocarSenhaUsuario(${i})">Definir senha</button>
-    <button type="button" class="btn danger" onclick="delUsuario(${i})" ${sNow && sNow.login===u.login ? "disabled title='Usuário logado'":""}>Remover</button></td>
-   </tr>`).join("");
+    <button type="button" class="btn danger" onclick="delUsuario(${i})" ${sNow && sNow.login===u.login ? "disabled title='Usuario logado'":""}>Remover</button></td>
+   </tr>`;}).join("");
+  // popular selects do form de novo usuario
+  try{ if(typeof preencherCobrancaEscopoForm==="function") preencherCobrancaEscopoForm($("nuEmpCob"), $("nuVendCob"), $("nuFamCob")); }catch(e){}
 }
 window.userSet = function(i, campo, val){
   const u = S.usuarios[i]; if(!u) return;
@@ -3084,12 +3117,18 @@ window.userSet = function(i, campo, val){
     const email = normalizarEmailOx(val);
     if(email && !emailOxValido(email)){ msg('Use e-mail do Grupo OX: nome@souox.com', false); renderUsuarios(); return; }
     u.email = email;
-    // mantém login alinhado ao e-mail (login interno)
+    // mantem login alinhado ao e-mail (login interno)
     if(email) u.login = email;
+  } else if(campo==="empresasCobranca" || campo==="vendedoresCobranca" || campo==="familiasCobranca"){
+    u[campo] = Array.isArray(val) ? val.filter(Boolean).map(String) : [];
   } else {
     u[campo] = (campo==="ativo") ? (val===true || val==="true") : val;
   }
   save(); renderUsuarios(); renderLoginUsers();
+};
+window.userSetMulti = function(i, campo, sel){
+  const vals = (typeof getMultiSelectValues==="function") ? getMultiSelectValues(sel) : [...(sel&&sel.selectedOptions||[])].map(o=>o.value);
+  window.userSet(i, campo, vals);
 };
 function saltNovo(){
   const a = new Uint8Array(16); crypto.getRandomValues(a);
@@ -3116,21 +3155,28 @@ window.addUsuario = async function(){
   const perfilNovo = perfilNovoEl ? perfilNovoEl.value.trim().toUpperCase() : "";
   const perfil = (perfilNovo || ($("nuPerfil") ? $("nuPerfil").value : "")).trim().toUpperCase();
   const perfisOk = ["ADMINISTRADOR","EMBALAGENS","VENDEDORA"];
-  if(!perfisOk.includes(perfil)){ msg("Perfil inválido. Use ADMINISTRADOR, EMBALAGENS ou VENDEDORA.", false); return; }
+  if(!perfisOk.includes(perfil)){ msg("Perfil invalido. Use ADMINISTRADOR, EMBALAGENS ou VENDEDORA.", false); return; }
   const senha = $("nuSenha").value;
-  if(!nome || !email){ msg("Preencha nome e e-mail @souox.com do novo usuário.", false); return; }
+  if(!nome || !email){ msg("Preencha nome e e-mail @souox.com do novo usuario.", false); return; }
   if(!emailOxValido(email)){ msg("O login deve ser um e-mail do Grupo OX: nome@souox.com.", false); return; }
   const err = senhaForteOk(senha);
   if(err){ msg(err, false); return; }
-  if((S.usuarios||[]).some(u=>normalizarEmailOx(u.email)===email || String(u.login||"").toLowerCase()===login)){ msg("Já existe usuário com esse e-mail/login.", false); return; }
+  if((S.usuarios||[]).some(u=>normalizarEmailOx(u.email)===email || String(u.login||"").toLowerCase()===login)){ msg("Ja existe usuario com esse e-mail/login.", false); return; }
   const salt = saltNovo();
   const hash = await hashPw(senha, salt, 100000);
-  S.usuarios.push({login, nome, perfil, email, salt, iter:100000, hash, ativo:true, senhaDefinidaEm:"", trocarSenha:true, ultimoLogin:""});
+  const empresasCobranca = (typeof getMultiSelectValues==="function") ? getMultiSelectValues($("nuEmpCob")) : [];
+  const vendedoresCobranca = (typeof getMultiSelectValues==="function") ? getMultiSelectValues($("nuVendCob")) : [];
+  const familiasCobranca = (typeof getMultiSelectValues==="function") ? getMultiSelectValues($("nuFamCob")) : [];
+  S.usuarios.push({login, nome, perfil, email, salt, iter:100000, hash, ativo:true, senhaDefinidaEm:"", trocarSenha:true, ultimoLogin:"", empresasCobranca, vendedoresCobranca, familiasCobranca});
   if(!S.permissoes[perfil]) S.permissoes[perfil] = {dashboard:true};
-  logAuditoria('usuario-criado', 'Usuário criado: ' + email + ' (' + perfil + ')');
+  logAuditoria('usuario-criado', 'Usuario criado: ' + email + ' (' + perfil + ')');
   save(); renderConfig(); renderLoginUsers();
   $("nuNome").value=""; $("nuLogin").value=""; $("nuEmail").value=""; $("nuSenha").value=""; if($("nuPerfilNovo")) $("nuPerfilNovo").value="";
-  msg("Usuário " + nome + " incluído (" + email + ") no perfil " + perfil + ". Libere os módulos em Configurações > Acesso e e-mail.", true);
+  if($("nuEmpCob")) [...$("nuEmpCob").options].forEach(o=>o.selected=false);
+  if($("nuVendCob")) [...$("nuVendCob").options].forEach(o=>o.selected=false);
+  if($("nuFamCob")) [...$("nuFamCob").options].forEach(o=>o.selected=false);
+  const escMsg = (typeof cobrancaEscopoResumo==="function") ? cobrancaEscopoResumo({empresas:empresasCobranca,vendedores:vendedoresCobranca,familias:familiasCobranca,semEscopo:(!empresasCobranca.length&&!vendedoresCobranca.length&&!familiasCobranca.length),isAdmin:perfil==="ADMINISTRADOR"}) : "todas";
+  msg("Usuario " + nome + " incluido (" + email + ") no perfil " + perfil + ". Escopo cobranca: " + escMsg + ".", true);
 };
 window.delUsuario = function(i){
   const u = S.usuarios[i]; if(!u) return;
@@ -4549,7 +4595,14 @@ function cobrancaLogsDoCliente(cli, tits){
 function ultimoLogCobrancaCliente(cli, tits){ return cobrancaLogsDoCliente(cli,tits)[0] || null; }
 function cobrancasFeitasHoje(){
   const hoje = new Date().toISOString().slice(0,10);
-  return (S.cobrancasHistorico||[]).filter(l=>String(l.dataISO||"").slice(0,10)===hoje && l.acao!=="falha");
+  const esc = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
+  return (S.cobrancasHistorico||[]).filter(l=>{
+    if(!(String(l.dataISO||"").slice(0,10)===hoje && l.acao!=="falha")) return false;
+    if(esc.semEscopo || esc.isAdmin) return true;
+    const tits = Array.isArray(l.titulos)?l.titulos:[];
+    if(!tits.length) return false;
+    return tits.some(tt=>tituloPassaEscopoCobranca(tt, esc));
+  });
 }
 function acompCobrancaGet(codigo){ if(!S.cobrancaAcomp || typeof S.cobrancaAcomp!=="object") S.cobrancaAcomp={}; return S.cobrancaAcomp[String(codigo||"")] || null; }
 function acompCobrancaSet(codigo, patch){
@@ -4835,24 +4888,141 @@ window.cobWhatsTelChange = function(v){
 };
 window.marcarWhatsappCobradoAtual = function(){
   const d = window.__cobAtual;
-  if(!d || !d.tits || !d.tits.length){ msg("Abra um cliente com títulos em aberto.", false); return; }
-  const cli = d.cli || contatoTitulo(d.tits[0], null);
-  const key = chavesClienteCobranca(cli, d.tits)[0] || "_";
+  if(!d || !d.tits || !d.tits.length){ msg("Abra um cliente com titulos em aberto.", false); return; }
+  const esc = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
+  const tits = (d.tits||[]).filter(tt=>typeof tituloPassaEscopoCobranca!=="function" || tituloPassaEscopoCobranca(tt, esc));
+  if(!tits.length){ msg("Nao ha titulos dentro do seu escopo de cobranca para registrar.", false); return; }
+  const cli = d.cli || contatoTitulo(tits[0], null);
+  const key = chavesClienteCobranca(cli, tits)[0] || "_";
   const tel = celularDoCli(cli, window.__cobWhatsSel[key] || "");
-  if(!tel){ msg("Cadastre/selecionar um telefone WhatsApp para registrar esta cobrança.", false); return; }
+  if(!tel){ msg("Cadastre/selecionar um telefone WhatsApp para registrar esta cobranca.", false); return; }
   registrarCobrancaLog({
-    canal:"whatsapp", acao:"marcado", cliente:(cli.fantasia||cli.razao||d.tits[0].razao||"cliente"), cnpj:String(cli.cnpj||""),
-    contato:tel, titulos:d.tits, total:d.tits.reduce((a,t)=>a+(+t.valor||0),0), assunto:"", erro:""
+    canal:"whatsapp", acao:"marcado", cliente:(cli.fantasia||cli.razao||tits[0].razao||"cliente"), cnpj:String(cli.cnpj||""),
+    contato:tel, titulos:tits, total:tits.reduce((a,t)=>a+(+t.valor||0),0), assunto:"", erro:""
   });
-  msg("Cobrança por WhatsApp marcada como realizada.", true);
+  msg("Cobranca por WhatsApp marcada como realizada.", true);
   if(typeof renderConsulta==="function") renderConsulta();
   if(typeof renderDashboard==="function") renderDashboard();
 };
 
+
+function normTxtCob(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase(); }
+function usuarioCobrancaAtual(){
+  try{
+    const sNow = typeof sessao==="function" ? sessao() : null;
+    const email = normalizarEmailOx(sNow && (sNow.email||sNow.login));
+    const login = String((sNow&&sNow.login)||"").toLowerCase();
+    return (S.usuarios||[]).find(u=>normalizarEmailOx(u.email)===email || String(u.login||"").toLowerCase()===login) || sNow || null;
+  }catch(e){ return null; }
+}
+function cobrancaEscopoUsuario(u){
+  const us = u || usuarioCobrancaAtual();
+  const perfil = String((us&&us.perfil)||"").toUpperCase();
+  const empresas = Array.isArray(us&&us.empresasCobranca) ? us.empresasCobranca.filter(Boolean).map(String) : [];
+  const vendedores = Array.isArray(us&&us.vendedoresCobranca) ? us.vendedoresCobranca.filter(Boolean).map(String) : [];
+  const familias = Array.isArray(us&&us.familiasCobranca) ? us.familiasCobranca.filter(Boolean).map(String).map(normTxtCob) : [];
+  const semEscopo = !empresas.length && !vendedores.length && !familias.length;
+  return {usuario:us, perfil, empresas, vendedores, vendedoresNorm:vendedores.map(normTxtCob), familias, semEscopo, isAdmin: perfil==="ADMINISTRADOR"};
+}
+function pedidoVinculoTitulo(tt){
+  const pedNum = String(tt&&tt.pedido||"").trim();
+  const emp = String(tt&&tt.empresa||"").trim();
+  if(!pedNum) return null;
+  return (S.pedidos||[]).find(p=>String(p.numPedido||"").trim()===pedNum && (!emp || String(p.empresa||"").trim()===emp))
+      || (S.pedidos||[]).find(p=>String(p.numPedido||"").trim()===pedNum)
+      || null;
+}
+function familiaPedidoCob(p){
+  if(!p) return "OUTROS";
+  if(typeof ehSaneante==="function" && ehSaneante(p)) return "SANEANTES";
+  if(typeof ehEmbalagem==="function" && ehEmbalagem(p)) return "EMBALAGENS";
+  return "OUTROS";
+}
+function vendedorPedidoCob(p){
+  if(!p) return "";
+  return String(p.vendedor||p.vendNome||p.nomeVendedor||p.vendedorNome||"").trim();
+}
+function tituloPassaEscopoCobranca(tt, esc){
+  const e = esc || cobrancaEscopoUsuario();
+  if(!e || e.semEscopo || e.isAdmin) return true;
+  if(e.empresas.length && !e.empresas.includes(String(tt.empresa||""))) return false;
+  const ped = pedidoVinculoTitulo(tt);
+  if(e.vendedoresNorm && e.vendedoresNorm.length){
+    const vend = normTxtCob(vendedorPedidoCob(ped));
+    if(!vend) return false;
+    const okVend = e.vendedoresNorm.some(v=> v && (vend===v || vend.includes(v) || v.includes(vend)));
+    if(!okVend) return false;
+  }
+  if(e.familias && e.familias.length){
+    if(!ped) return false;
+    const fam = normTxtCob(familiaPedidoCob(ped));
+    if(!e.familias.includes(fam)) return false;
+  }
+  return true;
+}
+function cobrancaEscopoResumo(esc){
+  const e = esc || cobrancaEscopoUsuario();
+  if(!e || e.semEscopo || e.isAdmin) return "Todas as empresas, vendedores e familias.";
+  const partes = [];
+  partes.push("Empresas: " + (e.empresas.length ? e.empresas.join(", ") : "todas"));
+  partes.push("Vendedores: " + (e.vendedores.length ? e.vendedores.join(", ") : "todos"));
+  partes.push("Familias: " + (e.familias.length ? e.familias.join(", ") : "todas"));
+  return partes.join(" | ");
+}
+function cobrancaEmpresasOpcoes(){
+  const set = new Set();
+  ((S.configOmie && S.configOmie.empresas) || []).forEach(e=>{ const n=String((e&&e.nome)||"").trim(); if(n) set.add(n); });
+  (S.titulosOmie||[]).forEach(t=>{ const n=String(t.empresa||"").trim(); if(n) set.add(n); });
+  (S.pedidos||[]).forEach(p=>{ const n=String(p.empresa||"").trim(); if(n) set.add(n); });
+  return [...set].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+}
+function cobrancaVendedoresOpcoes(){
+  const set = new Set();
+  (S.usuarios||[]).filter(u=>u && u.ativo!==false).forEach(u=>{ const n=String(u.nome||u.perfil||"").trim(); if(n) set.add(n); });
+  ((S.cadastros && S.cadastros.funcionarios) || []).forEach(f=>{ const n=String((f&&f.nome)||"").trim(); if(n) set.add(n); });
+  (S.pedidos||[]).forEach(p=>{ const n=String(p.vendedor||"").trim(); if(n) set.add(n); });
+  if(S.vendedoresOmie && typeof S.vendedoresOmie==="object") Object.values(S.vendedoresOmie).forEach(v=>{ const n=String(v||"").trim(); if(n) set.add(n); });
+  return [...set].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+}
+function cobrancaFamiliasOpcoes(){ return ["EMBALAGENS","SANEANTES","OUTROS"]; }
+function fillMultiSelect(sel, values, selected){
+  if(!sel) return;
+  const cur = new Set(Array.isArray(selected) ? selected.map(String) : []);
+  const opts = (values||[]).map(v=>`<option value="${esc(String(v))}" ${cur.has(String(v))?"selected":""}>${esc(String(v))}</option>`).join("");
+  sel.innerHTML = opts;
+}
+function getMultiSelectValues(sel){
+  if(!sel) return [];
+  return [...sel.selectedOptions].map(o=>String(o.value||"").trim()).filter(Boolean);
+}
+function preencherCobrancaEscopoForm(selEmp, selVend, selFam){
+  const emps = cobrancaEmpresasOpcoes();
+  const vends = cobrancaVendedoresOpcoes();
+  const fams = cobrancaFamiliasOpcoes();
+  const empSel = selEmp || $("nuEmpCob");
+  const vendSel = selVend || $("nuVendCob");
+  const famSel = selFam || $("nuFamCob");
+  if(empSel && empSel.options.length===0) fillMultiSelect(empSel, emps, []);
+  else if(empSel){ const keep=getMultiSelectValues(empSel); fillMultiSelect(empSel, emps, keep); }
+  if(vendSel && vendSel.options.length===0) fillMultiSelect(vendSel, vends, []);
+  else if(vendSel){ const keep=getMultiSelectValues(vendSel); fillMultiSelect(vendSel, vends, keep); }
+  if(famSel){ const keep=getMultiSelectValues(famSel); fillMultiSelect(famSel, fams, keep.length?keep:[]); }
+}
+function tituloNoEscopoCobrancaOuMsg(codigo){
+  const tt = (S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(codigo||""));
+  if(!tt){ msg("Titulo nao encontrado.", false); return null; }
+  const esc = cobrancaEscopoUsuario();
+  if(!tituloPassaEscopoCobranca(tt, esc)){
+    msg("Este titulo esta fora do seu escopo de cobranca ("+cobrancaEscopoResumo(esc)+").", false);
+    return null;
+  }
+  return tt;
+}
 function cobrancaFilaBase(){
   const hoje = new Date().toISOString().slice(0,10);
   const em7 = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
-  return (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok").map(tt=>{
+  const esc = cobrancaEscopoUsuario();
+  return (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && tituloPassaEscopoCobranca(tt, esc)).map(tt=>{
     const cliRow = clienteDoCodigo(tt.empresa, tt.clienteCod) || {};
     const cont = contatoTitulo(tt, cliRow);
     const nome = (cliRow.fantasia||cliRow.razao||tt.razao||"—");
@@ -4866,8 +5036,11 @@ function cobrancaFilaBase(){
     const ult = logs[0] || null;
     const ultDias = ult ? Math.floor((Date.now() - Date.parse(ult.dataISO||""))/86400000) : null;
     const acomp = acompCobrancaGet(tt.codigo) || {};
+    const ped = pedidoVinculoTitulo(tt);
+    const vendedor = vendedorPedidoCob(ped);
+    const familia = familiaPedidoCob(ped);
     const cliKey = (soDigC(cnpj) ? "cnpj:"+soDigC(cnpj) : (String(tt.clienteCod||"")?"cod:"+String(tt.clienteCod):"nome:"+normalizarChaveCliCobranca(nome)));
-    return {tt, cliRow, cont, nome, cnpj, sit, atraso, vence7, emails, tels, ult, ultDias, acomp, cliKey,
+    return {tt, cliRow, cont, nome, cnpj, sit, atraso, vence7, emails, tels, ult, ultDias, acomp, cliKey, ped, vendedor, familia,
       semEmail: !emails.length, semWhats: !tels.length, semContato: (!emails.length && !tels.length)};
   });
 }
@@ -4909,7 +5082,8 @@ function cobrancaFilaFiltrada(){
 function popularEmpresasFilaCobranca(){
   const sel = $("cobFilaEmpresa"); if(!sel) return;
   const cur = sel.value;
-  const emps = [...new Set((S.titulosOmie||[]).map(t=>String(t.empresa||"")).filter(Boolean))].sort();
+  const base = (typeof cobrancaFilaBase==="function") ? cobrancaFilaBase() : [];
+  const emps = [...new Set(base.map(r=>String((r&&r.tt&&r.tt.empresa)||"")).filter(Boolean))].sort();
   sel.innerHTML = `<option value="">Todas</option>` + emps.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join("");
   if(emps.includes(cur)) sel.value = cur;
 }
@@ -4968,18 +5142,18 @@ window.cobFilaSelecionarVisiveis = function(on){
   window.renderCobrancaFila();
 };
 window.abrirConsultaClienteFila = function(codigo){
-  const tt = (S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(codigo||""));
-  if(!tt){ msg("Título não encontrado.", false); return; }
+  const tt = (typeof tituloNoEscopoCobrancaOuMsg==="function") ? tituloNoEscopoCobrancaOuMsg(codigo) : (S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(codigo||""));
+  if(!tt){ if(typeof tituloNoEscopoCobrancaOuMsg!=="function") msg("Titulo nao encontrado.", false); return; }
   if($("qConsulta")) $("qConsulta").value = tt.razao || tt.clienteCod || "";
   irPg("consulta","consultar");
   consultarCliente360();
 };
 window.marcarWhatsappCobradoTitulo = function(codigo){
-  const tt = (S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(codigo||""));
-  if(!tt){ msg("Título não encontrado.", false); return; }
+  const tt = (typeof tituloNoEscopoCobrancaOuMsg==="function") ? tituloNoEscopoCobrancaOuMsg(codigo) : (S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(codigo||""));
+  if(!tt){ if(typeof tituloNoEscopoCobrancaOuMsg!=="function") msg("Titulo nao encontrado.", false); return; }
   const cont = contatoTitulo(tt, clienteDoCodigo(tt.empresa, tt.clienteCod));
   const tel = celularDoCli(cont);
-  if(!tel){ msg("Este cliente não tem telefone WhatsApp cadastrado.", false); return; }
+  if(!tel){ msg("Este cliente nao tem telefone WhatsApp cadastrado.", false); return; }
   registrarCobrancaLog({
     canal:"whatsapp", acao:"marcado", cliente:(cont.fantasia||cont.razao||tt.razao||"cliente"), cnpj:String(cont.cnpj||""),
     contato:tel, titulos:[tt], total:+tt.valor||0, assunto:"", erro:""
@@ -4989,11 +5163,14 @@ window.marcarWhatsappCobradoTitulo = function(codigo){
 };
 window.cobrarSelecionadosFila = function(){
   const ids = [...(window.__cobFilaSel||[])];
-  if(!ids.length){ msg("Selecione ao menos um título.", false); return; }
+  if(!ids.length){ msg("Selecione ao menos um titulo.", false); return; }
   const tits = ids.map(id=>(S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(id))).filter(Boolean);
-  if(!tits.length){ msg("Títulos selecionados não encontrados.", false); return; }
+  if(!tits.length){ msg("Titulos selecionados nao encontrados.", false); return; }
+  const esc = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
+  const fora = tits.filter(tt=>typeof tituloPassaEscopoCobranca==="function" && !tituloPassaEscopoCobranca(tt, esc));
+  if(fora.length){ msg("Ha titulo(s) fora do seu escopo de cobranca. Ajuste a selecao.", false); return; }
   const chaves = new Set(tits.map(t=>{ const c=contatoTitulo(t, clienteDoCodigo(t.empresa,t.clienteCod)); return chavesClienteCobranca(c,[t])[0]||String(t.clienteCod||t.razao||""); }));
-  if(chaves.size > 1){ msg("Selecione títulos de um mesmo cliente para cobrar em lote.", false); return; }
+  if(chaves.size > 1){ msg("Selecione titulos de um mesmo cliente para cobrar em lote.", false); return; }
   const cli = contatoTitulo(tits[0], clienteDoCodigo(tits[0].empresa, tits[0].clienteCod));
   window.__cobModalAtual = {cli, tits};
   _abrirModalCobrancaCom(window.__cobModalAtual);
@@ -5001,7 +5178,10 @@ window.cobrarSelecionadosFila = function(){
 window.abrirAcompCobranca = function(codigo, lote){
   const ids = Array.isArray(lote) && lote.length ? lote : [String(codigo||"")];
   const tits = ids.map(id=>(S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(id))).filter(Boolean);
-  if(!tits.length){ msg("Título não encontrado.", false); return; }
+  if(!tits.length){ msg("Titulo nao encontrado.", false); return; }
+  const esc = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
+  const fora = tits.filter(tt=>typeof tituloPassaEscopoCobranca==="function" && !tituloPassaEscopoCobranca(tt, esc));
+  if(fora.length){ msg("Este titulo esta fora do seu escopo de cobranca ("+ (typeof cobrancaEscopoResumo==="function"?cobrancaEscopoResumo(esc):"restrito") +").", false); return; }
   window.__cobAcompAtual = {codigos: tits.map(t=>String(t.codigo||""))};
   const a = acompCobrancaGet(tits[0].codigo) || {};
   $("cobAcompStatus").value = String(a.status||"PENDENTE");
@@ -5009,12 +5189,16 @@ window.abrirAcompCobranca = function(codigo, lote){
   $("cobAcompRetorno").value = String(a.proximoRetorno||"");
   $("cobAcompResp").value = String(a.responsavel||"");
   $("cobAcompObs").value = String(a.obs||"");
-  $("cobAcompResumo").textContent = tits.length===1 ? `Título ${tits[0].tituloNum||tits[0].codigo} — ${dbr(tits[0].vencimento)} — ${money(tits[0].valor)}` : `${tits.length} títulos selecionados`;
+  $("cobAcompResumo").textContent = tits.length===1 ? `Titulo ${tits[0].tituloNum||tits[0].codigo} - ${dbr(tits[0].vencimento)} - ${money(tits[0].valor)}` : `${tits.length} titulos selecionados`;
   $("cobAcompModal").classList.add("on");
 };
 window.fecharAcompCobranca = function(){ const m=$("cobAcompModal"); if(m) m.classList.remove("on"); };
 window.salvarAcompCobranca = function(){
   const d = window.__cobAcompAtual; if(!d || !d.codigos || !d.codigos.length){ window.fecharAcompCobranca(); return; }
+  const esc = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
+  const tits = d.codigos.map(cod=>(S.titulosOmie||[]).find(t=>String(t.codigo||"")===String(cod))).filter(Boolean);
+  const fora = tits.filter(tt=>typeof tituloPassaEscopoCobranca==="function" && !tituloPassaEscopoCobranca(tt, esc));
+  if(fora.length){ msg("Nao foi possivel salvar: titulo fora do seu escopo de cobranca.", false); return; }
   const patch = {
     status: String($("cobAcompStatus").value||"PENDENTE"),
     promessaPara: String($("cobAcompPromessa").value||""),
@@ -5154,7 +5338,9 @@ function renderConsulta360(res){
     }
   }
   const comprado=pedFiltrados.reduce((a,p)=>a+pedidoTotal(p),0);
-  const titAbertos=titulos.filter(tt=>tituloSituacao(tt).cls!=="ok");
+  const escCob = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
+  const titulosEsc = (titulos||[]).filter(tt=>typeof tituloPassaEscopoCobranca!=="function" || tituloPassaEscopoCobranca(tt, escCob));
+  const titAbertos=titulosEsc.filter(tt=>tituloSituacao(tt).cls!=="ok");
   const emAberto=titAbertos.reduce((a,tt)=>a+(+tt.valor||0),0);
   const vencido=titAbertos.filter(tt=>tituloSituacao(tt).cls==="bad").reduce((a,tt)=>a+(+tt.valor||0),0);
   const ultima=(pedFiltrados.map(p=>p.data||"").filter(Boolean).sort().pop())||"";
@@ -5195,7 +5381,7 @@ function renderConsulta360(res){
      return `<tr><td>${esc(p.empresa||"—")}</td><td><b>${esc(p.numPedido)}</b></td><td>${esc(p.nf||"—")}</td><td>${dbr(p.data)}</td><td>${esc(razaoRow)}</td><td>${esc(cidade)}</td><td>${esc(estado)}</td><td>${esc(p.produto||"—")}</td><td class="num">${num(p.qtdVend,0)}</td><td class="num">${money(+p.valorUnit||0)}</td><td class="num">${money(descVal)}</td><td class="num">${money(liquido)}</td><td>${esc(prazoTxt)}</td><td>${etapaPill(etapaDe(p))}</td><td>${entregaTxt}</td></tr>`;
    }).join("") +
    `</tbody></table><div class="empty" id="empty360Ped" ${pedOrd.length?"hidden":""}>Nenhum pedido deste cliente no período filtrado — amplie as datas acima e sincronize em Configurações → Sincronização do Omie.</div></div></div>`;
-  const titOrd=[...titulos].sort((a,b)=>String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
+  const titOrd=[...titulosEsc].sort((a,b)=>String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
   const contTodos = titAbertos.length ? contatoTitulo(titAbertos[0], cli) : null;
   const _ck = chavesClienteCobranca((cli||contTodos||{}), titAbertos)[0] || "_";
   const _tels = contTodos ? telefonesDoCli(contTodos) : [];
@@ -5223,8 +5409,10 @@ function renderConsulta360(res){
     <button class="btn sm ghost" type="button" onclick="copiarCobrancaAtual()">Copiar mensagem</button>
     <button class="btn sm ghost" type="button" onclick="marcarWhatsappCobradoAtual()">Marcar WhatsApp como cobrado</button>
    </div>${_ultHtml}${_histHtml}${_logsRecentesHtml}` : `${_ultHtml}${_histHtml}${_logsRecentesHtml}`;
-  h+=`<div class="card"><h2>Títulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para a cobrança — os ícones abrem WhatsApp/e-mail com mensagem pronta. Acompanhamento e histórico ficam vinculados ao cliente.</p>
+    const _escCobResumo = (typeof cobrancaEscopoResumo==="function" && typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoResumo(cobrancaEscopoUsuario()) : "Todas";
+  h+=`<div class="card"><h2>Titulos a receber</h2><p class="sub">Do Omie (sincronizados em aberto). Vencido/hoje destacados para cobranca. Acompanhamento e historico ficam vinculados ao cliente.</p><p class="mini mut" style="margin:-4px 0 10px">Seu escopo de cobranca: <b>${esc(_escCobResumo)}</b></p>
    ${cobBar}
+
    <div class="tblwrap"><table><thead><tr><th>Documento</th><th>NF</th><th>Pedido</th><th>Emissão</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th><th>Acompanhamento</th><th>Cobrar</th></tr></thead><tbody>` +
    titOrd.map(tt=>{
      const sit=tituloSituacao(tt);
