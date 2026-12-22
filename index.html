@@ -856,10 +856,39 @@ td,th{overflow-wrap:break-word}
 </section>
 
    <section class="view" id="view-estoque">
-    <div class="card"><h2>Estoque por produto vendido</h2><p class="sub">Preencha o <b>inicial</b> uma vez e <b>trave</b> o estoque do produto. Depois disso: entradas vêm <b>automaticamente da produção lançada</b> (Lançamentos) e saídas das <b>liberações registradas em Liberação de pedidos</b> (mais a base histórica desde o marco <b id="marcoLabel"></b>). Divergência? Só por <b>Inventário → Registrar ajuste/inventário</b> (fica registrado quem fez). Destravar é só do ADMINISTRADOR.</p>
-     <div class="toolbar"><div class="grow"><label class="fl" for="qEstoque">Buscar</label><input class="search" id="qEstoque" type="text"></div>
-     <div><label class="fl" for="fEstStatus">Status</label><select id="fEstStatus"><option value="">Todos</option><option>OK</option><option>PREENCHER INICIAL</option><option>NEGATIVO</option><option value="TRAVADO">Travado</option></select></div></div>
-     <div class="tblwrap"><table><thead><tr><th>Produto</th><th>Tipo</th><th class="num">Inicial</th><th class="num">Entr. produção</th><th class="num">Entr. manual</th><th class="num">Ajustes</th><th class="num">Saídas (base)</th><th class="num">Saídas entregas</th><th class="num">ATUAL</th><th>Alerta / travar</th></tr></thead><tbody id="tbEstoque"></tbody></table></div>
+    <div class="card">
+     <div class="rel-head">
+      <div>
+       <p class="eyebrow">Estoque</p>
+       <h2>Estoque por produto vendido</h2>
+       <p class="sub">Preencha o <b>inicial</b> uma vez e <b>trave</b> o produto. Entradas vêm da <b>produção lançada</b> e saídas das <b>liberações</b> (base histórica desde <b id="marcoLabel"></b>). Divergência: ajuste só por <b>Inventário</b>. Destravar é ação do <b>ADMINISTRADOR</b>.</p>
+      </div>
+      <div class="rel-actions">
+       <span class="mut mini">Atualiza conforme produção e liberações.</span>
+      </div>
+     </div>
+
+     <div class="rel-filtros">
+      <div class="rel-filtros-top">
+       <div>
+        <div class="secttl" style="margin:0">Filtrar estoque</div>
+        <div class="mut mini">Busque por produto e refine por situação.</div>
+       </div>
+      </div>
+      <div class="formgrid rel-grid">
+       <div class="fld s8"><label class="fl" for="qEstoque">Buscar produto</label><input class="search" id="qEstoque" type="text" placeholder="Ex.: frasco, tampa, galão..."></div>
+       <div class="fld s4"><label class="fl" for="fEstStatus">Status</label><select id="fEstStatus"><option value="">Todos</option><option>OK</option><option>PREENCHER INICIAL</option><option>NEGATIVO</option><option value="TRAVADO">Travado</option></select></div>
+      </div>
+      <div class="rel-chips" id="estChips" aria-live="polite"></div>
+     </div>
+
+     <div class="rel-block">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Detalhamento por produto</h2>
+       <span class="mut mini">Inicial, movimentos e saldo atual.</span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Produto</th><th>Tipo</th><th class="num">Inicial</th><th class="num">Entr. produção</th><th class="num">Entr. manual</th><th class="num">Ajustes</th><th class="num">Saídas (base)</th><th class="num">Saídas entregas</th><th class="num">ATUAL</th><th>Alerta / travar</th></tr></thead><tbody id="tbEstoque"></tbody></table></div>
+     </div>
     </div>
    </section>
 
@@ -908,43 +937,96 @@ td,th{overflow-wrap:break-word}
     </div>
 </section>
 
-   <section class="view" id="view-vendas">
-    <div class="card"><h2>Vendas — recibo × NF, em rota e entregue</h2>
-     <p class="sub">Somente pedidos de <b>embalagens e saneantes</b> (escopo no filtro abaixo). Regra do sistema Embalagens: entram todos os produtos da família de embalagens; <b>saneantes entram somente quando a venda é da vendedora Elisa Lima</b> (OX Embalagens). <b>Recibo</b> = venda fechada na etapa “Recibo” do Omie, sem nota. <b>Faturado com NF</b> = pedido faturado no Omie (Faturado, Em rota ou Entregue). <b>Recebido</b> = pedido que ainda não fechou. Cancelados ficam fora das somas.</p>
-     <div class="toolbar">
-      <div><label class="fl" for="vMes">Mês</label><select id="vMes"><option value="">Todos</option></select></div>
-      <div><label class="fl" for="vAno">Ano</label><select id="vAno"><option value="">Todos</option></select></div>
-      <div><label class="fl" for="vEscopo">Produtos</label><select id="vEscopo" onchange="renderVendas()"><option value="embsan">Embalagens + saneantes</option><option value="emb">Só embalagens</option><option value="san">Só saneantes</option><option value="todos">Todos os produtos</option></select></div>
-      <div class="grow"><label class="fl" for="qVendas">Buscar pedido, cliente ou produto</label><input class="search" id="qVendas" type="text"></div>
-      <a class="btn ghost" id="vMailto" href="#" onclick="return enviarResumoMailto(event)">Enviar resumo por e-mail</a>
+      <section class="view" id="view-vendas">
+    <div class="card">
+     <div class="rel-head">
+      <div>
+       <p class="eyebrow">Comercial</p>
+       <h2>Vendas</h2>
+       <p class="sub">Acompanhe recibo, NF, rota e entrega no mesmo lugar. O filtro abaixo define o per&#237;odo, o escopo de produtos e a busca usada nos indicadores e nas listas.</p>
+      </div>
+      <div class="mut mini" style="max-width:320px;text-align:right">Regra Embalagens: saneantes entram quando a venda &#233; da vendedora Elisa Lima. Cancelados ficam fora das somas.</div>
+     </div>
+     <div class="rel-filtros">
+      <div class="rel-filtros-top">
+       <div>
+        <div class="secttl" style="margin:0">Filtrar per&#237;odo e escopo</div>
+        <div class="mini mut" style="margin-top:4px">M&#234;s/ano, tipo de produto e busca por pedido, cliente ou item.</div>
+       </div>
+       <div class="rel-filtros-meta">
+        <a class="btn ghost" id="vMailto" href="#" onclick="return enviarResumoMailto(event)">Enviar resumo por e-mail</a>
+       </div>
+      </div>
+      <div class="formgrid rel-grid">
+       <div><label class="fl" for="vMes">M&#234;s</label><select id="vMes"><option value="">Todos</option></select></div>
+       <div><label class="fl" for="vAno">Ano</label><select id="vAno"><option value="">Todos</option></select></div>
+       <div><label class="fl" for="vEscopo">Produtos</label><select id="vEscopo" onchange="renderVendas()"><option value="embsan">Embalagens + saneantes</option><option value="emb">S&#243; embalagens</option><option value="san">S&#243; saneantes</option><option value="todos">Todos os produtos</option></select></div>
+       <div class="span2"><label class="fl" for="qVendas">Buscar pedido, cliente ou produto</label><input class="search" id="qVendas" type="text" placeholder="Ex.: pedido, raz&#227;o social ou produto"></div>
+      </div>
+      <div class="rel-chips" id="vChips" aria-live="polite"></div>
+     </div>
+     <div class="rel-kpi-head">
+      <div>
+       <div class="secttl" style="margin:0">Resumo do filtro atual</div>
+       <div class="mini mut" style="margin-top:4px">Valores consideram o per&#237;odo e o escopo selecionados.</div>
+      </div>
      </div>
      <div class="kpis" id="vKpis"></div>
-     <div class="tblwrap" style="margin-bottom:6px"><table><thead><tr><th>Etapa</th><th class="num">Pedidos</th><th class="num">Valor vendido</th><th class="num">Valor entregue</th></tr></thead><tbody id="tbVendasEtapas"></tbody></table></div>
-     <p class="sub" id="vEtapasNota" style="margin-top:6px"></p>
+     <div class="rel-block">
+      <div class="rel-block-h">
+       <div class="secttl" style="margin:0">Etapas do per&#237;odo</div>
+       <div class="mini mut">Pedidos, valor vendido e valor entregue por etapa.</div>
+      </div>
+      <div class="tblwrap" style="margin-bottom:6px"><table><thead><tr><th>Etapa</th><th class="num">Pedidos</th><th class="num">Valor vendido</th><th class="num">Valor entregue</th></tr></thead><tbody id="tbVendasEtapas"></tbody></table></div>
+      <p class="sub" id="vEtapasNota" style="margin-top:6px"></p>
+     </div>
     </div>
     <div class="pg-pane" data-pgpane="pedidos">
-    <div class="card"><h2>Pedidos no período</h2><p class="sub">Mesmo relatório de pedidos da Consulta de clientes, com o período e o escopo acima.</p>
-     <div class="tblwrap"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>NF</th><th>Data</th><th>Razão social ou fantasia</th><th>Cidade</th><th>Estado</th><th>Descrição do produto</th><th class="num">Qtd</th><th class="num">Valor unitário</th><th class="num">Desconto</th><th class="num">Valor total</th><th>Prazo de pagamento</th><th>Etapa do pedido</th><th>Entrega</th></tr></thead><tbody id="tbVendas"></tbody></table><div class="empty" id="emptyVendas" hidden>Nenhum pedido neste filtro.</div></div>
+    <div class="card">
+     <div class="rel-block-h">
+      <div>
+       <div class="secttl" style="margin:0">Pedidos no per&#237;odo</div>
+       <div class="mini mut" style="margin-top:4px">Mesmo recorte da Consulta de clientes, aplicado ao filtro acima.</div>
+      </div>
+     </div>
+     <div class="tblwrap"><table><thead><tr><th>Empresa</th><th>Pedido</th><th>NF</th><th>Data</th><th>Raz&#227;o social ou fantasia</th><th>Cidade</th><th>Estado</th><th>Descri&#231;&#227;o do produto</th><th class="num">Qtd</th><th class="num">Valor unit&#225;rio</th><th class="num">Desconto</th><th class="num">Valor total</th><th>Prazo de pagamento</th><th>Etapa do pedido</th><th>Entrega</th></tr></thead><tbody id="tbVendasPedidos"></tbody></table><div class="empty" id="emptyVendasPed" hidden>Nenhum pedido neste filtro.</div></div>
     </div>
     </div>
     <div class="pg-pane" data-pgpane="oportunidades">
-    <div class="card"><h2>Oportunidades — recebeu, ainda não faturou</h2><p class="sub">Pedidos em <b>RECEBIDO</b> no período: ligar para o cliente e empurrar o faturamento.</p>
-     <div class="tblwrap"><table><thead><tr><th>Nº pedido</th><th>Cliente</th><th>Vendedor</th><th class="num">Valor</th></tr></thead><tbody id="tbVendasOport"></tbody></table><div class="empty" id="emptyVendasOport" hidden>Nada aguardando faturamento neste filtro.</div></div>
+    <div class="card">
+     <div class="rel-block-h">
+      <div>
+       <div class="secttl" style="margin:0">Oportunidades</div>
+       <div class="mini mut" style="margin-top:4px">Pedidos em <b>RECEBIDO</b> no per&#237;odo: falta faturar.</div>
+      </div>
+     </div>
+     <div class="tblwrap"><table><thead><tr><th>N&#186; pedido</th><th>Cliente</th><th>Vendedor</th><th class="num">Valor</th></tr></thead><tbody id="tbVendasOport"></tbody></table><div class="empty" id="emptyVendasOport" hidden>Nada aguardando faturamento neste filtro.</div></div>
     </div>
     </div>
     <div class="pg-pane" data-pgpane="semcompra">
-     <div class="card"><h2>Clientes sem compra no mês</h2><p class="sub">Compraram nos <b>últimos 6 meses</b> contados do mês selecionado e <b>não compraram neste mês</b> — lista de retomada.</p>
-      <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th>CNPJ</th><th>Última compra</th><th class="num">Pedidos (6m)</th></tr></thead><tbody id="tbVendasSemCompra"></tbody></table><div class="empty" id="emptyVendasSemCompra" hidden>Nenhum cliente nessa regra (comprou nos últimos 6 meses e parou neste mês).</div></div>
+     <div class="card">
+      <div class="rel-block-h">
+       <div>
+        <div class="secttl" style="margin:0">Clientes sem compra no m&#234;s</div>
+        <div class="mini mut" style="margin-top:4px">Compraram nos &#250;ltimos 6 meses contados do m&#234;s selecionado e n&#227;o compraram neste m&#234;s.</div>
+       </div>
+      </div>
+      <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th>CNPJ</th><th>&#218;ltima compra</th><th class="num">Pedidos (6m)</th></tr></thead><tbody id="tbVendasSemCompra"></tbody></table><div class="empty" id="emptyVendasSemCompra" hidden>Nenhum cliente nessa regra (comprou nos &#250;ltimos 6 meses e parou neste m&#234;s).</div></div>
      </div>
     </div>
     <div class="pg-pane" data-pgpane="inadimplentes">
-     <div class="card"><h2>Em aberto / inadimplentes — maiores valores</h2><p class="sub">Títulos em aberto do Omie (com o financeiro lançado nos pedidos somando o que ainda não virou título), <b>ranqueado do maior devedor para o menor</b>.</p>
-      <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Em aberto</th><th>Situação</th></tr></thead><tbody id="tbVendasDev"></tbody></table><div class="empty" id="emptyVendasDev" hidden>Nenhum valor em aberto lançado.</div></div>
+     <div class="card">
+      <div class="rel-block-h">
+       <div>
+        <div class="secttl" style="margin:0">Em aberto / inadimplentes</div>
+        <div class="mini mut" style="margin-top:4px">T&#237;tulos em aberto do Omie e financeiro lan&#231;ado sem t&#237;tulo, do maior para o menor.</div>
+       </div>
+      </div>
+      <div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Cliente</th><th class="num">Pedidos</th><th class="num">Em aberto</th><th>Situa&#231;&#227;o</th></tr></thead><tbody id="tbVendasInad"></tbody></table><div class="empty" id="emptyVendasInad" hidden>Nenhum valor em aberto lan&#231;ado.</div></div>
      </div>
     </div>
-</section>
-
-   <section class="view" id="view-consultar">
+   </section>
+<section class="view" id="view-consultar">
     <div class="pg-pane" data-pgpane="consulta">
     <div class="card"><h2>Consulta de clientes — Cliente 360</h2>
      <p class="sub">Consulta <b>universal, todas as empresas</b>: digite o <b>nome do cliente</b> (ou CNPJ, nº do pedido ou NF) e o sistema traz tudo dele no período filtrado — cadastro, pedidos de embalagens e saneantes e títulos vencidos/a vencer. A sincronização com o Omie fica em <b>Configurações → Sincronização do Omie</b>.</p>
@@ -981,36 +1063,84 @@ td,th{overflow-wrap:break-word}
     </div>
    </section>
 
-   <section class="view" id="view-avarias">
+      <section class="view" id="view-avarias">
     <div class="pg-pane" data-pgpane="registro">
-    <div class="card"><h2>Avaria / perda registrada</h2><p class="sub">Lance cada quebra/perda ao acontecer — separando PERDIDAS de QUEIMADAS no tipo, para saber se a origem é ajuste de máquina ou temperatura. O % de perda histórico entra no custo por garrafa boa (aba Produtos, custo c/ perda).</p>
+    <div class="card">
+     <div class="rel-head">
+      <div>
+       <p class="eyebrow">Avarias</p>
+       <h2>Registrar avaria / perda</h2>
+       <p class="sub">Lance cada quebra ou perda ao acontecer, separando PERDIDAS de QUEIMADAS no tipo para identificar se a origem ? ajuste de m?quina ou temperatura. O percentual de perda hist?rico entra no custo por garrafa (Custos fixos).</p>
+      </div>
+     </div>
      <form class="inline" id="formAvaria">
       <div><label class="fl" for="aData">Data</label><input type="date" id="aData" required></div>
       <div><label class="fl" for="aProduto">Produto</label><input type="text" id="aProduto" list="listaProdutosAvaria" required style="width:230px" placeholder="Ex.: CABOKINHA 450ML"><datalist id="listaProdutosAvaria"></datalist><datalist id="listaFunc"></datalist><datalist id="listaMaq"></datalist></div>
       <div><label class="fl" for="aTipo">Tipo</label><select id="aTipo"><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div>
       <div><label class="fl" for="aQtd">Quantidade</label><input type="number" id="aQtd" min="0" step="1" required style="width:110px"></div>
-      <div><label class="fl" for="aCustoUnit">Custo unit. (R$)</label><input type="number" id="aCustoUnit" min="0" step="0.0001" style="width:120px" placeholder="auto catálogo"></div>
-      <div><label class="fl" for="aOrigem">Origem</label><select id="aOrigem"><option>PRODUÇÃO</option><option>RECEBIMENTO</option><option>ESTOQUE</option><option>TRANSPORTE</option><option>CLIENTE</option><option>OUTRA</option></select></div>
-      <div><label class="fl" for="aMaquina">Máquina</label><input type="text" id="aMaquina" list="listaMaq" style="width:80px"></div>
+      <div><label class="fl" for="aCustoUnit">Custo unit. (R$)</label><input type="number" id="aCustoUnit" min="0" step="0.0001" style="width:120px" placeholder="auto cat?logo"></div>
+      <div><label class="fl" for="aOrigem">Origem</label><select id="aOrigem"><option>PRODU??O</option><option>RECEBIMENTO</option><option>ESTOQUE</option><option>TRANSPORTE</option><option>CLIENTE</option><option>OUTRA</option></select></div>
+      <div><label class="fl" for="aMaquina">M?quina</label><input type="text" id="aMaquina" list="listaMaq" style="width:80px"></div>
       <div><label class="fl" for="aOperador">Operador</label><input type="text" id="aOperador" list="listaFunc" style="width:130px"></div>
       <div><label class="fl" for="aDestino">Destino</label><input type="text" id="aDestino" value="CAIXA DE AVARIAS" style="width:150px"></div>
       <button class="btn" type="submit">Registrar avaria</button>
      </form>
     </div>
-    <div class="card"><h2>Log de avarias</h2><div class="toolbar"><div class="grow"><label class="fl" for="qAvarias">Buscar produto/operador</label><input class="search" id="qAvarias" type="text"></div>
-     <div><label class="fl" for="fAvTipo">Tipo</label><select id="fAvTipo"><option value="">Todos</option><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div></div><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd.</th><th>Origem</th><th>Máq.</th><th>Operador</th><th>Destino</th><th class="num">Custo (R$)</th><th></th></tr></thead><tbody id="tbAvarias"></table><div class="empty" id="emptyAvarias" hidden>Nenhuma avaria registrada.</div></div></div>
+    <div class="card">
+     <div class="rel-head" style="margin-bottom:10px">
+      <div>
+       <p class="eyebrow">Registro</p>
+       <h2>Log de avarias</h2>
+       <p class="sub">Avarias lan?adas nesta tela. Use os filtros para localizar por produto, operador ou tipo.</p>
+      </div>
+     </div>
+     <div class="rel-filtros">
+      <div class="rel-filtros-top">
+       <div>
+        <div class="secttl" style="margin:0">Filtrar log</div>
+        <div class="mut mini">A lista abaixo acompanha os filtros informados.</div>
+       </div>
+      </div>
+      <div class="formgrid rel-grid">
+       <div class="fld s8"><label class="fl" for="qAvarias">Buscar produto / operador</label><input class="search" id="qAvarias" type="text" placeholder="Ex.: produto, operador..."></div>
+       <div class="fld s4"><label class="fl" for="fAvTipo">Tipo</label><select id="fAvTipo"><option value="">Todos</option><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div>
+      </div>
+      <div class="rel-chips" id="avChips" aria-live="polite"></div>
+     </div>
+     <div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Quantidade</th><th>Origem</th><th>M?quina</th><th>Operador</th><th>Destino</th><th class="num">Custo</th><th></th></tr></thead><tbody id="tbAvarias"></tbody></table></div>
+     <div class="empty" id="emptyAvarias" hidden>Nenhuma avaria registrada.</div>
+    </div>
     </div>
     <div class="pg-pane" data-pgpane="analise">
-    <div class="kpis" id="avKpis"></div>
-    <p class="sub" style="margin-top:8px">Custo estimado das avarias lançadas: <b id="avCustoTotal">R$ 0,00</b>.</p>
-    <div class="grid2">
-     <div class="card"><h2>Avarias por tipo</h2><div class="tblwrap"><table><thead><tr><th>Tipo</th><th class="num">Lançamentos</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvTipo"></tbody></table></div></div>
-     <div class="card"><h2>Avarias por produto (top)</h2><div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvProduto"></tbody></table></div></div>
+    <div class="card">
+     <div class="rel-kpi-head">
+      <div>
+       <p class="eyebrow">An?lise</p>
+       <div class="secttl" style="margin:0">Resumo das avarias</div>
+       <div class="mut mini">Totais calculados sobre as avarias lan?adas: registros, pe?as avariadas e custo estimado.</div>
+      </div>
+     </div>
+     <div class="kpis" id="avKpis"></div>
+     <p class="sub" style="margin-top:8px">Custo estimado das avarias lan?adas: <b id="avCustoTotal">R$ 0,00</b>.</p>
+     <div class="rel-block">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Avarias por tipo</h2>
+       <span class="mut mini">Lan?amentos e quantidade de pe?as por tipo.</span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Tipo</th><th class="num">Lan?amentos</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvTipo"></tbody></table></div>
+     </div>
+     <div class="rel-block">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Avarias por produto (top)</h2>
+       <span class="mut mini">Produtos com maior volume de avaria.</span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Produto</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvProduto"></tbody></table></div>
+     </div>
     </div>
     </div>
 </section>
 
-   <section class="view" id="view-inventario">
+<section class="view" id="view-inventario">
     <div class="pg-pane" data-pgpane="ajuste">
     <div class="card"><h2>Registrar inventário / ajuste</h2><p class="sub">Contou ou detectou divergência? Registre aqui: o sistema compara com o saldo atual, grava <b>quem fez</b>, quando e a diferença — e o saldo passa a valer a contagem. Serve para inventário físico (contagem completa do item) e para ajuste manual pontual.</p>
      <form class="inline" id="formAjuste">
@@ -3012,11 +3142,12 @@ function renderAvarias(){
   const lf = $("listaFunc"); if(lf) lf.innerHTML = (S.cadastros.funcionarios||[]).map(f=>`<option value="${esc(f.nome)}">`).join("");
   const lm = $("listaMaq"); if(lm) lm.innerHTML = (S.cadastros.maquinas||[]).map(m=>`<option value="${esc(String(m.codigo))}">`).join("");
   const totalQtd = S.avarias.reduce((a,x)=>a+(+x.qtd||0),0);
-  const ak = (l,v,cls="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b></div>`;
-  $("avKpis").innerHTML = ak("Lançamentos", S.avarias.length) + ak("Total avariado (un)", num(totalQtd,0), totalQtd>0?"alert":"good") +
-    ak("% perda histórica (produção)", pct(SEED.hist ? SEED.hist.pctPerda : null));
+  const custoTotal = S.avarias.reduce((a,x)=>a+((+x.custoUnit||0)*(+x.qtd||0)),0);
+  const ak = (l,v,cls="",hint="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b>${hint?`<small>${hint}</small>`:""}</div>`;
+  $("avKpis").innerHTML = ak("Registros", num(S.avarias.length,0), "", "lan?amentos") + ak("Pe?as avariadas", num(totalQtd,0), totalQtd>0?"alert":"good", "unidades") +
+    ak("Custo estimado", money(custoTotal), custoTotal>0?"alert":"", "avarias lan?adas") + ak("% perda hist?rica (produ??o)", pct(SEED.hist ? SEED.hist.pctPerda : null), "", "refer?ncia");
   const porTipo = {}, porProd = {};
-  S.avarias.forEach(x=>{ const t=x.tipo||"—"; porTipo[t]=porTipo[t]||{n:0,q:0}; porTipo[t].n++; porTipo[t].q+=+x.qtd||0;
+  S.avarias.forEach(x=>{ const t=x.tipo||"-"; porTipo[t]=porTipo[t]||{n:0,q:0}; porTipo[t].n++; porTipo[t].q+=+x.qtd||0;
     porProd[x.produto]=(porProd[x.produto]||0)+(+x.qtd||0); });
   $("tbAvTipo").innerHTML = Object.entries(porTipo).sort((a,b)=>b[1].q-a[1].q)
     .map(([t,v])=>`<tr><td>${esc(t)}</td><td class="num">${v.n}</td><td class="num">${num(v.q,0)}</td></tr>`).join("");
@@ -3026,14 +3157,21 @@ function renderAvarias(){
   const fAvT = $("fAvTipo") ? $("fAvTipo").value : "";
   const entsAv = S.avarias.map((x,i)=>({x,i})).filter(({x}) =>
     (!fAvT || x.tipo===fAvT) && (!qAv || (String(x.produto||"")+" "+String(x.operador||"")+" "+String(x.origem||"")).toLowerCase().includes(qAv)));
+  const avChips = $("avChips");
+  if(avChips){
+    const chips = [];
+    if(qAv) chips.push(`<span class="rel-chip"><b>Busca:</b> ${esc($("qAvarias").value.trim())}</span>`);
+    if(fAvT) chips.push(`<span class="rel-chip"><b>Tipo:</b> ${esc(fAvT)}</span>`);
+    chips.push(`<span class="rel-chip ${chips.length?"" : "muted"}">${entsAv.length} de ${S.avarias.length} registro(s)</span>`);
+    avChips.innerHTML = chips.join("");
+  }
   $("tbAvarias").innerHTML = entsAv.map(({x,i})=>
     `<tr><td>${dbr(x.data)}</td><td>${esc(x.produto)}</td><td>${esc(x.tipo)}</td><td class="num">${num(x.qtd,0)}</td>
-     <td>${esc(x.origem||"—")}</td><td>${esc(x.maquina||"—")}</td><td>${esc(x.operador||"—")}</td><td>${esc(x.destino||"—")}</td>
+     <td>${esc(x.origem||"-")}</td><td>${esc(x.maquina||"-")}</td><td>${esc(x.operador||"-")}</td><td>${esc(x.destino||"-")}</td>
      <td class="num">${money((+x.custoUnit||0) * (+x.qtd||0))}</td>
      <td><button type="button" class="btn danger" onclick="delAvaria(${i})">Apagar</button></td></tr>`).join("");
   $("emptyAvarias").hidden = entsAv.length>0;
   $("emptyAvarias").textContent = S.avarias.length ? "Nenhuma avaria com esse filtro." : "Nenhuma avaria registrada.";
-  const custoTotal = S.avarias.reduce((a,x)=>a+((+x.custoUnit||0)*(+x.qtd||0)),0);
   const elC = $("avCustoTotal"); if(elC) elC.textContent = money(custoTotal);
 }
 window.delAvaria = function(i){
@@ -3447,7 +3585,7 @@ function sugCalc(){
   const prem = S.sugPremissas || {horizonte:1, minimo:0.5, meses:12, unidCx:{}};
   const mesesBase = +prem.meses || 12, horizonte = +prem.horizonte || 0, minimo = +prem.minimo || 0;
   const tudo = relTodos();
-  const maxD = tudo.reduce((a,x)=>a>x.d?a:x.d, "");
+  const maxD = tudo.reduce((a,x)=>a>x.d ? a : x.d, "");
   let cutoff = "";
   if(maxD){
     let [yy, mm] = maxD.split("-").map(Number); mm -= (mesesBase-1);
@@ -3977,6 +4115,17 @@ function renderEstoque(){
     const st = c.atual===null ? "PREENCHER INICIAL" : (c.atual<0 ? "NEGATIVO" : "OK");
     return {...c,p,i,st};
   }).filter(x => ((!fst || (fst==="TRAVADO" ? x.travado : x.st===fst)) && (!q || x.p.nome.toLowerCase().includes(q))));
+  const _estChips = $("estChips");
+  if(_estChips){
+    const _chips = [];
+    const _qv = ($("qEstoque").value||"").trim();
+    if(_qv) _chips.push('Busca: '+esc(_qv));
+    if(fst){
+      const _fstLabel = {TRAVADO:"Travado", OK:"OK", NEGATIVO:"Negativo", "PREENCHER INICIAL":"Preencher inicial"};
+      _chips.push('Status: '+esc(_fstLabel[fst] || fst));
+    }
+    _estChips.innerHTML = _chips.map(c=>'<span class="pill">'+c+'</span>').join("");
+  }
   $("tbEstoque").innerHTML = linhas.map(x=>{
     const p=x.p, i=x.i;
     const pillSt = x.st==="PREENCHER INICIAL" ? '<span class="pill grey">PREENCHER INICIAL</span>' : (x.st==="NEGATIVO" ? '<span class="pill bad">NEGATIVO — CONFERIR</span>' : '<span class="pill ok">OK</span>');
@@ -4325,6 +4474,16 @@ function renderVendas(){
   const mes = $("vMes").value, ano = $("vAno").value;
   const escopo = ($("vEscopo") && $("vEscopo").value) || "embsan";
   const q = ($("qVendas").value||"").toLowerCase();
+  const _vChips = $("vChips");
+  if(_vChips){
+    const _meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+    const _escLbl = {embsan:"Embalagens + saneantes", emb:"Só embalagens", san:"Só saneantes", todos:"Todos os produtos"};
+    const _chips = [];
+    _chips.push(mes ? (_meses[(+mes||1)-1] + "/" + (ano||"todos")) : (ano ? ("Ano " + ano) : "Todos os períodos"));
+    _chips.push(_escLbl[escopo] || escopo);
+    if(q) _chips.push("Busca: " + ($("qVendas").value||"").trim());
+    _vChips.innerHTML = _chips.map(c=>'<span class="pill">'+esc(c)+'</span>').join("");
+  }
   const noPeriodo = p => { const dt=dataVendaDe(p); if(!dt) return !mes&&!ano; return (!mes||+String(dt).slice(5,7)===+mes)&&(!ano||+String(dt).slice(0,4)===+ano); };
   const lista = (S.pedidos||[]).filter(p=>escopoOk(p,escopo) && noPeriodo(p) && tipoVendaDe(p)!=="CANCELADO" &&
     (!q || (p.numPedido+" "+p.razao+" "+p.produto+" "+nomeVendedorDe(p)).toLowerCase().includes(q)));
@@ -4357,7 +4516,7 @@ function renderVendas(){
   const semEtapa = (S.pedidos||[]).filter(p=>!p.etapa).length;
   $("vEtapasNota").textContent = semEtapa ? `${semEtapa} pedido(s) antigo(s) sem etapa lançada são tratados como RECEBIDO (ou ENTREGUE se a entrega já foi baixada). Preencha a etapa na Liberação de pedidos.` :
     "Recibo = etapa “Recibo” do Omie (venda fechada sem nota). Faturado/Em rota/Entregue = pedido faturado com NF. Cancelados ficam fora das somas. A venda conta no mês do faturamento da NF ou, no recibo, no mês do pedido.";
-  $("tbVendas").innerHTML = lista.map(p=>{
+  $("tbVendasPedidos").innerHTML = lista.map(p=>{
     const [st, cls] = pedidoStatus(p);
     const cliRow = clienteDoCodigo(p.empresa,p.clienteCod);
     const cidade=(cliRow&&cliRow.cidade)||"—";
@@ -4370,7 +4529,7 @@ function renderVendas(){
     const entregaTxt=pill(st,cls) + (p.dataRetirada?`<br><small class="mut">${dbr(p.dataRetirada)}${p.recebidoPor?` · ${esc(p.recebidoPor)}`:""}</small>`:"") + (p.qtdEntr?`<br><small class="mut">${num(p.qtdEntr,0)}/${num(p.qtdVend,0)} un entregues</small>`:"");
     return `<tr><td>${esc(p.empresa||"—")}</td><td><b>${esc(p.numPedido)}</b></td><td>${esc(p.nf||"—")}</td><td>${dbr(p.data)}</td><td>${esc(razaoRow)}</td><td>${esc(cidade)}</td><td>${esc(estado)}</td><td>${esc(p.produto||"—")}</td><td class="num">${num(p.qtdVend,0)}</td><td class="num">${money(+p.valorUnit||0)}</td><td class="num">${money(descVal)}</td><td class="num">${money(liquido)}</td><td>${esc(prazoTxt)}</td><td>${etapaPill(etapaDe(p))}</td><td>${entregaTxt}</td></tr>`;
   }).join("");
-  $("emptyVendas").hidden = lista.length>0;
+  $("emptyVendasPed").hidden = lista.length>0;
   const oport = lista.filter(p=>tipoVendaDe(p)==="ABERTO");
   $("tbVendasOport").innerHTML = oport.map(p=>{
     const cc=clienteDoCodigo(p.empresa,p.clienteCod);
@@ -4437,8 +4596,8 @@ function renderVendas(){
     if(financeiroDe(p)==="VENCIDO") dev[k].venc=true;
   });
   const devL = Object.values(dev).sort((a,b)=>b.total-a.total);
-  $("tbVendasDev").innerHTML = devL.map(r=>`<tr><td>${esc(r.nome)}</td><td class="num">${r.n}</td><td class="num">${money(r.total)}</td><td>${r.venc?pill("VENCIDO","bad"):pill("EM ABERTO","warn")}</td></tr>`).join("");
-  $("emptyVendasDev").hidden = devL.length>0;
+  $("tbVendasInad").innerHTML = devL.map(r=>`<tr><td>${esc(r.nome)}</td><td class="num">${r.n}</td><td class="num">${money(r.total)}</td><td>${r.venc?pill("VENCIDO","bad"):pill("EM ABERTO","warn")}</td></tr>`).join("");
+  $("emptyVendasInad").hidden = devL.length>0;
   window._vendasResumoTxt = `OX EMBALAGENS — RESUMO DE VENDAS (${mes?mes+"/":""}${ano||"todos os anos"}, escopo: ${escopo})`
     + `\nVendas: ${money(sv.total)} em ${nPedV} pedido(s) no período — com NF ${money(sv.nf)} (${sv.pedNf.size}) · no recibo ${money(sv.recibo)} (${sv.pedRec.size})`
     + `\nEntregue: ${money(totEntr)} | Em aberto sem NF/recibo: ${sv.pedAb.size} pedido(s) | Em aberto (títulos): ${money(emAbertoTit)}`
@@ -4962,7 +5121,7 @@ function renderSyncConfig(){
   const skEl=$("cfgSanKw");
   if(skEl && document.activeElement!==skEl) skEl.value=S.saneantesKw||"";
   const info=$("cfgSyncInfo2"), infoC=$("cSyncInfo");
-  const fmtTs=v=>v?new Date(v).toLocaleString("pt-BR"):"?";
+  const fmtTs=v=>v ? new Date(v).toLocaleString("pt-BR"):"-";
   const fmtDur=ms=>{ const s=Math.max(0,Math.round((+ms||0)/1000)); if(s<60) return s+"s"; const m=Math.floor(s/60); return m+"m"+String(s%60).padStart(2,"0")+"s"; };
   const fmtModo=u=>!u?"?":(u.modoJanela==="incremental"?"autom?tica incremental":"manual completo");
   const linhas=(S.configOmie.empresas||[]).map(e=>{
@@ -6048,12 +6207,12 @@ function renderConsulta360(res){
     k360("Limite de crédito", cli&&cli.limite? money(cli.limite) : "—", "", cli&&cli.limite?"cadastro Omie":"sem limite cadastrado") +
    `</div>
    <div class="formgrid" style="margin-bottom:0">` +
-    campo360("Contato", cli?esc(cli.contato||"—"):"") +
-    campo360("Telefone / celular", cli?telWhats360(cli):"") +
-    campo360("E-mails", cli?emailHtml360(cli):"") +
-    campo360("Endereço", cli?esc([cli.endereco,cli.bairro,cli.cidade,cli.estado,cli.cep].filter(Boolean).join(" · ")||"—"):"") +
-    campo360("Inscrição estadual", cli?esc(cli.ie||"—"):"") +
-    campo360("Vendedor padrão", cli?esc((cli.vendPadrao&&S.vendedoresOmie&&S.vendedoresOmie[String(cli.vendPadrao)])||(cli.vendPadrao?("cod. "+cli.vendPadrao):"—")):"") +
+    campo360("Contato", cli ? esc(cli.contato||"—"):"") +
+    campo360("Telefone / celular", cli ? telWhats360(cli):"") +
+    campo360("E-mails", cli ? emailHtml360(cli):"") +
+    campo360("Endereço", cli ? esc([cli.endereco,cli.bairro,cli.cidade,cli.estado,cli.cep].filter(Boolean).join(" · ")||"—"):"") +
+    campo360("Inscrição estadual", cli ? esc(cli.ie||"—"):"") +
+    campo360("Vendedor padrão", cli ? esc((cli.vendPadrao&&S.vendedoresOmie&&S.vendedoresOmie[String(cli.vendPadrao)])||(cli.vendPadrao?("cod. "+cli.vendPadrao):"—")):"") +
    `</div><p class="sub" style="margin-top:10px">Consulta universal (todas as empresas), casada por CNPJ. A entrega/data de retirada é registrada pelo perfil Embalagens em <b>Liberação de pedidos</b> e aparece na tabela de pedidos abaixo.</p></div>`;
   const pedOrd=[...pedFiltrados].sort((a,b)=>String(b.data||"").localeCompare(String(a.data||"")));
   h+=`<div class="card"><h2>Pedidos do cliente</h2><p class="sub">Pedidos de embalagens e saneantes no período filtrado, de todas as empresas. Regra do sistema Embalagens: entram todos os produtos da família de embalagens; saneantes entram somente quando a venda é da vendedora Elisa Lima (OX Embalagens). Entrega/data de retirada = liberação registrada pelo perfil Embalagens em Liberação de pedidos.</p>
