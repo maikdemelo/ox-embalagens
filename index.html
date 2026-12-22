@@ -1858,9 +1858,9 @@ function _tentarSyncPendente(motivo){
   }catch(_){}
 }
 window.addEventListener("beforeunload", ()=>{ flushIdb(); if(_apiPend) enviarEstadoApi(true); });
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden"){ flushIdb(); _tentarSyncPendente("sair"); } else if(document.visibilityState==="visible"){ _tentarSyncPendente("visivel"); } });
-window.addEventListener("pageshow", ()=>{ _tentarSyncPendente("pageshow"); });
-window.addEventListener("online", ()=>{ _tentarSyncPendente("online"); });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden"){ flushIdb(); _tentarSyncPendente("sair"); } else if(document.visibilityState==="visible"){ _tentarSyncPendente("visivel"); _autoSyncAoVoltar(); } });
+window.addEventListener("pageshow", ()=>{ _tentarSyncPendente("pageshow"); _autoSyncAoVoltar(); });
+window.addEventListener("online", ()=>{ _tentarSyncPendente("online"); _autoSyncAoVoltar(); });
 
 const _debounceTimers = Object.create(null);
 function debounceRender(key, fn, ms){
@@ -4436,6 +4436,29 @@ window.sincronizarTodasEmpresas = async function(){
   renderConsulta(); renderSyncConfig();
 };
 let AUTO_SYNC_RODANDO=false;
+let __autoSyncTimer=null;
+function agendarAutoSyncOmie(){
+  try{
+    if(__autoSyncTimer){ clearInterval(__autoSyncTimer); __autoSyncTimer=null; }
+    const modo=(S && S.omieAuto && S.omieAuto.modo) || "manual";
+    if(modo!=="1h" && modo!=="6h") return;
+    // Reconfere a cada 15 min enquanto a aba estiver aberta; sincroniza só quando o prazo do modo venceu.
+    __autoSyncTimer = setInterval(()=>{
+      try{
+        if(!sessao() || document.hidden) return;
+        const m=(S && S.omieAuto && S.omieAuto.modo) || "manual";
+        if(m!=="1h" && m!=="6h") return;
+        autoSyncSePrecisar();
+      }catch(_){}
+    }, 15 * 60 * 1000);
+  }catch(_){}
+}
+function _autoSyncAoVoltar(){
+  try{
+    const modo=(S && S.omieAuto && S.omieAuto.modo) || "manual";
+    if((modo==="1h" || modo==="6h") && sessao() && !AUTO_SYNC_RODANDO) autoSyncSePrecisar();
+  }catch(_){}
+}
 async function autoSyncSePrecisar(){
   if(AUTO_SYNC_RODANDO) return;
   const modo=(S.omieAuto&&S.omieAuto.modo)||"manual";
@@ -4452,7 +4475,7 @@ async function autoSyncSePrecisar(){
   if(!idxs.length) return;
   AUTO_SYNC_RODANDO=true;
   try{
-    msg("Sincronização automática do Omie (todas as empresas vencidas)…", true);
+    msg("Sincroniza\u00e7\u00e3o autom\u00e1tica do Omie (todas as empresas vencidas).", true);
     for(const i of idxs){
       await window.sincronizarOmie("tudo", i);
     }
@@ -4465,7 +4488,13 @@ window.cfgSanKwSet = function(v){
 window.cfgAutoSet = function(v){
   if(!S.omieAuto) S.omieAuto={modo:"manual"};
   S.omieAuto.modo=v; save();
-  msg(v==="manual" ? "Atualização automática desligada — só sincroniza pelo botão." : "Atualização automática ligada: " + (v==="abertura"?"na abertura":"na abertura, quando a última sincronização tiver mais de " + (v==="1h"?"1 hora":"6 horas")) + " (todas as empresas configuradas).", true);
+  const detalhe = v==="manual"
+    ? "Atualiza\u00e7\u00e3o autom\u00e1tica desligada - s\u00f3 sincroniza pelo bot\u00e3o."
+    : (v==="abertura"
+      ? "Atualiza\u00e7\u00e3o autom\u00e1tica ligada: na abertura (todas as empresas configuradas)."
+      : "Atualiza\u00e7\u00e3o autom\u00e1tica ligada: na abertura e quando a \u00faltima sincroniza\u00e7\u00e3o tiver mais de " + (v==="1h"?"1 hora":"6 horas") + " (todas as empresas configuradas). Com o sistema aberto, o prazo \u00e9 rechecado a cada 15 min.");
+  msg(detalhe, true);
+  agendarAutoSyncOmie();
   if(v!=="manual") autoSyncSePrecisar();
 };
 function periodoPadraoInputs(prefixoDe, prefixoAte){
@@ -5910,6 +5939,7 @@ $("formLogin").addEventListener("submit", async e=>{
   } else {
     msg("Bem-vindo, " + (user.nome||user.perfil) + ".", true);
   }
+  agendarAutoSyncOmie();
   autoSyncSePrecisar();
 });
 window.alternarSenhaLogin = function(btn){
@@ -6064,7 +6094,7 @@ $("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Por padr�
   applyLogo(); router();
   try{ await carregarEstadoRemoto(false); }catch(e){}
   try{ _tentarSyncPendente("boot"); }catch(_){}
-  if(sessao()) autoSyncSePrecisar();
+  if(sessao()){ agendarAutoSyncOmie(); autoSyncSePrecisar(); }
 })();
 </script>
 <div class="modal-backdrop" id="usrModal" onclick="if(event.target===this)fecharUsuarioModal()">
