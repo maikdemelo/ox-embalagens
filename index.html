@@ -2599,7 +2599,7 @@ window.exportRelCsv = function(){
 };
 
 function _relLabelDim(key){
-  return {dia:"Dia", operador:"Operador", maquina:"M?quina", turno:"Turno", embalagem:"Embalagem", preforma:"Preforma"}[key] || "Dia";
+  return {dia:"Dia", operador:"Operador", maquina:"Máquina", turno:"Turno", embalagem:"Embalagem", preforma:"Preforma"}[key] || "Dia";
 }
 function _relFiltroTxt(id, vazio){
   const el = $(id);
@@ -2614,7 +2614,7 @@ function _relFiltroTxt(id, vazio){
 }
 function _relAggAtual(lista){
   const chaveSel = $("rAnalise") ? $("rAnalise").value : "dia";
-  const chaveFn = {dia:x=>x.d, operador:x=>x.op||"?", maquina:x=>"M?q. "+(x.maq||"?"), turno:x=>x.turno||"?", embalagem:x=>x.emb||"?", preforma:x=>x.pre||"?"}[chaveSel] || (x=>x.d);
+  const chaveFn = {dia:x=>x.d, operador:x=>x.op||"-", maquina:x=>"Máq. "+(x.maq||"-"), turno:x=>x.turno||"-", embalagem:x=>x.emb||"-", preforma:x=>x.pre||"-"}[chaveSel] || (x=>x.d);
   const agg = new Map();
   lista.forEach(x=>{ const k = chaveFn(x); const g = agg.get(k) || {prod:0,perd:0,queim:0}; g.prod+=x.prod; g.perd+=x.perd; g.queim+=x.queim; agg.set(k,g); });
   const arr = [...agg.entries()].map(([k,g])=>({k,...g, perdas:(g.perd||0)+(g.queim||0)}));
@@ -2630,8 +2630,8 @@ function _mapaProducaoDoc(){
   const geradoTxt = gerado.toLocaleString("pt-BR");
   const filtros = [
     ["De", _relFiltroTxt("rDe", "Todos")],
-    ["At?", _relFiltroTxt("rAte", "Todos")],
-    ["M?quina", _relFiltroTxt("rMaq", "Todas")],
+    ["Até", _relFiltroTxt("rAte", "Todos")],
+    ["Máquina", _relFiltroTxt("rMaq", "Todas")],
     ["Turno", _relFiltroTxt("rTurno", "Todos")],
     ["Operador", _relFiltroTxt("rOp", "Todos")],
     ["Pesquisa", _relFiltroTxt("qRel", "Todos")],
@@ -2639,7 +2639,7 @@ function _mapaProducaoDoc(){
   ];
   const maxVal = Math.max(1, ...arr.map(g=>Math.max(g.prod, g.perdas)));
   const bars = arr.map(g=>{
-    const label = chaveSel==="dia" ? dbr(g.k) : String(g.k||"?");
+    const label = chaveSel==="dia" ? dbr(g.k) : String(g.k||"-");
     const wProd = Math.max(0, (g.prod/maxVal)*100);
     const wPerd = Math.max(0, (g.perdas/maxVal)*100);
     return `<div class="bar-row">
@@ -2657,12 +2657,12 @@ function _mapaProducaoDoc(){
     <td class="num">${esc(num(g.prod,0))}</td>
     <td class="num">${esc(num(g.perd,0))}</td>
     <td class="num">${esc(num(g.queim,0))}</td>
-    <td class="num">${g.prod?esc(pct(g.perdas/g.prod)):"?"}</td>
+    <td class="num">${g.prod?esc(pct(g.perdas/g.prod)):"-"}</td>
   </tr>`).join("");
-  const vazio = `<div class="empty">Nenhum lan?amento com esses filtros.</div>`;
+  const vazio = `<div class="empty">Nenhum lançamento com esses filtros.</div>`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mapa de Produ??o - OX Embalagens</title>
+  <title>Mapa de Produção - OX Embalagens</title>
   <style>
     :root{--ink:#17212b;--muted:#5b6773;--line:#d7dde3;--soft:#f5f7f9;--prod:#2f6f4e;--loss:#c85a3a;--bg:#ffffff;}
     *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 Arial,Helvetica,sans-serif;padding:18px}
@@ -2697,7 +2697,7 @@ function _mapaProducaoDoc(){
     @media screen and (max-width:900px){.filters,.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bar-row{grid-template-columns:1fr}}
   </style></head><body>
     <div class="head">
-      <div><h1>Mapa de Produ??o</h1><div class="sub">OX Embalagens</div></div>
+      <div><h1>Mapa de Produção</h1><div class="sub">OX Embalagens</div></div>
       <div class="meta">Gerado em<br><b>${esc(geradoTxt)}</b></div>
     </div>
     <div class="actions">
@@ -2708,7 +2708,7 @@ function _mapaProducaoDoc(){
       ${filtros.map(([k,v])=>`<div class="f"><b>${esc(k)}</b><div>${esc(v)}</div></div>`).join("")}
     </div>
     <div class="kpis">
-      <div class="kpi"><small>Lan?amentos filtrados</small><b>${esc(num(lista.length,0))}</b></div>
+      <div class="kpi"><small>Lançamentos filtrados</small><b>${esc(num(lista.length,0))}</b></div>
       <div class="kpi"><small>Produzidas</small><b>${esc(num(prod,0))}</b></div>
       <div class="kpi loss"><small>Perdas (perd. + queim.)</small><b>${esc(num(perdas,0))}</b></div>
       <div class="kpi loss"><small>% perda no filtro</small><b>${esc(pct(prod?perdas/prod:null))}</b></div>
@@ -2722,14 +2722,14 @@ function _mapaProducaoDoc(){
       <h2>Resumo por grupo</h2>
       ${arr.length ? `<table><thead><tr><th>${esc(_relLabelDim(chaveSel))}</th><th class="num">Produzidas</th><th class="num">Perdidas</th><th class="num">Queimadas</th><th class="num">% perda</th></tr></thead><tbody>${linhas}</tbody></table>` : vazio}
     </div>
-    <div class="foot"><span>Gerado pelo Sistema OX Embalagens</span><span>Mapa de Produ??o ? uso interno no painel da equipe</span></div>
+    <div class="foot"><span>Gerado pelo Sistema OX Embalagens</span><span>Mapa de Produção — uso interno no painel da equipe</span></div>
   </body></html>`;
 }
 window.printMapaProducao = function(){
   const doc = _mapaProducaoDoc();
   const w = window.open("", "_blank");
   if(!w){
-    msg("N?o foi poss?vel abrir a janela do mapa. Permita pop-ups para imprimir.", false);
+    msg("Não foi possível abrir a janela do mapa. Permita pop-ups para imprimir.", false);
     return;
   }
   w.document.open();
