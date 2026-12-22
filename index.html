@@ -897,7 +897,7 @@ td,th{overflow-wrap:break-word}
     <div class="card"><h2>Fila de cobrança</h2>
      <p class="sub">Títulos em aberto sincronizados do Omie, com prioridade por atraso e contato. Selecione títulos de <b>um mesmo cliente</b> para cobrar em lote.</p>
      <div class="toolbar">
-      <div class="grow"><label class="fl" for="cobFilaBusca">Buscar cliente / CNPJ / documento / pedido</label><input class="search" id="cobFilaBusca" type="text" placeholder="Nome, CNPJ, título, NF..." oninput="renderCobrancaFila()"></div>
+      <div class="grow"><label class="fl" for="cobFilaBusca">Buscar cliente / CNPJ / documento / pedido</label><input class="search" id="cobFilaBusca" type="search" placeholder="Nome, CNPJ, título, NF..." aria-label="Buscar na fila de cobrança" autocomplete="off" oninput="renderCobrancaFila()"></div>
       <div><label class="fl" for="cobFilaSit">Situação</label><select id="cobFilaSit" onchange="renderCobrancaFila()"><option value="">Todos abertos</option><option value="vencido">Vencidos</option><option value="7d">Vence em 7 dias</option><option value="avencer">A vencer</option></select></div>
       <div><label class="fl" for="cobFilaEmpresa">Empresa</label><select id="cobFilaEmpresa" onchange="renderCobrancaFila()"><option value="">Todas</option></select></div>
       <div><label class="fl" for="cobFilaContato">Contato</label><select id="cobFilaContato" onchange="renderCobrancaFila()"><option value="">Todos</option><option value="sem_email">Sem e-mail</option><option value="sem_whats">Sem WhatsApp</option><option value="sem_contato">Sem contato</option></select></div>
@@ -1061,7 +1061,7 @@ td,th{overflow-wrap:break-word}
       <div class="card" id="cfgSecUsuarios"><h2>Usuários</h2>
       <p class="sub">Somente o <b>ADMINISTRADOR</b> mexe aqui. O e-mail de cada usuário é onde o sistema envia relatórios e avisos quando o SMTP está ligado (Configurações → Acesso e e-mail). A senha nunca fica em texto: é guardada como hash PBKDF2. Usuário desativado some da lista suspensa do login. O <b>escopo da cobrança</b> limita a fila de cobrança do usuário por empresa, vendedor e/ou família de produtos: vazio libera tudo, e o ADMINISTRADOR sempre vê tudo.</p>
       <div class="toolbar">
-       <div class="grow"><label class="fl" for="qUsuarios">Buscar usuário</label><input class="search" id="qUsuarios" type="text" placeholder="Nome, e-mail ou perfil" autocomplete="off" oninput="renderUsuarios()"></div>
+       <div class="grow"><label class="fl" for="qUsuarios">Buscar usuário</label><input class="search" id="qUsuarios" type="search" placeholder="Nome, e-mail ou perfil" aria-label="Buscar usuário" autocomplete="off" oninput="renderUsuarios()"></div>
        <div><label class="fl" for="fUsrPerfil">Perfil</label><select id="fUsrPerfil" onchange="renderUsuarios()"><option value="">Todos</option><option>ADMINISTRADOR</option><option>EMBALAGENS</option><option>VENDEDORA</option></select></div>
        <div><label class="fl" for="fUsrAtivo">Situação</label><select id="fUsrAtivo" onchange="renderUsuarios()"><option value="">Todas</option><option value="ativo">Ativos</option><option value="inativo">Inativos</option></select></div>
        <span class="mut" id="usrCount" style="align-self:center"></span>
@@ -1108,8 +1108,8 @@ td,th{overflow-wrap:break-word}
       <div><label class="fl" for="cfgSyncAte">até</label><input type="date" id="cfgSyncAte"></div>
       <div><label class="fl" for="cfgAutoModo">Atualização automática</label><select id="cfgAutoModo" onchange="cfgAutoSet(this.value)"><option value="manual">Somente manual</option><option value="abertura">Ao abrir o sistema</option><option value="1h">A cada 1 hora</option><option value="6h">A cada 6 horas</option></select></div>
       <div class="grow"><label class="fl" for="cfgSanKw">Saneantes — palavras-chave dos produtos (separado por vírgula)</label><input type="text" id="cfgSanKw" placeholder="desinfetante, limpador, sabão..." onchange="cfgSanKwSet(this.value)"></div>
-      <button class="btn" type="button" onclick="sincronizarOmie('tudo', +document.getElementById('cfgSyncEmpresa').value)">Atualizar esta empresa</button>
-      <button class="btn prim" type="button" onclick="sincronizarTodasEmpresas()">Atualizar todas as empresas</button>
+      <button class="btn" type="button" data-sync-btn="1" onclick="sincronizarOmie('tudo', +document.getElementById('cfgSyncEmpresa').value)">Atualizar esta empresa</button>
+      <button class="btn prim" type="button" data-sync-btn="1" onclick="sincronizarTodasEmpresas()">Atualizar todas as empresas</button>
      </div>
      <p class="sub" id="cfgSyncInfo2" style="margin:0"></p>
     </div>
@@ -1299,17 +1299,30 @@ function agendarIdb(payload){
 function flushIdb(){ if(!_idbPend) return; const p=_idbPend; _idbPend=null; clearTimeout(_idbTimer); idbSet(LSKEY,p); }
 function gravarLocal(payload){
   let ok=false;
-  if(!_lsOff){ try{ localStorage.setItem(LSKEY,payload); ok=true; }catch(e){ _lsOff=true; } }
+  const grande = typeof payload==="string" && payload.length > 2000000;
+  if(!_lsOff && !grande){
+    try{ localStorage.setItem(LSKEY,payload); ok=true; try{ localStorage.setItem(LSKEY+"__mode","ls"); }catch(_){} }
+    catch(e){ _lsOff=true; try{ localStorage.removeItem(LSKEY); localStorage.setItem(LSKEY+"__mode","idb"); }catch(_){} }
+  } else if(grande){
+    try{ localStorage.removeItem(LSKEY); localStorage.setItem(LSKEY+"__mode","idb"); }catch(_){}
+  }
   agendarIdb(payload);
   return ok;
 }
 async function hidratarLocalIdb(){
-  const txt = await Promise.race([ idbGet(LSKEY), new Promise(r=>setTimeout(()=>r(null),1500)) ]);
+  let txt = null;
+  try{ txt = await Promise.race([ idbGet(LSKEY), new Promise(r=>setTimeout(()=>r(null),1500)) ]); }catch(_){}
+  if(!txt || typeof txt!=="string"){
+    // fallback: localStorage (legado / primeiro acesso)
+    try{ const raw = localStorage.getItem(LSKEY); if(raw && typeof raw==="string" && raw.length>20) txt = raw; }catch(_){}
+  }
   if(!txt || typeof txt!=="string") return false;
   let obj=null; try{ obj=JSON.parse(txt); }catch(e){ return false; }
   if(!obj || !obj.premissas || !obj.mpPrecoBase || !obj.prodPreco || !Array.isArray(obj.compras) || !Array.isArray(obj.custos)) return false;
   S = completarEstado(obj);
-  if(!_lsOff){ try{ localStorage.setItem(LSKEY,txt); }catch(e){ _lsOff=true; } }
+  try{ if(typeof garantirAcesso==="function") garantirAcesso(); }catch(_){}
+  // não regrava no localStorage (estado grande estoura a cota); IDB é a cópia local.
+  try{ localStorage.setItem(LSKEY+"__mode","idb"); }catch(_){}
   return true;
 }
 const $ = id => document.getElementById(id);
@@ -1460,7 +1473,7 @@ function save(meta){
 /* ---------- banco compartilhado (D1 via Worker) ---------- */
 const APICFGKEY = "ox-embalagens-apicfg-v1";
 const API_PADRAO = "https://ox-omie-proxy.ti-eac.workers.dev";
-let _apiTimer = null, _apiPend = "", _apiEnviando = false, _apiForcar = false;
+let _apiTimer = null, _apiPend = "", _apiPendHash = "", _apiEnviando = false, _apiForcar = false;
 /* o banco compartilhado é a autoridade: nada sobe antes de ler o banco nesta abertura */
 let _remotoOk = false, _remotoRetry = null, _estadoRev = 0;
 function apiCfg(){ try{ return JSON.parse(localStorage.getItem(APICFGKEY)||"null") || {}; }catch(e){ return {}; } }
@@ -1572,23 +1585,26 @@ function agendarSyncApi(payload){
   if(!_remotoOk){ atualizarSaveState("erro"); return; } /* banco ainda não lido: não publica cache local */
   const body = payload || JSON.stringify(S);
   const h = hashStr(body);
-  if(h===_apiUltimoHash && !_apiForcar){ atualizarSaveState("compartilhado"); return; }
+  if(h===_apiUltimoHash && !_apiForcar){ _apiPend=""; _apiPendHash=""; atualizarSaveState("compartilhado"); return; }
   _apiPend = body;
+  _apiPendHash = h;
   clearTimeout(_apiTimer);
   atualizarSaveState("pendente");
   _apiTimer = setTimeout(()=>{ enviarEstadoApi(false); }, 700);
 }
+
 async function enviarEstadoApi(keep){
   const cfg = apiCfg();
   if(!apiAtiva(cfg) || _apiEnviando) return false;
   if(!_remotoOk && !_apiForcar) return false;
-  if(!_apiPend) _apiPend = JSON.stringify(S);
-  const body = _apiPend; const h = hashStr(body);
-  if(h===_apiUltimoHash && !_apiForcar) return true;
+  if(!_apiPend){ _apiPend = JSON.stringify(S); _apiPendHash = hashStr(_apiPend); }
+  const body = _apiPend; const h = _apiPendHash || hashStr(body);
+  if(h===_apiUltimoHash && !_apiForcar){ _apiPend=""; _apiPendHash=""; return true; }
   _apiEnviando = true;
   try{
     const headers = apiHeaders(cfg, {"Content-Type":"application/json", "X-OX-Base-Rev": String(_estadoRev||0), "X-OX-User": apiQuem(), "X-OX-Force": _apiForcar ? "1" : "0"});
-    const resp = await fetch(apiUrl(cfg), {method:"PUT", headers, body:body, keepalive:!!keep});
+    const useKeep = !!keep && body.length <= 60000;
+    const resp = await fetch(apiUrl(cfg), {method:"PUT", headers, body:body, keepalive:useKeep});
     const jr = await resp.json().catch(()=>null);
     if(resp.status===409 && jr && jr.conflito){
       // mantém alterações locais; não sobrescreve. Usuário deve recarregar/mesclar manualmente.
@@ -1602,8 +1618,8 @@ async function enviarEstadoApi(keep){
     if(!resp.ok) throw new Error((jr && jr.error) || ("HTTP " + resp.status));
     _apiUltimoHash = h; _apiForcar = false;
     if(jr && jr.rev!=null) _estadoRev = +jr.rev || _estadoRev;
-    if(jr && jr.mesclado){ _apiPend = ""; setTimeout(()=>{ carregarEstadoRemoto(true); }, 200); }
-    if(_apiPend===body) _apiPend = "";
+    if(jr && jr.mesclado){ _apiPend = ""; _apiPendHash = ""; setTimeout(()=>{ carregarEstadoRemoto(true); }, 200); }
+    if(_apiPend===body){ _apiPend = ""; _apiPendHash = ""; }
     const c = apiCfg(); c.publicado = true; c.ultimoHash = h; c.ultimoEnvio = new Date().toISOString(); c.ultimoRemoto = new Date().toISOString(); c.rev = _estadoRev; saveApiCfg(c);
     atualizarSaveState("compartilhado");
     const st = $("cfgApiStatus"); if(st) st.textContent = "Banco compartilhado: sincronizado às " + new Date().toLocaleTimeString("pt-BR") + " (rev " + (_estadoRev||0) + ").";
@@ -1618,8 +1634,9 @@ async function enviarEstadoApi(keep){
 function adotarEstadoRemoto(dados, atualizado, rev){
   if(!estadoValido(dados)) return false;
   S = completarEstado(dados);
+  try{ if(typeof garantirAcesso==="function") garantirAcesso(); }catch(_){}
   try{ gravarLocal(JSON.stringify(S)); }catch(e){}
-  _apiUltimoHash = hashStr(JSON.stringify(S)); _apiPend = ""; _apiForcar = false; _remotoOk = true;
+  _apiUltimoHash = hashStr(JSON.stringify(S)); _apiPend = ""; _apiPendHash = ""; _apiForcar = false; _remotoOk = true;
   if(rev!=null) _estadoRev = +rev || 0;
   const c = apiCfg(); c.publicado = true; c.ultimoHash = _apiUltimoHash; if(atualizado) c.ultimoRemoto = atualizado; c.rev = _estadoRev; saveApiCfg(c);
   atualizarSaveState("remoto");
@@ -1643,20 +1660,38 @@ async function carregarEstadoRemoto(forcar){
       _remotoOk = true; if(j && j.rev!=null) _estadoRev = +j.rev || 0;
       if(st) st.textContent = "Banco compartilhado ainda vazio — neste PC, use “Enviar este navegador para o banco” para publicar a base atual.";
       atualizarSaveState("local");
+      if(_apiPend || _apiForcar) setTimeout(()=>{ enviarEstadoApi(false); }, 250);
       return false;
     }
     if(!estadoValido(dados)) return false;
     const remotoHash = hashStr(JSON.stringify(dados));
     const localHash = apiHashAtual();
+    const pendenteLocal = !!(_apiPend || _apiForcar || (localHash && _apiUltimoHash && localHash !== _apiUltimoHash));
+    const revRemota = +(j && j.rev || 0);
     if(remotoHash===localHash){
-      _apiUltimoHash = remotoHash; _remotoOk = true; _apiPend = ""; if(j && j.rev!=null) _estadoRev = +j.rev || _estadoRev;
+      _apiUltimoHash = remotoHash; _remotoOk = true; _apiPend = ""; _apiPendHash = ""; if(j && j.rev!=null) _estadoRev = revRemota || _estadoRev;
       const c = apiCfg(); c.publicado = true; c.ultimoHash = remotoHash; if(j.atualizado_em) c.ultimoRemoto = j.atualizado_em; c.rev = _estadoRev; saveApiCfg(c);
       atualizarSaveState("remoto");
       setTimeout(migrarLogo, 300);
       return true;
     }
+    /* se há alteração local pendente, não sobrescrever silenciosamente: manter local */
+    if(pendenteLocal && !forcar){
+      _remotoOk = true;
+      if(j && j.rev!=null && revRemota > (_estadoRev||0)){
+        // o banco andou; NÃO adota rev remota como base (isso faria o PUT sobrescrever o outro PC).
+        // Mantém baseRev local para que o próximo PUT receba 409 e o conflito fique explícito.
+        atualizarSaveState("conflito");
+        if(st) st.textContent = "Há alterações locais pendentes e o banco mudou (rev " + revRemota + ", base local rev " + (_estadoRev||0) + "). Mantive os dados deste navegador; recarregue o banco para revisar antes de reenviar.";
+      } else {
+        atualizarSaveState("pendente");
+        if(st) st.textContent = "Há alterações locais pendentes; mantendo este navegador e tentando enviar ao banco compartilhado.";
+        setTimeout(()=>{ enviarEstadoApi(false); }, 200);
+      }
+      return false;
+    }
     /* banco difere do cache deste navegador: o banco vale (cache local nunca sobrescreve o banco na abertura) */
-    _apiPend = ""; clearTimeout(_apiTimer);
+    _apiPend = ""; _apiPendHash = ""; clearTimeout(_apiTimer);
     if(adotarEstadoRemoto(dados, j.atualizado_em, j && j.rev)){
       if(st) st.textContent = "Banco compartilhado carregado (" + (j.atualizado_em||"") + ", rev " + (_estadoRev||0) + ").";
       msg("Dados carregados do banco compartilhado.", true);
@@ -1727,7 +1762,7 @@ window.carregarAgoraApi = async function(){
   const cfg = lerCfgApiForm();
   if(!apiAtiva(cfg)){ msg("Deixe o compartilhado em SIM antes de carregar do banco.", false); return; }
   if(_apiPend && !confirm("Carregar do banco agora? Alterações locais ainda não enviadas deste PC serão substituídas pela versão do banco.")) return;
-  _apiPend = ""; _apiUltimoHash = ""; _estadoRev = 0;
+  _apiPend = ""; _apiPendHash = ""; _apiUltimoHash = ""; _estadoRev = 0; clearTimeout(_apiTimer);
   const c = apiCfg(); c.ultimoRemoto = ""; c.ultimoHash = ""; c.rev = 0; saveApiCfg(c);
   await carregarEstadoRemoto(true);
 };
@@ -1807,11 +1842,40 @@ window.exportarAuditoriaLocalCsv = function(){
   const rows = [['quando','usuario','acao','detalhe']].concat((S.auditoria||[]).map(a=>[a.quando||'',a.usuario||'',a.acao||'',a.detalhe||'']));
   baixarCsv('auditoria-local.csv', rows);
 };
+function _tentarSyncPendente(motivo){
+  try{
+    const cfg = apiCfg();
+    if(!apiAtiva(cfg) || !cfg.publicado) return;
+    if(!_apiPend && _remotoOk){
+      const body = JSON.stringify(S);
+      const h = hashStr(body);
+      if(h !== _apiUltimoHash){ _apiPend = body; _apiPendHash = h; }
+    }
+    if(_apiPend && !_apiEnviando){
+      atualizarSaveState("pendente");
+      enviarEstadoApi(!!motivo && motivo==="sair");
+    }
+  }catch(_){}
+}
 window.addEventListener("beforeunload", ()=>{ flushIdb(); if(_apiPend) enviarEstadoApi(true); });
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden"){ flushIdb(); if(_apiPend) enviarEstadoApi(true); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden"){ flushIdb(); _tentarSyncPendente("sair"); } else if(document.visibilityState==="visible"){ _tentarSyncPendente("visivel"); } });
+window.addEventListener("pageshow", ()=>{ _tentarSyncPendente("pageshow"); });
+window.addEventListener("online", ()=>{ _tentarSyncPendente("online"); });
+
+const _debounceTimers = Object.create(null);
+function debounceRender(key, fn, ms){
+  clearTimeout(_debounceTimers[key]);
+  _debounceTimers[key] = setTimeout(()=>{ try{ fn(); }catch(e){ console.error(e); } }, typeof ms==="number"?ms:220);
+}
+let __msgTimer=null;
 function msg(txt, ok){
-  const m = $("msg"); m.textContent = txt; m.className = "msg " + (ok ? "ok" : "err");
-  if(txt) setTimeout(()=>{ if(m.textContent===txt){ m.textContent=""; m.className="msg"; } }, 4500);
+  const m = $("msg"); if(!m) return;
+  clearTimeout(__msgTimer);
+  m.textContent = txt;
+  m.className = "msg " + (ok ? "ok" : "err");
+  m.setAttribute("role", ok ? "status" : "alert");
+  m.setAttribute("aria-live", ok ? "polite" : "assertive");
+  if(txt) __msgTimer = setTimeout(()=>{ if(m.textContent===txt){ m.textContent=""; m.className="msg"; m.setAttribute("role","status"); m.setAttribute("aria-live","polite"); } }, 4500);
 }
 function baixarCsv(nome, rows){
   const escCsv = v => {
@@ -4322,14 +4386,14 @@ async function syncTitulosOmie(cfg){
   S.titulosOmie=(S.titulosOmie||[]).filter(x=>x.empresa!==cfg.nome || codigos.has(String(x.codigo)));
   return {total:lista.length, novos, truncado:!!lista.truncado};
 }
-function marcarSyncOmie(cfg, tipo){
+function marcarSyncOmie(cfg, tipo, persistir){
   if(!S.omieSync) S.omieSync={};
   if(!S.omieSyncPorEmpresa) S.omieSyncPorEmpresa={};
   const nome=cfg.nome||"empresa";
   S.omieSyncPorEmpresa[nome]=S.omieSyncPorEmpresa[nome]||{};
   S.omieSyncPorEmpresa[nome][tipo]=new Date().toISOString();
   S.omieSync[tipo]=S.omieSyncPorEmpresa[nome][tipo];
-  save();
+  if(persistir!==false) save();
 }
 window.sincronizarOmie = async function(qual, empIdx){
   let cfg;
@@ -4338,22 +4402,30 @@ window.sincronizarOmie = async function(qual, empIdx){
   if(!cfg || !cfg.appKey || !cfg.appSecret){ msg("Omie não configurado para esta empresa — preencha App Key/Secret em Configurações (com o Endpoint do proxy).", false); return false; }
   if(window.__syncOmieRodando){ msg("Já existe uma sincronização do Omie em andamento neste navegador — aguarde terminar (não clique de novo).", true); return false; }
   window.__syncOmieRodando = true;
+  const _syncBtns = Array.from(document.querySelectorAll('[data-sync-btn="1"]'));
+  _syncBtns.forEach(b=>{ if(!b.dataset._txt) b.dataset._txt=b.textContent; b.disabled=true; b.textContent='Sincronizando...'; });
   const partes=[], falhas=[];
   let truncou=false, okAlguma=false;
-  const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; try{ const er0 = S.omieSyncErros && S.omieSyncErros[cfg.nome||"empresa"]; if(er0 && er0.etapa===nome) delete S.omieSyncErros[cfg.nome||"empresa"]; }catch(_){} return r; }catch(e){ falhas.push(nome + ": " + e.message); try{ if(!S.omieSyncErros || typeof S.omieSyncErros!=="object") S.omieSyncErros = {}; S.omieSyncErros[cfg.nome||"empresa"] = {etapa:nome, erro:String((e&&e.message)||e), quando:new Date().toISOString()}; save(); }catch(_){} return null; } };
-  if(qual==="clientes"||qual==="tudo"){ const r=await etapa("clientes", ()=>syncClientesOmie(cfg)); if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes"); if(r.truncado) truncou=true; } }
-      if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg)); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos"); const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; save(); } if($("cfgSyncDe") && r.de) $("cfgSyncDe").value=r.de; if($("cfgSyncAte") && r.ate) $("cfgSyncAte").value=r.ate; if(r.truncado) truncou=true; } }
-if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos"); if(r.truncado) truncou=true; } }
-  if(qual==="tudo" && okAlguma && !falhas.length) marcarSyncOmie(cfg,"tudo");
-  renderConsulta(); renderSyncConfig();
-  if(falhas.length){
-    msg("Sincronização parcial (" + (cfg.nome||"empresa") + ")" + (partes.length ? " — " + partes.join(" · ") : "") + " | Falhou: " + falhas.join(" | "), false);
-  }else{
-    msg("Sincronização concluída (" + (cfg.nome||"empresa") + ") — " + partes.join(" · ") + "." + (truncou ? " Atenção: lista grande ultrapassou o limite de páginas — refine o período para trazer o restante." : ""), true);
+  let _precisaSalvar=false;
+  const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; try{ const er0 = S.omieSyncErros && S.omieSyncErros[cfg.nome||"empresa"]; if(er0 && er0.etapa===nome) delete S.omieSyncErros[cfg.nome||"empresa"]; }catch(_){} return r; }catch(e){ falhas.push(nome + ": " + ((e&&e.message)||e)); try{ if(!S.omieSyncErros || typeof S.omieSyncErros!=="object") S.omieSyncErros = {}; S.omieSyncErros[cfg.nome||"empresa"] = {etapa:nome, erro:String((e&&e.message)||e), quando:new Date().toISOString()}; _precisaSalvar=true; }catch(_){} return null; } };
+  try{
+    if(qual==="clientes"||qual==="tudo"){ const r=await etapa("clientes", ()=>syncClientesOmie(cfg)); if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes",false); _precisaSalvar=true; if(r.truncado) truncou=true; } }
+    if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg)); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""})`); marcarSyncOmie(cfg,"pedidos",false); _precisaSalvar=true; const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; } if($("cfgSyncDe") && r.de) $("cfgSyncDe").value=r.de; if($("cfgSyncAte") && r.ate) $("cfgSyncAte").value=r.ate; if(r.truncado) truncou=true; } }
+    if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos",false); _precisaSalvar=true; if(r.truncado) truncou=true; } }
+    if(qual==="tudo" && okAlguma && !falhas.length){ marcarSyncOmie(cfg,"tudo",false); _precisaSalvar=true; }
+    if(_precisaSalvar) save();
+    renderConsulta(); renderSyncConfig();
+    if(falhas.length){
+      msg("Sincronização parcial (" + (cfg.nome||"empresa") + ")" + (partes.length ? " — " + partes.join(" | ") : "") + " | Falhou: " + falhas.join(" | "), false);
+    }else{
+      msg("Sincronização concluída (" + (cfg.nome||"empresa") + ") — " + partes.join(" | ") + "." + (truncou ? " Atenção: lista grande ultrapassou o limite de páginas — refine o período para trazer o restante." : ""), true);
+    }
+    return okAlguma;
+  } finally {
+    window.__syncOmieRodando = false;
+    _syncBtns.forEach(b=>{ b.disabled=false; b.textContent=b.dataset._txt || b.textContent; });
   }
-  window.__syncOmieRodando = false;
-  return okAlguma;
-};
+}
 window.sincronizarTodasEmpresas = async function(){
   const idxs=(S.configOmie.empresas||[]).map((e,i)=>i).filter(i=>{ const e=S.configOmie.empresas[i]; return e.ativo!==false && e.appKey && e.appSecret; });
   if(!idxs.length){ msg("Nenhuma empresa com App Key/Secret preenchidos para sincronizar.", false); return; }
@@ -4393,7 +4465,7 @@ window.cfgSanKwSet = function(v){
 window.cfgAutoSet = function(v){
   if(!S.omieAuto) S.omieAuto={modo:"manual"};
   S.omieAuto.modo=v; save();
-  msg(v==="manual" ? "Atualização automática desligada — só sincroniza pelo botão." : "Atualização automática ligada (" + (v==="abertura"?"ao abrir o sistema":v==="1h"?"a cada 1 hora":"a cada 6 horas") + ") em todas as empresas configuradas.", true);
+  msg(v==="manual" ? "Atualização automática desligada — só sincroniza pelo botão." : "Atualização automática ligada: " + (v==="abertura"?"na abertura":"na abertura, quando a última sincronização tiver mais de " + (v==="1h"?"1 hora":"6 horas")) + " (todas as empresas configuradas).", true);
   if(v!=="manual") autoSyncSePrecisar();
 };
 function periodoPadraoInputs(prefixoDe, prefixoAte){
@@ -5968,7 +6040,7 @@ $("fileImport").addEventListener("change", e=>{
       if(!obj.premissas || !Array.isArray(obj.compras)) throw new Error("formato");
       const cfgApiImp = apiCfg();
       if(apiAtiva(cfgApiImp) && cfgApiImp.publicado && !confirm("Importar este backup substituirá também o banco compartilhado (todos os PCs). Continuar?")) return;
-      S = completarEstado(obj); save(); router(); msg("Backup importado.", true);
+      S = completarEstado(obj); try{ if(typeof garantirAcesso==="function") garantirAcesso(); }catch(_){} save(); router(); msg("Backup importado.", true);
     } catch(err){ msg("Arquivo inválido — importe um backup exportado por este sistema.", false); }
   });
   e.target.value="";
@@ -5991,6 +6063,7 @@ $("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Por padr�
   if(sessao()) $("loginGate").classList.add("off");
   applyLogo(); router();
   try{ await carregarEstadoRemoto(false); }catch(e){}
+  try{ _tentarSyncPendente("boot"); }catch(_){}
   if(sessao()) autoSyncSePrecisar();
 })();
 </script>
