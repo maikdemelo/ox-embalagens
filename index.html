@@ -764,7 +764,7 @@ td,th{overflow-wrap:break-word}
       <div class="fld s4"><label class="fl" for="qRel">Pesquisar (embalagem, preforma, operador)</label><input class="search" id="qRel" type="text"></div>
       <div class="fld s2"><label class="fl" for="rAnalise">Analisar por</label><select id="rAnalise"><option value="dia">Dia</option><option value="operador">Operador</option><option value="maquina">Máquina</option><option value="turno">Turno</option><option value="embalagem">Embalagem</option><option value="preforma">Preforma</option></select></div>
       <div class="fld s2"><label class="fl" for="rLim">Linhas detalhadas</label><select id="rLim"><option>50</option><option selected>100</option><option>300</option><option>1000</option></select></div>
-      <div class="fld s4" style="display:flex;gap:8px"><button class="btn ghost" type="button" id="btnLimparRel">Limpar filtros</button><button class="btn" type="button" onclick="exportRelCsv()">Exportar CSV (filtrado)</button></div>
+      <div class="fld s4" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" id="btnLimparRel">Limpar filtros</button><button class="btn" type="button" onclick="exportRelCsv()">Exportar CSV (filtrado)</button><button class="btn ghost" type="button" id="btnMapaProducao" onclick="printMapaProducao()">Imprimir mapa de produ&#231;&#227;o</button></div>
      </div>
      <div class="kpis" id="relKpis" style="margin-bottom:0"></div>
      <h2 style="font-size:14px;margin:14px 0 8px">Análise do resultado filtrado</h2>
@@ -2596,6 +2596,147 @@ window.exportRelCsv = function(){
   const blob = new Blob(["\ufeff"+linhas.join("\r\n")], {type:"text/csv;charset=utf-8"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "relatorio-producao.csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+
+function _relLabelDim(key){
+  return {dia:"Dia", operador:"Operador", maquina:"M?quina", turno:"Turno", embalagem:"Embalagem", preforma:"Preforma"}[key] || "Dia";
+}
+function _relFiltroTxt(id, vazio){
+  const el = $(id);
+  if(!el) return vazio;
+  const v = (el.value || "").trim();
+  if(!v) return vazio;
+  if(el.tagName === "SELECT"){
+    const opt = el.options[el.selectedIndex];
+    return opt ? opt.textContent.trim() : v;
+  }
+  return v;
+}
+function _relAggAtual(lista){
+  const chaveSel = $("rAnalise") ? $("rAnalise").value : "dia";
+  const chaveFn = {dia:x=>x.d, operador:x=>x.op||"?", maquina:x=>"M?q. "+(x.maq||"?"), turno:x=>x.turno||"?", embalagem:x=>x.emb||"?", preforma:x=>x.pre||"?"}[chaveSel] || (x=>x.d);
+  const agg = new Map();
+  lista.forEach(x=>{ const k = chaveFn(x); const g = agg.get(k) || {prod:0,perd:0,queim:0}; g.prod+=x.prod; g.perd+=x.perd; g.queim+=x.queim; agg.set(k,g); });
+  const arr = [...agg.entries()].map(([k,g])=>({k,...g, perdas:(g.perd||0)+(g.queim||0)}));
+  arr.sort((a,b)=> chaveSel==="dia" ? String(a.k).localeCompare(String(b.k)) : b.prod-a.prod);
+  return {chaveSel, arr};
+}
+function _mapaProducaoDoc(){
+  const lista = relFiltrados();
+  const {chaveSel, arr} = _relAggAtual(lista);
+  const prod = lista.reduce((a,x)=>a+x.prod,0), perd = lista.reduce((a,x)=>a+x.perd,0), queim = lista.reduce((a,x)=>a+x.queim,0);
+  const perdas = perd + queim;
+  const gerado = new Date();
+  const geradoTxt = gerado.toLocaleString("pt-BR");
+  const filtros = [
+    ["De", _relFiltroTxt("rDe", "Todos")],
+    ["At?", _relFiltroTxt("rAte", "Todos")],
+    ["M?quina", _relFiltroTxt("rMaq", "Todas")],
+    ["Turno", _relFiltroTxt("rTurno", "Todos")],
+    ["Operador", _relFiltroTxt("rOp", "Todos")],
+    ["Pesquisa", _relFiltroTxt("qRel", "Todos")],
+    ["Agrupar por", _relLabelDim(chaveSel)]
+  ];
+  const maxVal = Math.max(1, ...arr.map(g=>Math.max(g.prod, g.perdas)));
+  const bars = arr.map(g=>{
+    const label = chaveSel==="dia" ? dbr(g.k) : String(g.k||"?");
+    const wProd = Math.max(0, (g.prod/maxVal)*100);
+    const wPerd = Math.max(0, (g.perdas/maxVal)*100);
+    return `<div class="bar-row">
+      <div class="bar-label" title="${esc(label)}">${esc(label)}</div>
+      <div class="bar-track">
+        <div class="bar-pair">
+          <div class="bar-line"><span class="bar-name">Produzidas</span><div class="bar-bg"><div class="bar-fill prod" style="width:${wProd.toFixed(2)}%"></div></div><span class="bar-val">${esc(num(g.prod,0))}</span></div>
+          <div class="bar-line"><span class="bar-name">Perdas</span><div class="bar-bg"><div class="bar-fill loss" style="width:${wPerd.toFixed(2)}%"></div></div><span class="bar-val">${esc(num(g.perdas,0))}</span></div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  const linhas = arr.map(g=>`<tr>
+    <td>${chaveSel==="dia"?esc(dbr(g.k)):esc(g.k)}</td>
+    <td class="num">${esc(num(g.prod,0))}</td>
+    <td class="num">${esc(num(g.perd,0))}</td>
+    <td class="num">${esc(num(g.queim,0))}</td>
+    <td class="num">${g.prod?esc(pct(g.perdas/g.prod)):"?"}</td>
+  </tr>`).join("");
+  const vazio = `<div class="empty">Nenhum lan?amento com esses filtros.</div>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mapa de Produ??o - OX Embalagens</title>
+  <style>
+    :root{--ink:#17212b;--muted:#5b6773;--line:#d7dde3;--soft:#f5f7f9;--prod:#2f6f4e;--loss:#c85a3a;--bg:#ffffff;}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 Arial,Helvetica,sans-serif;padding:18px}
+    .head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:2px solid #1f4b3a;padding-bottom:10px;margin-bottom:12px}
+    h1{margin:0;font-size:28px;line-height:1.1;color:#1f4b3a} .sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .meta{font-size:12px;color:var(--muted);text-align:right}
+    .filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px;margin:10px 0 14px;padding:10px;border:1px solid var(--line);background:var(--soft)}
+    .f b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#44515d;margin-bottom:2px}
+    .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+    .kpi{border:1px solid var(--line);padding:10px 12px;background:#fff}.kpi small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+    .kpi b{display:block;font-size:24px;margin-top:4px;color:#1f4b3a}.kpi.loss b{color:#a63f24}
+    h2{font-size:15px;margin:0 0 8px;color:#1f4b3a}
+    .panel{border:1px solid var(--line);padding:12px;margin-bottom:14px;break-inside:avoid}
+    .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:10px}
+    .dot{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-right:5px}
+    .bar-row{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed #e3e7eb}
+    .bar-row:last-child{border-bottom:0}.bar-label{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .bar-line{display:grid;grid-template-columns:72px 1fr 70px;gap:8px;align-items:center;margin:2px 0}
+    .bar-name{font-size:10px;color:var(--muted);text-transform:uppercase}
+    .bar-bg{height:14px;background:#edf1f4;border:1px solid #dde3e8;border-radius:2px;overflow:hidden}
+    .bar-fill{height:100%}.bar-fill.prod{background:var(--prod)} .bar-fill.loss{background:var(--loss)}
+    .bar-val{font-size:11px;text-align:right;color:#24313d;font-variant-numeric:tabular-nums}
+    table{width:100%;border-collapse:collapse;font-size:12px} th,td{padding:7px 6px;border-bottom:1px solid #e3e7eb;text-align:left}
+    th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#44515d;background:#f7f9fa}
+    .num{text-align:right;font-variant-numeric:tabular-nums}
+    .empty{padding:14px;border:1px dashed #cfd8df;color:var(--muted);background:#fafbfc}
+    .foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
+    .actions{margin:10px 0 14px;display:flex;gap:8px}
+    .btn{border:1px solid #1f4b3a;background:#1f4b3a;color:#fff;padding:8px 12px;font-size:12px;border-radius:4px;cursor:pointer}
+    .btn.ghost{background:#fff;color:#1f4b3a}
+    @media print{body{padding:0}.actions{display:none !important}@page{size:A4 landscape;margin:10mm}}
+    @media screen and (max-width:900px){.filters,.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bar-row{grid-template-columns:1fr}}
+  </style></head><body>
+    <div class="head">
+      <div><h1>Mapa de Produ??o</h1><div class="sub">OX Embalagens</div></div>
+      <div class="meta">Gerado em<br><b>${esc(geradoTxt)}</b></div>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="window.print()">Imprimir / salvar PDF</button>
+      <button class="btn ghost" onclick="window.close()">Fechar</button>
+    </div>
+    <div class="filters">
+      ${filtros.map(([k,v])=>`<div class="f"><b>${esc(k)}</b><div>${esc(v)}</div></div>`).join("")}
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>Lan?amentos filtrados</small><b>${esc(num(lista.length,0))}</b></div>
+      <div class="kpi"><small>Produzidas</small><b>${esc(num(prod,0))}</b></div>
+      <div class="kpi loss"><small>Perdas (perd. + queim.)</small><b>${esc(num(perdas,0))}</b></div>
+      <div class="kpi loss"><small>% perda no filtro</small><b>${esc(pct(prod?perdas/prod:null))}</b></div>
+    </div>
+    <div class="panel">
+      <h2>Acompanhamento por ${esc(_relLabelDim(chaveSel).toLowerCase())}</h2>
+      <div class="legend"><span><span class="dot" style="background:var(--prod)"></span>Produzidas</span><span><span class="dot" style="background:var(--loss)"></span>Perdas (perdidas + queimadas)</span></div>
+      ${arr.length ? bars : vazio}
+    </div>
+    <div class="panel">
+      <h2>Resumo por grupo</h2>
+      ${arr.length ? `<table><thead><tr><th>${esc(_relLabelDim(chaveSel))}</th><th class="num">Produzidas</th><th class="num">Perdidas</th><th class="num">Queimadas</th><th class="num">% perda</th></tr></thead><tbody>${linhas}</tbody></table>` : vazio}
+    </div>
+    <div class="foot"><span>Gerado pelo Sistema OX Embalagens</span><span>Mapa de Produ??o ? uso interno no painel da equipe</span></div>
+  </body></html>`;
+}
+window.printMapaProducao = function(){
+  const doc = _mapaProducaoDoc();
+  const w = window.open("", "_blank");
+  if(!w){
+    msg("N?o foi poss?vel abrir a janela do mapa. Permita pop-ups para imprimir.", false);
+    return;
+  }
+  w.document.open();
+  w.document.write(doc);
+  w.document.close();
+  w.focus();
+  setTimeout(()=>{ try{ w.print(); }catch(e){} }, 250);
 };
 $("btnLimparRel").addEventListener("click", ()=>{
   ["qRel","rDe","rAte"].forEach(id=>{ if($(id)) $(id).value=""; });
