@@ -2515,8 +2515,15 @@ function renderDashboard(){
     const hojeIso = new Date().toISOString().slice(0,10);
     const em7Iso = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
     const escCob = (typeof cobrancaEscopoUsuario==="function") ? cobrancaEscopoUsuario() : {semEscopo:true,isAdmin:true};
-    const idxCob = (escCob.semEscopo || escCob.isAdmin) ? null : pedidoIndiceCob();
-    const titsAb = (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && (typeof tituloPassaEscopoCobranca!=="function" || tituloPassaEscopoCobranca(tt, escCob, idxCob)));
+    const idxCob = pedidoIndiceCob();
+    const titsAb = (S.titulosOmie||[]).filter(tt=>{
+      if(tituloSituacao(tt).cls==="ok") return false;
+      if(typeof tituloPassaEscopoCobranca==="function" && !tituloPassaEscopoCobranca(tt, escCob, idxCob)) return false;
+      // Regra do sistema Embalagens: saneantes só da vendedora Elisa Lima; demais produtos entram normalmente
+      const ped = (typeof pedidoVinculoTitulo==="function") ? pedidoVinculoTitulo(tt, idxCob) : null;
+      if(ped && typeof ehSaneante==="function" && ehSaneante(ped) && typeof vendedorEhSaneantePermitido==="function" && !vendedorEhSaneantePermitido(ped)) return false;
+      return true;
+    });
     const vencidos = titsAb.filter(tt=>String(tt.vencimento||"") < hojeIso);
     const vence7 = titsAb.filter(tt=>{ const v=String(tt.vencimento||""); return v>=hojeIso && v<=em7Iso; });
     const semContato = titsAb.filter(tt=>{ const c=contatoTitulo(tt, clienteDoCodigo(tt.empresa,tt.clienteCod)); return !emailsDoCli(c).length && !telefonesDoCli(c).length; });
@@ -5883,10 +5890,16 @@ function cobrancaFilaBase(){
   const hoje = new Date().toISOString().slice(0,10);
   const em7 = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
   const esc = cobrancaEscopoUsuario();
-  const idx = pedidoIndiceCob(); return (S.titulosOmie||[]).filter(tt=>tituloSituacao(tt).cls!=="ok" && tituloPassaEscopoCobranca(tt, esc, idx)).map(tt=>{
+  const idx = pedidoIndiceCob();
+  return (S.titulosOmie||[]).map(tt=>{
+    if(tituloSituacao(tt).cls==="ok") return null;
+    const ped = pedidoVinculoTitulo(tt, idx);
+    if(!tituloPassaEscopoCobranca(tt, esc, idx)) return null;
+    // Regra do sistema Embalagens: saneantes s? da vendedora Elisa Lima; demais produtos entram normalmente
+    if(ped && typeof ehSaneante==="function" && ehSaneante(ped) && typeof vendedorEhSaneantePermitido==="function" && !vendedorEhSaneantePermitido(ped)) return null;
     const cliRow = clienteDoCodigo(tt.empresa, tt.clienteCod) || {};
     const cont = contatoTitulo(tt, cliRow);
-    const nome = (cliRow.fantasia||cliRow.razao||tt.razao||"—");
+    const nome = (cliRow.fantasia||cliRow.razao||tt.razao||"-");
     const cnpj = String(cliRow.cnpj||tt.cnpj||"");
     const sit = tituloSituacao(tt);
     const atraso = (tt.vencimento && tt.vencimento < hoje) ? Math.max(0, Math.round((new Date(hoje+"T00:00:00") - new Date(tt.vencimento+"T00:00:00"))/86400000)) : 0;
@@ -5897,13 +5910,12 @@ function cobrancaFilaBase(){
     const ult = logs[0] || null;
     const ultDias = ult ? Math.floor((Date.now() - Date.parse(ult.dataISO||""))/86400000) : null;
     const acomp = acompCobrancaGet(tt.codigo) || {};
-    const ped = pedidoVinculoTitulo(tt, idx);
     const vendedor = vendedorPedidoCob(ped);
     const familia = familiaPedidoCob(ped);
     const cliKey = (soDigC(cnpj) ? "cnpj:"+soDigC(cnpj) : (String(tt.clienteCod||"")?"cod:"+String(tt.clienteCod):"nome:"+normalizarChaveCliCobranca(nome)));
     return {tt, cliRow, cont, nome, cnpj, sit, atraso, vence7, emails, tels, ult, ultDias, acomp, cliKey, ped, vendedor, familia,
       semEmail: !emails.length, semWhats: !tels.length, semContato: (!emails.length && !tels.length)};
-  });
+  }).filter(Boolean);
 }
 window.__cobFilaSel = window.__cobFilaSel || new Set();
 function cobrancaFilaFiltrada(){
