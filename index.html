@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OX Embalagens — Sistema de Controle</title>
 <style>
-:root{--navy:#1f3864;--navy2:#16294a;--blue:#2e5aa8;--bg:#f2f4f8;--card:#fff;--line:#d9e1ee;--txt:#1c2434;--mut:#64748f;--yel:#fff6d9;--yelbd:#e6cf7a;--green:#137547;--greenbg:#e2f3e9;--red:#a61b1b;--redbg:#fde4e4;--amber:#8a6100;--amberbg:#fdf0d0;--radius:8px}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 Arial,Helvetica,sans-serif;background:var(--bg);color:var(--txt)}
-a{color:var(--blue)}button{cursor:pointer;font:inherit}
+/* tokens base (consolidados: base + visual Logistica OX + shell OX) */
+:root{--navy:#0f172a;--navy2:#0a1526;--blue:#e11d2e;--bg:#f5f7fb;--card:#fff;--line:#e2e8f0;--txt:#0f172a;--mut:#64748b;--mut2:#5f7089;--yel:#fff6d9;--yelbd:#e6cf7a;--green:#137547;--greenbg:#e2f3e9;--red:#e11d2e;--red-d:#c21524;--red-bg:#fef2f2;--red-bd:#fecaca;--redbg:#fde4e4;--amber:#8a6100;--amberbg:#fdf0d0;--radius:8px;--bd:#e2e8f0;--bd2:#cbd5e1;--tx:#0f172a;--side:#0a1526;--side-2:#13233a;--sh:0 1px 2px rgba(15,23,42,.06),0 10px 26px -20px rgba(15,23,42,.45)}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
+a{color:#c21524}button{cursor:pointer;font:inherit}
 .layout{display:flex;min-height:100vh}
 /* sidebar */
 .side{width:262px;flex:0 0 262px;background:var(--navy2);color:#dbe4f5;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
@@ -128,9 +129,7 @@ footer{color:var(--mut);font-size:12px;padding:0 22px 22px}
  .content{padding:14px}.top{padding:10px 14px}
 }
 /* ===== visual Logistica OX (referencia logistica-offline/index.html) ===== */
-:root{--bg:#f5f7fb;--line:#e2e8f0;--txt:#0f172a;--mut:#64748b;--blue:#e11d2e;--navy:#0f172a;--navy2:#0a1526}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f5f7fb;color:#0f172a;-webkit-font-smoothing:antialiased}
-a{color:#c21524}
+/* tokens/body consolidados no :root base (topo) */
 .side{background:#0a1526;width:252px;flex:0 0 252px}
 .brand{padding:16px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
 .brand b{font-size:15px;letter-spacing:.01em}
@@ -225,7 +224,7 @@ select.auto{background:#f1f5f9!important;color:#64748b}
  .top{padding:8px 14px}
 }
 /* ===== padrao OX Logistica (logistica-offline): shell fixo, barra, pagina, login dividido ===== */
-:root{--bd:#e2e8f0;--bd2:#cbd5e1;--tx:#0f172a;--mut2:#5f7089;--red:#e11d2e;--red-d:#c21524;--red-bg:#fef2f2;--red-bd:#fecaca;--side:#0a1526;--side-2:#13233a;--sh:0 1px 2px rgba(15,23,42,.06),0 10px 26px -20px rgba(15,23,42,.45)}
+/* :root consolidado no bloco base (topo) para evitar drift de tokens */
 .shell{display:flex;min-height:100vh}
 .side{position:fixed;inset:0 auto 0 0;width:252px;flex:none;background:var(--side);color:#cbd5e1;z-index:60;border-right:1px solid #13233a}
 .side-marca{display:grid;gap:7px;padding:16px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
@@ -535,6 +534,32 @@ td,th{overflow-wrap:break-word}
 .usr-msg{font-size:12.5px;font-weight:600;margin-right:auto;min-height:18px}
 .usr-msg.err{color:#b91c1c}.usr-msg.ok{color:#047857}
 @media(max-width:900px){.esc-grid{grid-template-columns:1fr}}
+/* === OX REPORT LAYOUT (pacote 1+2) === */
+.eyebrow{margin:0 0 4px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2)}
+.rel-head{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--bd)}
+.rel-head h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.rel-head .sub{margin:6px 0 0;max-width:760px}
+.rel-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.rel-filtros{background:#f8fafc;border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.rel-filtros-top{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+.rel-filtros-meta{text-align:right}
+.rel-grid{margin-bottom:0}
+.rel-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:0}
+.rel-chips:empty{display:none;margin-top:0}
+.rel-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid #dbe3ef;color:#334155;font-size:11.5px;line-height:1.2}
+.rel-chip b{color:#0f172a;font-weight:700}
+.rel-chip.muted{background:transparent;border-style:dashed;color:var(--mut)}
+.rel-kpi-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:2px 0 10px}
+.rel-block{margin-top:16px;padding-top:14px;border-top:1px solid #e8edf3}
+.rel-block-h{display:flex;gap:10px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+#relKpis .kpi b{font-size:22px}
+#relKpis .kpi small{line-height:1.35}
+@media(max-width:900px){
+ .rel-head{flex-direction:column;align-items:stretch}
+ .rel-actions{margin-left:0}
+ .rel-actions .btn{flex:1 1 auto}
+ .rel-filtros-meta{text-align:left}
+}
 </style>
 </head>
 <body>
@@ -753,24 +778,64 @@ td,th{overflow-wrap:break-word}
     <div class="card" id="historicoProd"><h2>Histórico de produção importado</h2><p class="sub" id="histProdSub"></p><div class="kpis" id="histKpis" style="margin-bottom:0"></div></div>
     </div>
     <div class="pg-pane" data-pgpane="relatorio">
-    <div class="card" id="relatorioProd"><h2>Relatório detalhado de produção</h2><p class="sub" id="relCount">Pesquise e filtre o que foi produzido — os totais e a análise abaixo recalculam sobre o resultado filtrado.</p>
-     <div class="secttl">Filtrar e analisar</div>
-     <div class="formgrid" style="margin-bottom:10px">
-      <div class="fld s2"><label class="fl" for="rDe">De</label><input type="date" id="rDe"></div>
-      <div class="fld s2"><label class="fl" for="rAte">Até</label><input type="date" id="rAte"></div>
-      <div class="fld s1"><label class="fl" for="rMaq">Máquina</label><select id="rMaq"><option value="">Todas</option></select></div>
-      <div class="fld s1"><label class="fl" for="rTurno">Turno</label><select id="rTurno"><option value="">Todos</option></select></div>
-      <div class="fld s2"><label class="fl" for="rOp">Operador</label><select id="rOp"><option value="">Todos</option></select></div>
-      <div class="fld s4"><label class="fl" for="qRel">Pesquisar (embalagem, preforma, operador)</label><input class="search" id="qRel" type="text"></div>
-      <div class="fld s2"><label class="fl" for="rAnalise">Analisar por</label><select id="rAnalise"><option value="dia">Dia</option><option value="operador">Operador</option><option value="maquina">Máquina</option><option value="turno">Turno</option><option value="embalagem">Embalagem</option><option value="preforma">Preforma</option></select></div>
-      <div class="fld s2"><label class="fl" for="rLim">Linhas detalhadas</label><select id="rLim"><option>50</option><option selected>100</option><option>300</option><option>1000</option></select></div>
-      <div class="fld s4" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" type="button" id="btnLimparRel">Limpar filtros</button><button class="btn" type="button" onclick="exportRelCsv()">Exportar CSV (filtrado)</button><button class="btn ghost" type="button" id="btnMapaProducao" onclick="printMapaProducao()">Imprimir mapa de produ&#231;&#227;o</button></div>
+    <div class="card" id="relatorioProd">
+     <div class="rel-head">
+      <div>
+       <p class="eyebrow">Produção</p>
+       <h2>Relatório detalhado de produção</h2>
+       <p class="sub" id="relCount">Pesquise e filtre o que foi produzido - os totais e a análise abaixo recalculam sobre o resultado filtrado.</p>
+      </div>
+      <div class="rel-actions">
+       <button class="btn ghost" type="button" id="btnLimparRel">Limpar filtros</button>
+       <button class="btn ghost" type="button" id="btnMapaProducao" onclick="printMapaProducao()">Imprimir mapa de produ&#231;&#227;o</button>
+       <button class="btn prim" type="button" onclick="exportRelCsv()">Exportar CSV (filtrado)</button>
+      </div>
+     </div>
+
+     <div class="rel-filtros">
+      <div class="rel-filtros-top">
+       <div>
+        <div class="secttl" style="margin:0">Filtrar e analisar</div>
+        <div class="mut mini">Defina o recorte. Os KPIs, a análise e o detalhamento acompanham o filtro atual.</div>
+       </div>
+       <div class="rel-filtros-meta mini mut">Agrupamento e limite afetam a leitura abaixo.</div>
+      </div>
+      <div class="formgrid rel-grid">
+       <div class="fld s2"><label class="fl" for="rDe">De</label><input type="date" id="rDe"></div>
+       <div class="fld s2"><label class="fl" for="rAte">Até</label><input type="date" id="rAte"></div>
+       <div class="fld s2"><label class="fl" for="rMaq">Máquina</label><select id="rMaq"><option value="">Todas</option></select></div>
+       <div class="fld s2"><label class="fl" for="rTurno">Turno</label><select id="rTurno"><option value="">Todos</option></select></div>
+       <div class="fld s4"><label class="fl" for="rOp">Operador</label><select id="rOp"><option value="">Todos</option></select></div>
+       <div class="fld s6"><label class="fl" for="qRel">Pesquisar (embalagem, preforma, operador)</label><input class="search" id="qRel" type="text" placeholder="Ex.: frasco, preforma, nome..."></div>
+       <div class="fld s3"><label class="fl" for="rAnalise">Analisar por</label><select id="rAnalise"><option value="dia">Dia</option><option value="operador">Operador</option><option value="maquina">Máquina</option><option value="turno">Turno</option><option value="embalagem">Embalagem</option><option value="preforma">Preforma</option></select></div>
+       <div class="fld s3"><label class="fl" for="rLim">Linhas detalhadas</label><select id="rLim"><option>50</option><option selected>100</option><option>300</option><option>1000</option></select></div>
+      </div>
+      <div class="rel-chips" id="relChips" aria-live="polite"></div>
+     </div>
+
+     <div class="rel-kpi-head">
+      <div>
+       <div class="secttl" style="margin:0">Resumo do filtro atual</div>
+       <div class="mut mini">Totais calculados sobre todos os lançamentos filtrados.</div>
+      </div>
      </div>
      <div class="kpis" id="relKpis" style="margin-bottom:0"></div>
-     <h2 style="font-size:14px;margin:14px 0 8px">Análise do resultado filtrado</h2>
-     <div class="tblwrap" style="margin-bottom:14px"><table><thead><tr><th id="relGrupoH">Dia</th><th class="num">Produzidas</th><th class="num">Perdidas</th><th class="num">Queimadas</th><th class="num">% perda</th></tr></thead><tbody id="tbRelAnalise"></tbody></table></div>
-     <h2 style="font-size:14px;margin:14px 0 8px">Detalhamento lançamento a lançamento</h2>
-     <div class="tblwrap"><table><thead><tr><th>Data</th><th>Máq.</th><th>Turno</th><th>Operador</th><th>Embalagem</th><th>Preforma</th><th class="num">Produzidas</th><th class="num">Perdidas</th><th class="num">Queimadas</th><th></th></tr></thead><tbody id="tbRelDet"></tbody></table><div class="empty" id="emptyRel" hidden>Nenhum lançamento com esses filtros.</div></div>
+
+     <div class="rel-block">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Análise do resultado filtrado</h2>
+       <span class="mut mini">Agrupado pela seleção "Analisar por".</span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th id="relGrupoH">Dia</th><th class="num">Produzidas</th><th class="num">Perdidas</th><th class="num">Queimadas</th><th class="num">% perda</th></tr></thead><tbody id="tbRelAnalise"></tbody></table></div>
+     </div>
+
+     <div class="rel-block">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Detalhamento lançamento a lançamento</h2>
+       <span class="mut mini">Mostra as linhas do filtro atual (respeita o limite de linhas).</span>
+      </div>
+      <div class="tblwrap"><table><thead><tr><th>Data</th><th>M&#225;q.</th><th>Turno</th><th>Operador</th><th>Embalagem</th><th>Preforma</th><th class="num">Produzidas</th><th class="num">Perdidas</th><th class="num">Queimadas</th><th></th></tr></thead><tbody id="tbRelDet"></tbody></table><div class="empty" id="emptyRel" hidden>Nenhum lançamento com esses filtros.</div></div>
+     </div>
     </div>
     </div>
     <div class="pg-pane" data-pgpane="analise">
@@ -2565,23 +2630,42 @@ function renderRel(){
   popularSelectsRel();
   const lista = relFiltrados();
   const prod = lista.reduce((a,x)=>a+x.prod,0), perd = lista.reduce((a,x)=>a+x.perd,0), queim = lista.reduce((a,x)=>a+x.queim,0);
-  const rk = (l,v,cls="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b></div>`;
-  $("relKpis").innerHTML = rk("Lançamentos filtrados", num(lista.length,0)) + rk("Produzidas", num(prod,0)) +
-    rk("Perdas (perd. + queim.)", num(perd+queim,0), (perd+queim)>0?"alert":"") + rk("% perda no filtro", pct(prod?(perd+queim)/prod:null));
+  const rk = (l,v,cls="", hint="No filtro atual") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b><small class="mut" style="display:block;margin-top:4px;font-size:10px;letter-spacing:0;text-transform:none">${esc(hint)}</small></div>`;
+  $("relKpis").innerHTML = rk("Lan\u00e7amentos filtrados", num(lista.length,0), "", "Registros considerados") + rk("Produzidas", num(prod,0), "", "Pe\u00e7as boas no per\u00edodo") +
+    rk("Perdas (perd. + queim.)", num(perd+queim,0), (perd+queim)>0?"alert":"", "Perdidas + queimadas") + rk("% perda no filtro", pct(prod?(perd+queim)/prod:null), (prod && ((perd+queim)/prod) > 0.05) ? "alert" : (prod ? "good" : ""), "Sobre as produzidas");
   const chaveSel = $("rAnalise") ? $("rAnalise").value : "dia";
-  const chaveFn = {dia:x=>x.d, operador:x=>x.op||"—", maquina:x=>"Máq. "+(x.maq||"—"), turno:x=>x.turno||"—", embalagem:x=>x.emb||"—", preforma:x=>x.pre||"—"}[chaveSel] || (x=>x.d);
-  $("relGrupoH").textContent = {dia:"Dia", operador:"Operador", maquina:"Máquina", turno:"Turno", embalagem:"Embalagem", preforma:"Preforma"}[chaveSel] || "Dia";
+  const chaveFn = {dia:x=>x.d, operador:x=>x.op||"-", maquina:x=>"M\u00e1q. "+(x.maq||"-"), turno:x=>x.turno||"-", embalagem:x=>x.emb||"-", preforma:x=>x.pre||"-"}[chaveSel] || (x=>x.d);
+  $("relGrupoH").textContent = {dia:"Dia", operador:"Operador", maquina:"M\u00e1quina", turno:"Turno", embalagem:"Embalagem", preforma:"Preforma"}[chaveSel] || "Dia";
   const agg = new Map();
   lista.forEach(x=>{ const k = chaveFn(x); const g = agg.get(k) || {prod:0,perd:0,queim:0}; g.prod+=x.prod; g.perd+=x.perd; g.queim+=x.queim; agg.set(k,g); });
   const arr = [...agg.entries()].map(([k,g])=>({k,...g}));
   arr.sort((a,b)=> chaveSel==="dia" ? String(a.k).localeCompare(String(b.k)) : b.prod-a.prod);
   $("tbRelAnalise").innerHTML = arr.map(g=>
-    `<tr><td>${chaveSel==="dia"?dbr(g.k):esc(g.k)}</td><td class="num">${num(g.prod,0)}</td><td class="num">${num(g.perd,0)}</td><td class="num">${num(g.queim,0)}</td><td class="num">${g.prod?pct((g.perd+g.queim)/g.prod):"—"}</td></tr>`).join("")
+    `<tr><td>${chaveSel==="dia"?dbr(g.k):esc(g.k)}</td><td class="num">${num(g.prod,0)}</td><td class="num">${num(g.perd,0)}</td><td class="num">${num(g.queim,0)}</td><td class="num">${g.prod?pct((g.perd+g.queim)/g.prod):"-"}</td></tr>`).join("")
     || `<tr><td colspan="5"><div class="empty">Sem dados no filtro.</div></td></tr>`;
   const lim = $("rLim") ? (+$("rLim").value||100) : 100;
-  $("relCount").textContent = `Mostrando ${num(Math.min(lim,lista.length),0)} de ${num(lista.length,0)} lançamentos · KPIs e análise consideram todos os ${num(lista.length,0)} filtrados.`;
+  $("relCount").textContent = `Mostrando ${num(Math.min(lim,lista.length),0)} de ${num(lista.length,0)} lan\u00e7amentos - KPIs e an\u00e1lise consideram todos os ${num(lista.length,0)} filtrados.`;
+  const chipsEl = $("relChips");
+  if(chipsEl){
+    const chips = [];
+    const de = $("rDe") ? $("rDe").value : "";
+    const ate = $("rAte") ? $("rAte").value : "";
+    const maq = _relFiltroTxt("rMaq", "");
+    const turno = _relFiltroTxt("rTurno", "");
+    const op = _relFiltroTxt("rOp", "");
+    const q = _relFiltroTxt("qRel", "");
+    const analise = _relLabelDim(chaveSel);
+    if(de || ate) chips.push(`<span class="rel-chip"><b>Per\u00edodo:</b> ${esc(de?dbr(de):"...")} at\u00e9 ${esc(ate?dbr(ate):"...")}</span>`);
+    if(maq && maq!=="Todas") chips.push(`<span class="rel-chip"><b>M\u00e1quina:</b> ${esc(maq)}</span>`);
+    if(turno && turno!=="Todos") chips.push(`<span class="rel-chip"><b>Turno:</b> ${esc(turno)}</span>`);
+    if(op && op!=="Todos") chips.push(`<span class="rel-chip"><b>Operador:</b> ${esc(op)}</span>`);
+    if(q && q!=="Todos") chips.push(`<span class="rel-chip"><b>Busca:</b> ${esc(q)}</span>`);
+    chips.push(`<span class="rel-chip muted"><b>An\u00e1lise:</b> ${esc(analise)}</span>`);
+    chips.push(`<span class="rel-chip muted"><b>Linhas:</b> ${esc(String(lim))}</span>`);
+    chipsEl.innerHTML = chips.join("");
+  }
   $("tbRelDet").innerHTML = lista.slice(0,lim).map(x=>
-    `<tr><td>${dbr(x.d)}</td><td>${esc(x.maq||"—")}</td><td>${esc(x.turno||"—")}</td><td>${esc(x.op||"—")}</td><td>${esc(x.emb)}</td><td><small class="mut">${esc(x.pre)}</small></td><td class="num">${num(x.prod,0)}</td><td class="num">${num(x.perd,0)}</td><td class="num">${num(x.queim,0)}</td><td>${x.userIdx!==null?`<button type="button" class="btn danger" onclick="delProducaoDia(${x.userIdx})">Apagar</button>`:""}</td></tr>`).join("");
+    `<tr><td>${dbr(x.d)}</td><td>${esc(x.maq||"-")}</td><td>${esc(x.turno||"-")}</td><td>${esc(x.op||"-")}</td><td>${esc(x.emb)}</td><td><small class="mut">${esc(x.pre)}</small></td><td class="num">${num(x.prod,0)}</td><td class="num">${num(x.perd,0)}</td><td class="num">${num(x.queim,0)}</td><td>${x.userIdx!==null?`<button type="button" class="btn danger" onclick="delProducaoDia(${x.userIdx})">Apagar</button>`:""}</td></tr>`).join("");
   $("emptyRel").hidden = lista.length>0;
 }
 window.delProducaoDia = function(i){
