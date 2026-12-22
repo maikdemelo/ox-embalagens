@@ -1101,7 +1101,7 @@ td,th{overflow-wrap:break-word}
      <div id="cfgEmpresas"></div>
     </div>
     <div class="card"><h2>Sincronização do Omie</h2>
-     <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a <b>Consulta de clientes (Cliente 360)</b> e o módulo Vendas. <b>Automática</b> (ao abrir / a cada 1h ou 6h): atualiza <b>todas as empresas configuradas/ativas</b>; com o sistema aberto, a condição é rechecada a cada 15 min; para não demorar, pedidos usam janela <b>incremental</b> (novidades desde a última sync, com margem de 7 dias — na 1ª vez faz carga completa). <b>Manual</b> (botões abaixo): usa o período configurado na tela para recompor histórico. O automático do navegador só roda com o sistema aberto; com o agendamento do servidor (Cloudflare cron) configurado, a sincronização roda mesmo com todos os navegadores fechados e grava no banco compartilhado.</p>
+          <p class="sub">Traz clientes, pedidos e t?tulos em aberto das empresas para a <b>Consulta de clientes (Cliente 360)</b> e o m?dulo Vendas. <b>Autom?tica (1h/6h)</b>: atualiza <b>todas as empresas configuradas/ativas</b>; com o sistema aberto, a condi??o ? rechecada a cada 15 min; pedidos em janela <b>incremental</b> (novidades desde a ?ltima sync, com margem de 7 dias ? na 1? vez faz carga completa); <b>clientes 1x por dia</b>; <b>t?tulos sempre atualizados</b>. <b>Manual</b>: usa o per?odo configurado para recompor hist?rico. O autom?tico do navegador s? roda com o sistema aberto; com o agendamento do servidor (Cloudflare cron) configurado, a sincroniza??o roda mesmo com todos os navegadores fechados e grava no banco compartilhado.</p>
      <div class="toolbar" style="margin-bottom:4px">
       <div><label class="fl" for="cfgSyncEmpresa">Empresa</label><select id="cfgSyncEmpresa"></select></div>
       <div><label class="fl" for="cfgSyncDe">Pedidos de</label><input type="date" id="cfgSyncDe"></div>
@@ -4442,9 +4442,10 @@ window.sincronizarOmie = async function(qual, empIdx, opts){
   let cfg;
   if(empIdx!==undefined && empIdx!==null && empIdx!=="") cfg=(S.configOmie.empresas||[])[+empIdx];
   else cfg=empresaCfgConsulta().cfg;
-  if(!cfg || !cfg.appKey || !cfg.appSecret){ msg("Omie não configurado para esta empresa — preencha App Key/Secret em Configurações (com o Endpoint do proxy).", false); return false; }
-  if(window.__syncOmieRodando){ msg("Já existe uma sincronização do Omie em andamento neste navegador — aguarde terminar (não clique de novo).", true); return false; }
+  if(!cfg || !cfg.appKey || !cfg.appSecret){ msg("Omie n?o configurado para esta empresa ? preencha App Key/Secret em Configura??es (com o Endpoint do proxy).", false); return false; }
+  if(window.__syncOmieRodando){ msg("J? existe uma sincroniza??o do Omie em andamento neste navegador ? aguarde terminar (n?o clique de novo).", true); return false; }
   window.__syncOmieRodando = true;
+  const _syncInicio = Date.now();
   const _syncBtns = Array.from(document.querySelectorAll('[data-sync-btn="1"]'));
   _syncBtns.forEach(b=>{ if(!b.dataset._txt) b.dataset._txt=b.textContent; b.disabled=true; b.textContent='Sincronizando...'; });
   const partes=[], falhas=[];
@@ -4453,16 +4454,43 @@ window.sincronizarOmie = async function(qual, empIdx, opts){
   const modoJanela = (opts && opts.modoJanela) || "configurada"; // manual/default: configurada/completa
   const etapa = async (nome, fn) => { try{ const r = await fn(); okAlguma = true; try{ const er0 = S.omieSyncErros && S.omieSyncErros[cfg.nome||"empresa"]; if(er0 && er0.etapa===nome) delete S.omieSyncErros[cfg.nome||"empresa"]; }catch(_){} return r; }catch(e){ falhas.push(nome + ": " + ((e&&e.message)||e)); try{ if(!S.omieSyncErros || typeof S.omieSyncErros!=="object") S.omieSyncErros = {}; S.omieSyncErros[cfg.nome||"empresa"] = {etapa:nome, erro:String((e&&e.message)||e), quando:new Date().toISOString()}; _precisaSalvar=true; }catch(_){} return null; } };
   try{
-    if(qual==="clientes"||qual==="tudo"){ const r=await etapa("clientes", ()=>syncClientesOmie(cfg)); if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes",false); _precisaSalvar=true; if(r.truncado) truncou=true; } }
-    if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg, {modoJanela})); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""}${modoJanela==="incremental"?" - incremental":""})`); marcarSyncOmie(cfg,"pedidos",false); _precisaSalvar=true; const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(modoJanela==="incremental"){ /* incremental: não encolhe o histórico conhecido */ if(r.de && !por.pedidosDe) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; } else { if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; } } if(modoJanela!=="incremental"){ if($("cfgSyncDe") && r.de) $("cfgSyncDe").value=r.de; if($("cfgSyncAte") && r.ate) $("cfgSyncAte").value=r.ate; } if(r.truncado) truncou=true; } }
-    if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos",false); _precisaSalvar=true; if(r.truncado) truncou=true; } }
+    if(qual==="clientes"||qual==="tudo"){
+      const _cliUlt = ((S.omieSyncPorEmpresa||{})[cfg.nome||""]||{}).clientes;
+      const _cliIdadeMs = _cliUlt ? (Date.now() - new Date(_cliUlt).getTime()) : Infinity;
+      const _pularClientes = (modoJanela === "incremental" && qual === "tudo" && _cliIdadeMs < 24*3600*1000);
+      if(_pularClientes){
+        const _h = Math.max(1, Math.round(_cliIdadeMs/3600000));
+        partes.push(`clientes: mantidos (sync há ${_h}h)`);
+      } else {
+        const r=await etapa("clientes", ()=>syncClientesOmie(cfg));
+        if(r){ partes.push(`clientes: ${r.total} (${r.novos} novos)`); marcarSyncOmie(cfg,"clientes",false); _precisaSalvar=true; if(r.truncado) truncou=true; }
+      }
+    }
+    if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg, {modoJanela})); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""}${modoJanela==="incremental"?" - incremental":""})`); marcarSyncOmie(cfg,"pedidos",false); _precisaSalvar=true; const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(modoJanela==="incremental"){ /* incremental: n?o encolhe o hist?rico conhecido */ if(r.de && !por.pedidosDe) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; } else { if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; } } if(modoJanela!=="incremental"){ if($("cfgSyncDe") && r.de) $("cfgSyncDe").value=r.de; if($("cfgSyncAte") && r.ate) $("cfgSyncAte").value=r.ate; } if(r.truncado) truncou=true; } }
+    if(qual==="titulos"||qual==="tudo"){ const r=await etapa("t?tulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`t?tulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos",false); _precisaSalvar=true; if(r.truncado) truncou=true; } }
     if(qual==="tudo" && okAlguma && !falhas.length){ marcarSyncOmie(cfg,"tudo",false); _precisaSalvar=true; }
+    try{
+      if(!S.omieSyncPorEmpresa) S.omieSyncPorEmpresa={};
+      const _nomeEmp = cfg.nome||"empresa";
+      S.omieSyncPorEmpresa[_nomeEmp] = S.omieSyncPorEmpresa[_nomeEmp] || {};
+      S.omieSyncPorEmpresa[_nomeEmp].ultimo = {
+        quandoISO: new Date().toISOString(),
+        modoJanela,
+        qual,
+        duracaoMs: Date.now() - _syncInicio,
+        ok: okAlguma && !falhas.length,
+        parcial: okAlguma && falhas.length > 0,
+        resumo: partes.join(" | ").slice(0, 500),
+        erro: falhas.length ? falhas.join(" | ").slice(0, 500) : ""
+      };
+      _precisaSalvar = true;
+    }catch(_){}
     if(_precisaSalvar) save();
     renderConsulta(); renderSyncConfig();
     if(falhas.length){
-      msg("Sincronização parcial (" + (cfg.nome||"empresa") + ")" + (partes.length ? " — " + partes.join(" | ") : "") + " | Falhou: " + falhas.join(" | "), false);
+      msg("Sincroniza??o parcial (" + (cfg.nome||"empresa") + ")" + (partes.length ? " ? " + partes.join(" | ") : "") + " | Falhou: " + falhas.join(" | "), false);
     }else{
-      msg("Sincronização concluída (" + (cfg.nome||"empresa") + ") — " + partes.join(" | ") + "." + (truncou ? " Atenção: lista grande ultrapassou o limite de páginas — refine o período para trazer o restante." : ""), true);
+      msg("Sincroniza??o conclu?da (" + (cfg.nome||"empresa") + ") ? " + partes.join(" | ") + "." + (truncou ? " Aten??o: lista grande ultrapassou o limite de p?ginas ? refine o per?odo para trazer o restante." : ""), true);
     }
     return okAlguma;
   } finally {
@@ -4533,10 +4561,10 @@ window.cfgAutoSet = function(v){
   if(!S.omieAuto) S.omieAuto={modo:"manual"};
   S.omieAuto.modo=v; save();
     const detalhe = v==="manual"
-    ? "Atualização automática desligada - só sincroniza pelo botão."
+    ? "Atualiza??o autom?tica desligada ? s? sincroniza pelo bot?o."
     : (v==="abertura"
-      ? "Atualização automática ligada: na abertura (todas as empresas configuradas). Pedidos em modo incremental (novidades, com margem de 7 dias) para não demorar."
-      : "Atualização automática ligada: na abertura e quando a última sincronização tiver mais de " + (v==="1h"?"1 hora":"6 horas") + " (todas as empresas configuradas). Com o sistema aberto, o prazo é rechecado a cada 15 min. Pedidos em modo incremental (novidades, com margem de 7 dias) para não demorar; manual usa o período configurado para histórico.");
+      ? "Atualiza??o autom?tica ligada: na abertura (todas as empresas configuradas). Pedidos em modo incremental (novidades, com margem de 7 dias); clientes 1x por dia; t?tulos sempre atualizados."
+      : "Atualiza??o autom?tica ligada: na abertura e quando a ?ltima sincroniza??o tiver mais de " + (v==="1h"?"1 hora":"6 horas") + " (todas as empresas configuradas). Com o sistema aberto, o prazo ? rechecado a cada 15 min. Pedidos em modo incremental (novidades, com margem de 7 dias); clientes 1x por dia; t?tulos sempre atualizados. Manual usa o per?odo configurado para recompor hist?rico.");
   msg(detalhe, true);
   agendarAutoSyncOmie();
   if(v!=="manual") autoSyncSePrecisar();
@@ -4569,21 +4597,27 @@ function renderSyncConfig(){
   const skEl=$("cfgSanKw");
   if(skEl && document.activeElement!==skEl) skEl.value=S.saneantesKw||"";
   const info=$("cfgSyncInfo2"), infoC=$("cSyncInfo");
-  const fmtTs=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
+  const fmtTs=v=>v?new Date(v).toLocaleString("pt-BR"):"?";
+  const fmtDur=ms=>{ const s=Math.max(0,Math.round((+ms||0)/1000)); if(s<60) return s+"s"; const m=Math.floor(s/60); return m+"m"+String(s%60).padStart(2,"0")+"s"; };
+  const fmtModo=u=>!u?"?":(u.modoJanela==="incremental"?"autom?tica incremental":"manual completo");
   const linhas=(S.configOmie.empresas||[]).map(e=>{
     const p=((S.omieSyncPorEmpresa||{})[e.nome]||{});
     const nc=(S.clientesOmie||[]).filter(x=>x.empresa===e.nome).length;
     const nt=(S.titulosOmie||[]).filter(x=>x.empresa===e.nome).length;
     const np=(S.pedidos||[]).filter(x=>x.empresa===e.nome).length;
-    const baseTxt = `${e.nome||"Empresa"}: clientes ${fmtTs(p.clientes)} (${nc}) · pedidos ${fmtTs(p.pedidos)} (${np} aqui) · títulos ${fmtTs(p.titulos)} (${nt} em aberto)`;
+    const u=p.ultimo||null;
+    const baseTxt = `${e.nome||"Empresa"}: clientes ${fmtTs(p.clientes)} (${nc}) ? pedidos ${fmtTs(p.pedidos)} (${np} aqui) ? t?tulos ${fmtTs(p.titulos)} (${nt} em aberto)`;
+    const ultTxt = u ? `<br><span style="color:#475569">?ltima execu??o: ${fmtModo(u)} ? ${fmtTs(u.quandoISO)} ? ${fmtDur(u.duracaoMs)}${u.qual?` ? ${esc(u.qual)}`:""}${u.resumo?` ? ${esc(u.resumo)}`:""}${u.erro?` ? erro: ${esc(u.erro)}`:""}</span>` : "";
     const erSync = ((S.omieSyncErros||{})[e.nome]||null);
-    return baseTxt + (erSync ? `<br><span style="color:#be123c">Último erro em ${esc(erSync.etapa)} (${fmtTs(erSync.quando)}): ${esc(erSync.erro)}</span>` : "");
+    const errTxt = (!u && erSync) ? `<br><span style="color:#be123c">?ltimo erro em ${esc(erSync.etapa)} (${fmtTs(erSync.quando)}): ${esc(erSync.erro)}</span>` : "";
+    return baseTxt + ultTxt + errTxt;
   }).join("<br>");
   if(info) info.innerHTML=linhas;
   if(infoC){
     const empSel=(empresaCfgConsulta().cfg||{}).nome||"";
     const p=((S.omieSyncPorEmpresa||{})[empSel]||{});
-    infoC.textContent=`${empSel} — última sincronização: clientes ${fmtTs(p.clientes)} · pedidos ${fmtTs(p.pedidos)} · títulos ${fmtTs(p.titulos)} · ${(S.clientesOmie||[]).filter(x=>x.empresa===empSel).length} clientes e ${(S.titulosOmie||[]).filter(x=>x.empresa===empSel).length} títulos em aberto guardados desta empresa.`;
+    const u=p.ultimo||null;
+    infoC.textContent=`${empSel} ? ?ltima sincroniza??o: clientes ${fmtTs(p.clientes)} ? pedidos ${fmtTs(p.pedidos)} ? t?tulos ${fmtTs(p.titulos)} ? ${(S.clientesOmie||[]).filter(x=>x.empresa===empSel).length} clientes e ${(S.titulosOmie||[]).filter(x=>x.empresa===empSel).length} t?tulos em aberto guardados desta empresa.${u?` ?ltima execu??o: ${fmtModo(u)} (${fmtTs(u.quandoISO)}, ${fmtDur(u.duracaoMs)}).`:""}`;
   }
 }
 function clienteDoCodigo(empresa, cod){
