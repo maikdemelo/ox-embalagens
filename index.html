@@ -697,17 +697,48 @@ td,th{overflow-wrap:break-word}
    </section>
 
    <section class="view" id="view-compras">
-    <div class="card"><h2>Lançar compra de preforma</h2><p class="sub">Cada lançamento alimenta o preço adotado na Matéria-prima e, em seguida, o custo de todos os produtos que usam essa preforma.</p>
-     <form class="inline" id="formCompra">
-      <div><label class="fl" for="cData">Data</label><input type="date" id="cData" required></div>
-      <div><label class="fl" for="cPreforma">Preforma</label><select id="cPreforma" required></select></div>
-      <div><label class="fl" for="cForn">Fornecedor</label><input type="text" id="cForn" placeholder="Nome do fornecedor"></div>
-      <div><label class="fl" for="cQtd">Qtd. (un)</label><input type="number" id="cQtd" min="0" step="1" required style="width:120px"></div>
-      <div><label class="fl" for="cPreco">Preço/un (R$)</label><input type="number" id="cPreco" min="0" step="0.0001" required style="width:130px"></div>
-      <button class="btn" type="submit">Adicionar compra</button>
-     </form>
+    <div class="card">
+     <div class="rel-head">
+      <div>
+       <p class="eyebrow">Compras</p>
+       <h2>Lançar compra de preforma</h2>
+       <p class="sub">Cada lançamento alimenta o preço adotado na Matéria-prima e, em seguida, o custo de todos os produtos que usam essa preforma.</p>
+      </div>
+      <div class="rel-actions">
+       <span class="mut mini">O preço adotado é recalculado pelas compras lançadas.</span>
+      </div>
+     </div>
+
+     <div class="rel-filtros">
+      <div class="rel-filtros-top">
+       <div>
+        <div class="secttl" style="margin:0">Nova compra</div>
+        <div class="mut mini">Informe data, preforma, fornecedor, quantidade e preço unitário.</div>
+       </div>
+      </div>
+      <form class="inline" id="formCompra" style="margin-top:10px">
+       <div><label class="fl" for="cData">Data</label><input type="date" id="cData" required></div>
+       <div><label class="fl" for="cPreforma">Preforma</label><select id="cPreforma" required></select></div>
+       <div><label class="fl" for="cForn">Fornecedor</label><input type="text" id="cForn" placeholder="Nome do fornecedor"></div>
+       <div><label class="fl" for="cQtd">Qtd. (un)</label><input type="number" id="cQtd" min="0" step="1" required style="width:120px"></div>
+       <div><label class="fl" for="cPreco">Preço/un (R$)</label><input type="number" id="cPreco" min="0" step="0.0001" required style="width:130px"></div>
+       <button class="btn prim" type="submit">Adicionar compra</button>
+      </form>
+     </div>
+
+     <div class="rel-block">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Compras lançadas</h2>
+       <span class="mut mini">Histórico de compras usadas no preço adotado.</span>
+      </div>
+      <div class="rel-filtros" style="margin-top:0">
+       <div class="formgrid rel-grid">
+        <div class="fld s12"><label class="fl" for="qCompras">Buscar preforma/fornecedor</label><input class="search" id="qCompras" type="text" placeholder="Ex.: preforma, fornecedor..."></div>
+       </div>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Data</th><th>Preforma</th><th>Fornecedor</th><th class="num">Qtd.</th><th class="num">Preço/un</th><th class="num">Valor</th><th></th></tr></thead><tbody id="tbCompras"></tbody></table><div class="empty" id="emptyCompras">Nenhuma compra lançada ainda. Os preços adotados estão no preço-base.</div></div>
+     </div>
     </div>
-    <div class="card"><h2>Compras lançadas</h2><div class="toolbar"><div class="grow"><label class="fl" for="qCompras">Buscar preforma/fornecedor</label><input class="search" id="qCompras" type="text"></div></div><div class="tblwrap"><table><thead><tr><th>Data</th><th>Preforma</th><th>Fornecedor</th><th class="num">Qtd.</th><th class="num">Preço/un</th><th class="num">Valor</th><th></th></tr></thead><tbody id="tbCompras"></tbody></table><div class="empty" id="emptyCompras">Nenhuma compra lançada ainda. Os preços adotados estão no preço-base.</div></div></div>
    </section>
 
    <section class="view" id="view-sugestao">
@@ -1070,7 +1101,7 @@ td,th{overflow-wrap:break-word}
       <div>
        <p class="eyebrow">Avarias</p>
        <h2>Registrar avaria / perda</h2>
-       <p class="sub">Lance cada quebra ou perda ao acontecer, separando PERDIDAS de QUEIMADAS no tipo para identificar se a origem ? ajuste de m?quina ou temperatura. O percentual de perda hist?rico entra no custo por garrafa (Custos fixos).</p>
+       <p class="sub">Lance cada quebra ou perda ao acontecer, separando PERDIDAS de QUEIMADAS no tipo para identificar se a origem é ajuste de máquina ou temperatura. O percentual de perda histórico entra no custo por garrafa (Custos fixos).</p>
       </div>
      </div>
      <form class="inline" id="formAvaria">
@@ -1078,9 +1109,9 @@ td,th{overflow-wrap:break-word}
       <div><label class="fl" for="aProduto">Produto</label><input type="text" id="aProduto" list="listaProdutosAvaria" required style="width:230px" placeholder="Ex.: CABOKINHA 450ML"><datalist id="listaProdutosAvaria"></datalist><datalist id="listaFunc"></datalist><datalist id="listaMaq"></datalist></div>
       <div><label class="fl" for="aTipo">Tipo</label><select id="aTipo"><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div>
       <div><label class="fl" for="aQtd">Quantidade</label><input type="number" id="aQtd" min="0" step="1" required style="width:110px"></div>
-      <div><label class="fl" for="aCustoUnit">Custo unit. (R$)</label><input type="number" id="aCustoUnit" min="0" step="0.0001" style="width:120px" placeholder="auto cat?logo"></div>
+      <div><label class="fl" for="aCustoUnit">Custo unit. (R$)</label><input type="number" id="aCustoUnit" min="0" step="0.0001" style="width:120px" placeholder="auto catálogo"></div>
       <div><label class="fl" for="aOrigem">Origem</label><select id="aOrigem"><option>PRODU??O</option><option>RECEBIMENTO</option><option>ESTOQUE</option><option>TRANSPORTE</option><option>CLIENTE</option><option>OUTRA</option></select></div>
-      <div><label class="fl" for="aMaquina">M?quina</label><input type="text" id="aMaquina" list="listaMaq" style="width:80px"></div>
+      <div><label class="fl" for="aMaquina">Máquina</label><input type="text" id="aMaquina" list="listaMaq" style="width:80px"></div>
       <div><label class="fl" for="aOperador">Operador</label><input type="text" id="aOperador" list="listaFunc" style="width:130px"></div>
       <div><label class="fl" for="aDestino">Destino</label><input type="text" id="aDestino" value="CAIXA DE AVARIAS" style="width:150px"></div>
       <button class="btn" type="submit">Registrar avaria</button>
@@ -1091,7 +1122,7 @@ td,th{overflow-wrap:break-word}
       <div>
        <p class="eyebrow">Registro</p>
        <h2>Log de avarias</h2>
-       <p class="sub">Avarias lan?adas nesta tela. Use os filtros para localizar por produto, operador ou tipo.</p>
+       <p class="sub">Avarias lançadas nesta tela. Use os filtros para localizar por produto, operador ou tipo.</p>
       </div>
      </div>
      <div class="rel-filtros">
@@ -1107,7 +1138,7 @@ td,th{overflow-wrap:break-word}
       </div>
       <div class="rel-chips" id="avChips" aria-live="polite"></div>
      </div>
-     <div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Quantidade</th><th>Origem</th><th>M?quina</th><th>Operador</th><th>Destino</th><th class="num">Custo</th><th></th></tr></thead><tbody id="tbAvarias"></tbody></table></div>
+     <div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Quantidade</th><th>Origem</th><th>Máquina</th><th>Operador</th><th>Destino</th><th class="num">Custo</th><th></th></tr></thead><tbody id="tbAvarias"></tbody></table></div>
      <div class="empty" id="emptyAvarias" hidden>Nenhuma avaria registrada.</div>
     </div>
     </div>
@@ -1115,19 +1146,19 @@ td,th{overflow-wrap:break-word}
     <div class="card">
      <div class="rel-kpi-head">
       <div>
-       <p class="eyebrow">An?lise</p>
+       <p class="eyebrow">Análise</p>
        <div class="secttl" style="margin:0">Resumo das avarias</div>
-       <div class="mut mini">Totais calculados sobre as avarias lan?adas: registros, pe?as avariadas e custo estimado.</div>
+       <div class="mut mini">Totais calculados sobre as avarias lançadas: registros, peças avariadas e custo estimado.</div>
       </div>
      </div>
      <div class="kpis" id="avKpis"></div>
-     <p class="sub" style="margin-top:8px">Custo estimado das avarias lan?adas: <b id="avCustoTotal">R$ 0,00</b>.</p>
+     <p class="sub" style="margin-top:8px">Custo estimado das avarias lançadas: <b id="avCustoTotal">R$ 0,00</b>.</p>
      <div class="rel-block">
       <div class="rel-block-h">
        <h2 style="font-size:14px;margin:0">Avarias por tipo</h2>
-       <span class="mut mini">Lan?amentos e quantidade de pe?as por tipo.</span>
+       <span class="mut mini">Lançamentos e quantidade de peças por tipo.</span>
       </div>
-      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Tipo</th><th class="num">Lan?amentos</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvTipo"></tbody></table></div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Tipo</th><th class="num">Lançamentos</th><th class="num">Quantidade</th></tr></thead><tbody id="tbAvTipo"></tbody></table></div>
      </div>
      <div class="rel-block">
       <div class="rel-block-h">
@@ -1142,36 +1173,113 @@ td,th{overflow-wrap:break-word}
 
 <section class="view" id="view-inventario">
     <div class="pg-pane" data-pgpane="ajuste">
-    <div class="card"><h2>Registrar inventário / ajuste</h2><p class="sub">Contou ou detectou divergência? Registre aqui: o sistema compara com o saldo atual, grava <b>quem fez</b>, quando e a diferença — e o saldo passa a valer a contagem. Serve para inventário físico (contagem completa do item) e para ajuste manual pontual.</p>
-     <form class="inline" id="formAjuste">
-      <div><label class="fl" for="ajTipoItem">Item é</label><select id="ajTipoItem" onchange="popularAjusteItens()"><option value="GARRAFA">Garrafa/produto</option><option value="PREFORMA">Preforma</option></select></div>
-      <div><label class="fl" for="ajItem">Item</label><select id="ajItem" onchange="atualizarAjSistema()" style="width:320px"></select></div>
-      <div><label class="fl">Saldo no sistema</label><div id="ajSistema" style="min-height:36px;display:flex;align-items:center;font-weight:700">—</div></div>
-      <div><label class="fl" for="ajContada">Qtd. contada (un)</label><input type="number" id="ajContada" min="0" step="1" required style="width:140px"></div>
-      <div><label class="fl" for="ajTipo">Tipo</label><select id="ajTipo"><option>INVENTÁRIO</option><option>AJUSTE MANUAL</option></select></div>
-      <div><label class="fl" for="ajObs">Observação</label><input type="text" id="ajObs" style="width:220px" placeholder="opcional"></div>
-      <button class="btn prim" type="submit">Registrar ajuste</button>
-     </form>
-    </div>
-    <div class="card"><h2>Ajustes e inventários registrados</h2><p class="sub">Livro de ajustes: quem fez, quando, contagem × sistema e a diferença aplicada ao saldo.</p>
-     <div class="tblwrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="num">Sistema</th><th class="num">Contada</th><th class="num">Diferença</th><th>Feito por</th><th>Obs.</th></tr></thead><tbody id="tbAjustes"></tbody></table><div class="empty" id="emptyAjustes" hidden>Nenhum ajuste registrado ainda.</div></div>
+    <div class="card">
+     <div class="rel-head">
+      <div>
+       <p class="eyebrow">Inventário</p>
+       <h2>Registrar inventário / ajuste</h2>
+       <p class="sub">Contou ou detectou divergência? Registre aqui: o sistema compara com o saldo atual, grava <b>quem fez</b>, quando e a diferença — e o saldo passa a valer a contagem. Serve para inventário físico (contagem completa do item) e para ajuste manual pontual.</p>
+      </div>
+      <div class="rel-actions">
+       <span class="mut mini">Ajustes atualizam o saldo do item selecionado.</span>
+      </div>
+     </div>
+
+     <div class="rel-filtros">
+      <div class="rel-filtros-top">
+       <div>
+        <div class="secttl" style="margin:0">Lançar ajuste</div>
+        <div class="mut mini">Informe o item, a contagem e o tipo do ajuste.</div>
+       </div>
+      </div>
+      <form class="inline" id="formAjuste" style="margin-top:10px">
+       <div><label class="fl" for="ajTipoItem">Item é</label><select id="ajTipoItem" onchange="popularAjusteItens()"><option value="GARRAFA">Garrafa/produto</option><option value="PREFORMA">Preforma</option></select></div>
+       <div><label class="fl" for="ajItem">Item</label><select id="ajItem" onchange="atualizarAjSistema()" style="width:320px"></select></div>
+       <div><label class="fl">Saldo no sistema</label><div id="ajSistema" style="min-height:36px;display:flex;align-items:center;font-weight:700">—</div></div>
+       <div><label class="fl" for="ajContada">Qtd. contada (un)</label><input type="number" id="ajContada" min="0" step="1" required style="width:140px"></div>
+       <div><label class="fl" for="ajTipo">Tipo</label><select id="ajTipo"><option>INVENTÁRIO</option><option>AJUSTE MANUAL</option></select></div>
+       <div><label class="fl" for="ajObs">Observação</label><input type="text" id="ajObs" style="width:220px" placeholder="opcional"></div>
+       <button class="btn prim" type="submit">Registrar ajuste</button>
+      </form>
+     </div>
+
+     <div class="rel-block">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Ajustes e inventários registrados</h2>
+       <span class="mut mini">Livro de ajustes: quem fez, quando, contagem × sistema e a diferença aplicada.</span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Data</th><th>Tipo</th><th>Item</th><th class="num">Sistema</th><th class="num">Contada</th><th class="num">Diferença</th><th>Feito por</th><th>Obs.</th></tr></thead><tbody id="tbAjustes"></tbody></table><div class="empty" id="emptyAjustes" hidden>Nenhum ajuste registrado ainda.</div></div>
+     </div>
     </div>
     </div>
     <div class="pg-pane" data-pgpane="preformas tampas garrafas recebimentos">
-    <div class="card"><h2>Inventário importado (Controle Geral — dez/2026)</h2><p class="sub">Foto dos estoques e recebimentos do arquivo operacional. É referência de contagem — a contagem oficial continua sendo a física; lance os movimentos novos pela planilha ou pelo backup.</p>
-     <div class="toolbar" style="margin-bottom:0"><div class="grow"><label class="fl" for="qInv">Buscar no inventário (preformas, tampas, garrafas e recebimentos)</label><input class="search" id="qInv" type="text"></div></div></div>
+    <div class="card">
+     <div class="rel-head">
+      <div>
+       <p class="eyebrow">Inventário importado</p>
+       <h2>Inventário importado (Controle Geral — dez/2026)</h2>
+       <p class="sub">Foto dos estoques e recebimentos do arquivo operacional. É referência de contagem — a contagem oficial continua sendo a física; lance os movimentos novos pela planilha ou pelo backup.</p>
+      </div>
+      <div class="rel-actions">
+       <span class="mut mini">Busca unificada nas tabelas abaixo.</span>
+      </div>
+     </div>
+     <div class="rel-filtros">
+      <div class="rel-filtros-top">
+       <div>
+        <div class="secttl" style="margin:0">Filtrar inventário</div>
+        <div class="mut mini">Busque por preforma, tampa, garrafa ou recebimento.</div>
+       </div>
+      </div>
+      <div class="formgrid rel-grid">
+       <div class="fld s12"><label class="fl" for="qInv">Buscar no inventário (preformas, tampas, garrafas e recebimentos)</label><input class="search" id="qInv" type="text" placeholder="Ex.: preforma, tampa, garrafa, lote..."></div>
+      </div>
+     </div>
+    </div>
     </div>
     <div class="pg-pane" data-pgpane="preformas">
-    <div class="card"><h2>Estoque de preformas</h2><p class="sub" id="invPreSub"></p><div class="tblwrap"><table><thead><tr><th>Item</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">Importado</th><th class="num">+ Compras</th><th class="num">− Consumo produção</th><th class="num">Ajustes</th><th class="num">TOTAL ATUAL</th><th>Status</th></tr></thead><tbody id="tbEstPre"></tbody></table></div></div>
+    <div class="card">
+     <div class="rel-block" style="margin-top:0">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Estoque de preformas</h2>
+       <span class="mut mini" id="invPreSub"></span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Item</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">Importado</th><th class="num">+ Compras</th><th class="num">− Consumo produção</th><th class="num">Ajustes</th><th class="num">TOTAL ATUAL</th><th>Status</th></tr></thead><tbody id="tbEstPre"></tbody></table></div>
+     </div>
+    </div>
     </div>
     <div class="pg-pane" data-pgpane="tampas">
-    <div class="card"><h2>Estoque de tampas / alças</h2><p class="sub" id="invTamSub"></p><div class="tblwrap"><table><thead><tr><th>Produto</th><th>PCO</th><th>Cor</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">TOTAL</th></tr></thead><tbody id="tbEstTam"></tbody></table></div></div>
+    <div class="card">
+     <div class="rel-block" style="margin-top:0">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Estoque de tampas / alças</h2>
+       <span class="mut mini" id="invTamSub"></span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Produto</th><th>PCO</th><th>Cor</th><th class="num">Caixas</th><th class="num">Unid./caixa</th><th class="num">Cx. aberta</th><th class="num">TOTAL</th></tr></thead><tbody id="tbEstTam"></tbody></table></div>
+     </div>
+    </div>
     </div>
     <div class="pg-pane" data-pgpane="garrafas">
-    <div class="card"><h2>Estoque de garrafas</h2><p class="sub" id="invGarSub"></p><div class="tblwrap"><table><thead><tr><th>Produto</th><th class="num">Fardos</th><th class="num">Unid./fardo</th><th class="num">Avulsas</th><th class="num">TOTAL (un)</th></tr></thead><tbody id="tbEstGar"></tbody></table></div></div>
+    <div class="card">
+     <div class="rel-block" style="margin-top:0">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Estoque de garrafas</h2>
+       <span class="mut mini" id="invGarSub"></span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Produto</th><th class="num">Fardos</th><th class="num">Unid./fardo</th><th class="num">Avulsas</th><th class="num">TOTAL (un)</th></tr></thead><tbody id="tbEstGar"></tbody></table></div>
+     </div>
+    </div>
     </div>
     <div class="pg-pane" data-pgpane="recebimentos">
-    <div class="card"><h2>Recebimentos inspecionados (dez/2026)</h2><p class="sub" id="invRecSub"></p><div class="tblwrap"><table><thead><tr><th>Data</th><th>Produto</th><th>Cor</th><th>Modelo</th><th>Lote</th><th class="num">Total un</th><th class="num">Avaria</th><th>Responsável</th></tr></thead><tbody id="tbReceb"></tbody></table></div></div>
+    <div class="card">
+     <div class="rel-block" style="margin-top:0">
+      <div class="rel-block-h">
+       <h2 style="font-size:14px;margin:0">Recebimentos inspecionados (dez/2026)</h2>
+       <span class="mut mini" id="invRecSub"></span>
+      </div>
+      <div class="tblwrap" style="margin-bottom:0"><table><thead><tr><th>Data</th><th>Produto</th><th>Cor</th><th>Modelo</th><th>Lote</th><th class="num">Total un</th><th class="num">Avaria</th><th>Responsável</th></tr></thead><tbody id="tbReceb"></tbody></table></div>
+     </div>
+    </div>
     </div>
 </section>
 
@@ -1296,7 +1404,7 @@ td,th{overflow-wrap:break-word}
      <div id="cfgEmpresas"></div>
     </div>
     <div class="card"><h2>Sincronização do Omie</h2>
-          <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a <b>Consulta de clientes (Cliente 360)</b> e o m?dulo Vendas. <b>Autom?tica (1h/6h)</b>: atualiza <b>todas as empresas configuradas/ativas</b>; com o sistema aberto, a condi??o ? rechecada a cada 15 min; pedidos em janela <b>incremental</b> (novidades desde a ?ltima sync, com margem de 7 dias ? na 1? vez faz carga completa); <b>clientes 1x por dia</b>; <b>títulos sempre atualizados</b>. <b>Manual</b>: usa o período configurado para recompor hist?rico. O autom?tico do navegador s? roda com o sistema aberto; com o agendamento do servidor (Cloudflare cron) configurado, a sincroniza??o roda mesmo com todos os navegadores fechados e grava no banco compartilhado.</p>
+          <p class="sub">Traz clientes, pedidos e títulos em aberto das empresas para a <b>Consulta de clientes (Cliente 360)</b> e o módulo Vendas. <b>Automática (1h/6h)</b>: atualiza <b>todas as empresas configuradas/ativas</b>; com o sistema aberto, a condi??o ? rechecada a cada 15 min; pedidos em janela <b>incremental</b> (novidades desde a última sync, com margem de 7 dias ? na 1? vez faz carga completa); <b>clientes 1x por dia</b>; <b>títulos sempre atualizados</b>. <b>Manual</b>: usa o período configurado para recompor histórico. O automático do navegador só roda com o sistema aberto; com o agendamento do servidor (Cloudflare cron) configurado, a sincronização roda mesmo com todos os navegadores fechados e grava no banco compartilhado.</p>
      <div class="toolbar" style="margin-bottom:4px">
       <div><label class="fl" for="cfgSyncEmpresa">Empresa</label><select id="cfgSyncEmpresa"></select></div>
       <div><label class="fl" for="cfgSyncDe">Pedidos de</label><input type="date" id="cfgSyncDe"></div>
@@ -2792,7 +2900,7 @@ function renderRel(){
     const op = _relFiltroTxt("rOp", "");
     const q = _relFiltroTxt("qRel", "");
     const analise = _relLabelDim(chaveSel);
-    if(de || ate) chips.push(`<span class="rel-chip"><b>Per\u00edodo:</b> ${esc(de?dbr(de):"...")} at\u00e9 ${esc(ate?dbr(ate):"...")}</span>`);
+    if(de || ate) chips.push(`<span class="rel-chip"><b>Período:</b> ${esc(de?dbr(de):"...")} at\u00e9 ${esc(ate?dbr(ate):"...")}</span>`);
     if(maq && maq!=="Todas") chips.push(`<span class="rel-chip"><b>M\u00e1quina:</b> ${esc(maq)}</span>`);
     if(turno && turno!=="Todos") chips.push(`<span class="rel-chip"><b>Turno:</b> ${esc(turno)}</span>`);
     if(op && op!=="Todos") chips.push(`<span class="rel-chip"><b>Operador:</b> ${esc(op)}</span>`);
@@ -3151,8 +3259,8 @@ function renderAvarias(){
   const totalQtd = S.avarias.reduce((a,x)=>a+(+x.qtd||0),0);
   const custoTotal = S.avarias.reduce((a,x)=>a+((+x.custoUnit||0)*(+x.qtd||0)),0);
   const ak = (l,v,cls="",hint="") => `<div class="kpi ${cls}"><small>${l}</small><b>${v}</b>${hint?`<small>${hint}</small>`:""}</div>`;
-  $("avKpis").innerHTML = ak("Registros", num(S.avarias.length,0), "", "lan?amentos") + ak("Pe?as avariadas", num(totalQtd,0), totalQtd>0?"alert":"good", "unidades") +
-    ak("Custo estimado", money(custoTotal), custoTotal>0?"alert":"", "avarias lan?adas") + ak("% perda hist?rica (produ??o)", pct(SEED.hist ? SEED.hist.pctPerda : null), "", "refer?ncia");
+  $("avKpis").innerHTML = ak("Registros", num(S.avarias.length,0), "", "lançamentos") + ak("Peças avariadas", num(totalQtd,0), totalQtd>0?"alert":"good", "unidades") +
+    ak("Custo estimado", money(custoTotal), custoTotal>0?"alert":"", "avarias lançadas") + ak("% perda histórica (produção)", pct(SEED.hist ? SEED.hist.pctPerda : null), "", "referência");
   const porTipo = {}, porProd = {};
   S.avarias.forEach(x=>{ const t=x.tipo||"-"; porTipo[t]=porTipo[t]||{n:0,q:0}; porTipo[t].n++; porTipo[t].q+=+x.qtd||0;
     porProd[x.produto]=(porProd[x.produto]||0)+(+x.qtd||0); });
@@ -4987,8 +5095,8 @@ window.sincronizarOmie = async function(qual, empIdx, opts){
   let cfg;
   if(empIdx!==undefined && empIdx!==null && empIdx!=="") cfg=(S.configOmie.empresas||[])[+empIdx];
   else cfg=empresaCfgConsulta().cfg;
-  if(!cfg || !cfg.appKey || !cfg.appSecret){ msg("Omie n?o configurado para esta empresa ? preencha App Key/Secret em Configura??es (com o Endpoint do proxy).", false); return false; }
-  if(window.__syncOmieRodando){ msg("J? existe uma sincroniza??o do Omie em andamento neste navegador ? aguarde terminar (n?o clique de novo).", true); return false; }
+  if(!cfg || !cfg.appKey || !cfg.appSecret){ msg("Omie não configurado para esta empresa — preencha App Key/Secret em Configurações (com o Endpoint do proxy).", false); return false; }
+  if(window.__syncOmieRodando){ msg("J? existe uma sincronização do Omie em andamento neste navegador — aguarde terminar (não clique de novo).", true); return false; }
   window.__syncOmieRodando = true;
   const _syncInicio = Date.now();
   const _syncBtns = Array.from(document.querySelectorAll('[data-sync-btn="1"]'));
@@ -5012,7 +5120,7 @@ window.sincronizarOmie = async function(qual, empIdx, opts){
       }
     }
     if(qual==="pedidos"||qual==="tudo"){ const r=await etapa("pedidos", ()=>syncPedidosOmie(cfg, {modoJanela})); if(r){ partes.push(`pedidos: ${r.total} (${r.novos} novos, ${r.atualizados} atualizados${r.semDetalhe?", "+r.semDetalhe+" sem item":""}${modoJanela==="incremental"?" - incremental":""})`); marcarSyncOmie(cfg,"pedidos",false); _precisaSalvar=true; const por=S.omieSyncPorEmpresa[cfg.nome||""]; if(por){ if(modoJanela==="incremental"){ /* incremental: não encolhe o histórico conhecido */ if(r.de && !por.pedidosDe) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; } else { if(r.de && (!por.pedidosDe||r.de<por.pedidosDe)) por.pedidosDe=r.de; if(r.ate && (!por.pedidosAte||r.ate>por.pedidosAte)) por.pedidosAte=r.ate; } } if(modoJanela!=="incremental"){ if($("cfgSyncDe") && r.de) $("cfgSyncDe").value=r.de; if($("cfgSyncAte") && r.ate) $("cfgSyncAte").value=r.ate; } if(r.truncado) truncou=true; } }
-        if(qual==="titulos"||qual==="tudo"){ const r=await etapa("t?tulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`t?tulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos",false); _precisaSalvar=true; if(r.truncado) truncou=true; } }
+        if(qual==="titulos"||qual==="tudo"){ const r=await etapa("títulos", ()=>syncTitulosOmie(cfg)); if(r){ partes.push(`títulos em aberto: ${r.total}`); marcarSyncOmie(cfg,"titulos",false); _precisaSalvar=true; if(r.truncado) truncou=true; } }
     try{
       if(!S.omieSyncPorEmpresa) S.omieSyncPorEmpresa={};
       const _nomeEmp = cfg.nome||"empresa";
@@ -5104,10 +5212,10 @@ window.cfgAutoSet = function(v){
   if(!S.omieAuto) S.omieAuto={modo:"manual"};
   S.omieAuto.modo=v; save();
     const detalhe = v==="manual"
-    ? "Atualiza??o autom?tica desligada ? s? sincroniza pelo bot?o."
+    ? "Atualização automática desligada — só sincroniza pelo botão."
     : (v==="abertura"
-      ? "Atualiza??o autom?tica ligada: na abertura (todas as empresas configuradas). Pedidos em modo incremental (novidades, com margem de 7 dias); clientes 1x por dia; títulos sempre atualizados."
-      : "Atualiza??o autom?tica ligada: na abertura e quando a ?ltima sincroniza??o tiver mais de " + (v==="1h"?"1 hora":"6 horas") + " (todas as empresas configuradas). Com o sistema aberto, o prazo ? rechecado a cada 15 min. Pedidos em modo incremental (novidades, com margem de 7 dias); clientes 1x por dia; títulos sempre atualizados. Manual usa o período configurado para recompor hist?rico.");
+      ? "Atualização automática ligada: na abertura (todas as empresas configuradas). Pedidos em modo incremental (novidades, com margem de 7 dias); clientes 1x por dia; títulos sempre atualizados."
+      : "Atualização automática ligada: na abertura e quando a última sincronização tiver mais de " + (v==="1h"?"1 hora":"6 horas") + " (todas as empresas configuradas). Com o sistema aberto, o prazo ? rechecado a cada 15 min. Pedidos em modo incremental (novidades, com margem de 7 dias); clientes 1x por dia; títulos sempre atualizados. Manual usa o período configurado para recompor histórico.");
   msg(detalhe, true);
   agendarAutoSyncOmie();
   if(v!=="manual") autoSyncSePrecisar();
@@ -5142,7 +5250,7 @@ function renderSyncConfig(){
   const info=$("cfgSyncInfo2"), infoC=$("cSyncInfo");
   const fmtTs=v=>v ? new Date(v).toLocaleString("pt-BR"):"-";
   const fmtDur=ms=>{ const s=Math.max(0,Math.round((+ms||0)/1000)); if(s<60) return s+"s"; const m=Math.floor(s/60); return m+"m"+String(s%60).padStart(2,"0")+"s"; };
-  const fmtModo=u=>!u?"?":(u.modoJanela==="incremental"?"autom?tica incremental":"manual completo");
+  const fmtModo=u=>!u?"?":(u.modoJanela==="incremental"?"automática incremental":"manual completo");
   const linhas=(S.configOmie.empresas||[]).map(e=>{
     const p=((S.omieSyncPorEmpresa||{})[e.nome]||{});
     const nc=(S.clientesOmie||[]).filter(x=>x.empresa===e.nome).length;
@@ -5150,7 +5258,7 @@ function renderSyncConfig(){
     const np=(S.pedidos||[]).filter(x=>x.empresa===e.nome).length;
     const u=p.ultimo||null;
     const baseTxt = `${e.nome||"Empresa"}: clientes ${fmtTs(p.clientes)} (${nc}) ? pedidos ${fmtTs(p.pedidos)} (${np} aqui) ? títulos ${fmtTs(p.titulos)} (${nt} em aberto)`;
-    const ultTxt = u ? `<br><span style="color:#475569">?ltima execu??o: ${fmtModo(u)} ? ${fmtTs(u.quandoISO)} ? ${fmtDur(u.duracaoMs)}${u.qual?` ? ${esc(u.qual)}`:""}${u.resumo?` ? ${esc(u.resumo)}`:""}${u.erro?` ? erro: ${esc(u.erro)}`:""}</span>` : "";
+    const ultTxt = u ? `<br><span style="color:#475569">última execu??o: ${fmtModo(u)} ? ${fmtTs(u.quandoISO)} ? ${fmtDur(u.duracaoMs)}${u.qual?` ? ${esc(u.qual)}`:""}${u.resumo?` ? ${esc(u.resumo)}`:""}${u.erro?` ? erro: ${esc(u.erro)}`:""}</span>` : "";
     const erSync = ((S.omieSyncErros||{})[e.nome]||null);
     const errTxt = (!u && erSync) ? `<br><span style="color:#be123c">?ltimo erro em ${esc(erSync.etapa)} (${fmtTs(erSync.quando)}): ${esc(erSync.erro)}</span>` : "";
     return baseTxt + ultTxt + errTxt;
@@ -5160,7 +5268,7 @@ function renderSyncConfig(){
     const empSel=(empresaCfgConsulta().cfg||{}).nome||"";
     const p=((S.omieSyncPorEmpresa||{})[empSel]||{});
     const u=p.ultimo||null;
-    infoC.textContent=`${empSel} ? ?ltima sincroniza??o: clientes ${fmtTs(p.clientes)} ? pedidos ${fmtTs(p.pedidos)} ? títulos ${fmtTs(p.titulos)} ? ${(S.clientesOmie||[]).filter(x=>x.empresa===empSel).length} clientes e ${(S.titulosOmie||[]).filter(x=>x.empresa===empSel).length} títulos em aberto guardados desta empresa.${u?` ?ltima execu??o: ${fmtModo(u)} (${fmtTs(u.quandoISO)}, ${fmtDur(u.duracaoMs)}).`:""}`;
+    infoC.textContent=`${empSel} ? última sincronização: clientes ${fmtTs(p.clientes)} ? pedidos ${fmtTs(p.pedidos)} ? títulos ${fmtTs(p.titulos)} ? ${(S.clientesOmie||[]).filter(x=>x.empresa===empSel).length} clientes e ${(S.titulosOmie||[]).filter(x=>x.empresa===empSel).length} títulos em aberto guardados desta empresa.${u?` última execu??o: ${fmtModo(u)} (${fmtTs(u.quandoISO)}, ${fmtDur(u.duracaoMs)}).`:""}`;
   }
 }
 function clienteDoCodigo(empresa, cod){
