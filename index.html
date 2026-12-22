@@ -1535,13 +1535,21 @@ function completarEstado(st){
         ex.salt = ex.salt || p.salt; ex.iter = ex.iter || p.iter; ex.hash = ex.hash || p.hash;
         if(typeof ex.trocarSenha!=="boolean") ex.trocarSenha=!!p.trocarSenha;
       } else {
-        // demais perfis oficiais: força credencial padrão fornecida e exige troca no próximo acesso
-        ex.salt = p.salt; ex.iter = p.iter; ex.hash = p.hash; ex.trocarSenha = true;
+        // demais perfis oficiais: reset único para Ox123456* (migração) — não sobrescreve se o usuário já trocou para a senha nova
+        const _jaResetado = st.__usuariosReset20261222 === true && ex.hash === p.hash && ex.salt === p.salt;
+        const _precisaReset = (st.__usuariosReset20261222 !== true) || !ex.hash || !ex.salt;
+        if(_precisaReset && !_jaResetado){
+          ex.salt = p.salt; ex.iter = p.iter; ex.hash = p.hash; ex.trocarSenha = true;
+        } else {
+          ex.salt = ex.salt || p.salt; ex.iter = ex.iter || p.iter; ex.hash = ex.hash || p.hash;
+          if(typeof ex.trocarSenha!=="boolean") ex.trocarSenha = !!p.trocarSenha;
+        }
       }
     } else {
       st.usuarios.push({...p});
     }
   });
+  st.__usuariosReset20261222 = true;
   st.usuarios = (st.usuarios||[]).filter(u=> _PADRAO_PERMITIDO.has(_neUsr(u&&u.email)) || _PADRAO_PERMITIDO.has(_neUsr(u&&u.login)) );
   /* migração login por e-mail @souox.com */
   const _normalizarEmailOx = v => String(v||"").trim().toLowerCase();
