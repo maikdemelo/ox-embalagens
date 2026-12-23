@@ -397,6 +397,10 @@ td{padding:8px 10px}
 .modcard:hover{border-color:#fca5a5;background:#fff;box-shadow:0 14px 28px -18px rgba(15,23,42,.4)}
 .modcard span{color:var(--red-d)}
 .msg{border-radius:10px}
+#toastOk{display:none;position:fixed;right:16px;bottom:16px;z-index:100000;pointer-events:none;max-width:min(420px,calc(100vw - 32px));padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.18);overflow-wrap:anywhere}
+#toastOk.ok{background:var(--greenbg);color:var(--green);border:1px solid #137547}
+#toastOk.err{background:var(--redbg);color:var(--red);border:1px solid #a61b1b}
+@media print{#toastOk{display:none!important}}
 .waic{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#1eb85c;color:#fff;vertical-align:-5px;margin-left:5px;text-decoration:none}
 .waic:hover{background:#17a34a}
 .waic svg{width:12px;height:12px}
@@ -1110,7 +1114,7 @@ td,th{overflow-wrap:break-word}
       <div><label class="fl" for="aTipo">Tipo</label><select id="aTipo"><option>PERDIDAS</option><option>QUEIMADAS</option><option>PERDIDAS / QUEIMADAS</option><option>QUEBRADA</option><option>DEFEITO</option><option>OUTRA</option></select></div>
       <div><label class="fl" for="aQtd">Quantidade</label><input type="number" id="aQtd" min="0" step="1" required style="width:110px"></div>
       <div><label class="fl" for="aCustoUnit">Custo unit. (R$)</label><input type="number" id="aCustoUnit" min="0" step="0.0001" style="width:120px" placeholder="auto catálogo"></div>
-      <div><label class="fl" for="aOrigem">Origem</label><select id="aOrigem"><option>PRODU??O</option><option>RECEBIMENTO</option><option>ESTOQUE</option><option>TRANSPORTE</option><option>CLIENTE</option><option>OUTRA</option></select></div>
+      <div><label class="fl" for="aOrigem">Origem</label><select id="aOrigem"><option>PRODUÇÃO</option><option>RECEBIMENTO</option><option>ESTOQUE</option><option>TRANSPORTE</option><option>CLIENTE</option><option>OUTRA</option></select></div>
       <div><label class="fl" for="aMaquina">Máquina</label><input type="text" id="aMaquina" list="listaMaq" style="width:80px"></div>
       <div><label class="fl" for="aOperador">Operador</label><input type="text" id="aOperador" list="listaFunc" style="width:130px"></div>
       <div><label class="fl" for="aDestino">Destino</label><input type="text" id="aDestino" value="CAIXA DE AVARIAS" style="width:150px"></div>
@@ -2212,7 +2216,21 @@ function msg(txt, ok){
   m.className = "msg " + (ok ? "ok" : "err");
   m.setAttribute("role", ok ? "status" : "alert");
   m.setAttribute("aria-live", ok ? "polite" : "assertive");
-  if(txt) __msgTimer = setTimeout(()=>{ if(m.textContent===txt){ m.textContent=""; m.className="msg"; m.setAttribute("role","status"); m.setAttribute("aria-live","polite"); } }, 4500);
+  try{
+    const t = $("toastOk");
+    if(t){
+      if(txt){
+        t.textContent = txt;
+        t.className = ok ? "ok" : "err";
+        t.style.display = "block";
+        t.setAttribute("role", ok ? "status" : "alert");
+        t.setAttribute("aria-live", ok ? "polite" : "assertive");
+      }else{
+        t.style.display = "none"; t.textContent = "";
+      }
+    }
+  }catch(_){ }
+  if(txt) __msgTimer = setTimeout(()=>{ if(m.textContent===txt){ m.textContent=""; m.className="msg"; m.setAttribute("role","status"); m.setAttribute("aria-live","polite"); } try{ const t=$("toastOk"); if(t && t.textContent===txt){ t.style.display="none"; t.textContent=""; } }catch(_){ } }, 4500);
 }
 function baixarCsv(nome, rows){
   const escCsv = v => {
@@ -6930,5 +6948,6 @@ $("footNote").textContent = "Base importada de: " + SEED.geradoDe + ". Por padr�
     </div>
   </div>
 </div>
+<div id="toastOk" role="status" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>
