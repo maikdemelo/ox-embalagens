@@ -638,13 +638,12 @@ td,th{overflow-wrap:break-word}
     </div>
    </div>
   </header>
-  <div class="pagina"><div><h1 id="pageTitle">Dashboard</h1><p id="pageSub">Custo, produção, estoque e vendas da OX Embalagens num só painel.</p></div><div class="acoes" id="pageActions"></div></div>
+  <div class="pagina"><div><h1 id="pageTitle" aria-live="polite" aria-atomic="true">Dashboard</h1><p id="pageSub">Custo, produção, estoque e vendas da OX Embalagens num só painel.</p></div><div class="acoes" id="pageActions"></div></div>
   <nav id="subNav" class="subnav" aria-label="Submódulos"></nav>
   <nav id="pgTabs" class="pgtabs no-print" role="tablist" aria-label="Seções da página" hidden></nav>
   </div>
   <main class="content" id="conteudo" tabindex="-1">
    <div id="topAlerts" class="top-alerts" aria-live="polite"></div>
-   <div class="msg" id="msg" role="status"></div>
 
    <section class="view" id="view-dashboard">
     <div class="card"><h2>Indicadores do período</h2><p class="sub">Sempre abre no <b>mês atual</b>; troque mês/ano acima para analisar outro período. Produção = histórico importado + lançamentos do dia; vendas = pedidos sincronizados/lançados de <b>embalagens e saneantes</b>.</p>
@@ -1807,7 +1806,7 @@ async function apiFetch(rota, opts){
   o.headers = apiHeaders(cfg, Object.assign({"Content-Type":"application/json"}, o.headers||{}));
   const resp = await fetch(apiUrl(cfg, rota), o);
   const txt = await resp.text();
-  let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){ j = null; }
+  let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch(e){ console.warn("[apiFetch] JSON invalido:", e); j = null; }
   if(!resp.ok){ const err = new Error((j && j.error) || ("HTTP " + resp.status)); err.status = resp.status; err.payload = j; throw err; }
   return j;
 }
@@ -1967,6 +1966,7 @@ async function enviarEstadoApi(keep){
     if(_apiPend) setTimeout(()=>{ enviarEstadoApi(false); }, 300);
     return true;
   }catch(e){
+    console.warn("[enviarEstadoApi] falha ao salvar:", e);
     atualizarSaveState("erro");
     const st = $("cfgApiStatus"); if(st) st.textContent = "Banco compartilhado: falha ao salvar (" + e.message + ") — os dados seguem neste navegador e serão tentados de novo no próximo salvamento.";
     return false;
@@ -1981,10 +1981,10 @@ function adotarEstadoRemoto(dados, atualizado, rev){
   if(rev!=null) _estadoRev = +rev || 0;
   const c = apiCfg(); c.publicado = true; c.ultimoHash = _apiUltimoHash; if(atualizado) c.ultimoRemoto = atualizado; c.rev = _estadoRev; saveApiCfg(c);
   atualizarSaveState("remoto");
-  try{ renderLoginUsers(); }catch(e){}
-  try{ applyLogo(); }catch(e){}
-  try{ setTimeout(migrarLogo, 300); }catch(e){}
-  try{ router(); }catch(e){}
+  try{ renderLoginUsers(); }catch(e){ console.warn("[adotarEstadoRemoto] renderLoginUsers:", e); }
+  try{ applyLogo(); }catch(e){ console.warn("[adotarEstadoRemoto] applyLogo:", e); }
+  try{ setTimeout(migrarLogo, 300); }catch(e){ console.warn("[adotarEstadoRemoto] migrarLogo:", e); }
+  try{ router(); }catch(e){ console.warn("[adotarEstadoRemoto] router:", e); }
   return true;
 }
 async function carregarEstadoRemoto(forcar){
@@ -2040,6 +2040,7 @@ async function carregarEstadoRemoto(forcar){
     }
     return false;
   }catch(e){
+    console.warn("[carregarEstadoRemoto]", e);
     atualizarSaveState("erro");
     const st2 = $("cfgApiStatus"); if(st2) st2.textContent = "Banco compartilhado indisponível (" + e.message + ") — alterações ficam só neste navegador até o banco responder (nova tentativa em 1 minuto).";
     if(!_remotoOk){ clearTimeout(_remotoRetry); _remotoRetry = setTimeout(()=>carregarEstadoRemoto(false), 60000); }
@@ -2210,12 +2211,7 @@ function debounceRender(key, fn, ms){
 }
 let __msgTimer=null;
 function msg(txt, ok){
-  const m = $("msg"); if(!m) return;
   clearTimeout(__msgTimer);
-  m.textContent = txt;
-  m.className = "msg " + (ok ? "ok" : "err");
-  m.setAttribute("role", ok ? "status" : "alert");
-  m.setAttribute("aria-live", ok ? "polite" : "assertive");
   try{
     const t = $("toastOk");
     if(t){
@@ -2230,7 +2226,7 @@ function msg(txt, ok){
       }
     }
   }catch(_){ }
-  if(txt) __msgTimer = setTimeout(()=>{ if(m.textContent===txt){ m.textContent=""; m.className="msg"; m.setAttribute("role","status"); m.setAttribute("aria-live","polite"); } try{ const t=$("toastOk"); if(t && t.textContent===txt){ t.style.display="none"; t.textContent=""; } }catch(_){ } }, 4500);
+  if(txt) __msgTimer = setTimeout(()=>{ try{ const t=$("toastOk"); if(t && t.textContent===txt){ t.style.display="none"; t.textContent=""; } }catch(_){ } }, 4500);
 }
 function baixarCsv(nome, rows){
   const escCsv = v => {
@@ -3816,6 +3812,7 @@ async function omiePost(cfg, caminho, call, param){
       resp = await fetch(omieBase(cfg) + caminho, {method:"POST", headers:{"Content-Type":"application/json"},
         body: JSON.stringify({call, app_key:cfg.appKey, app_secret:cfg.appSecret, param})});
     }catch(e){
+      console.warn("[omiePost]", caminho, call, e);
       throw new Error("bloqueio CORS/rede: o navegador não deixa chamar a Omie direto (a Omie responde Access-Control-Allow-Origin: null para origem https). Aponte o Endpoint base para o proxy do Cloudflare — card “Proxy Omie” logo abaixo.");
     }
     const j = await resp.json().catch(()=>null);
@@ -5220,7 +5217,7 @@ async function autoSyncSePrecisar(){
     for(const i of idxs){
       await window.sincronizarOmie("tudo", i, {modoJanela:"incremental"});
     }
-  }catch(e){} finally{ AUTO_SYNC_RODANDO=false; }
+  }catch(e){ console.warn("[autoSyncSePrecisar]", e); } finally{ AUTO_SYNC_RODANDO=false; }
 }
 window.cfgSanKwSet = function(v){
   S.saneantesKw=String(v||""); save();
